@@ -30,7 +30,8 @@ export default function ProfileTakesStrip({ takes = [], darkMode = true, t = (va
           <Flame size={18} className={hasHotTake ? "text-[#E64646]" : "text-[#D7B443]"} fill="none" />
         </div>
       ) : null}
-      <div className="grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* With more than two takes, cards are slightly narrower so the next one peeks in from the right: that shows the row scrolls. */}
+      <div className={`grid ${sortedTakes.length > 2 ? "auto-cols-[calc((100%-0.75rem)/2.3)]" : "auto-cols-[calc((100%-0.75rem)/2)]"} grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
         {sortedTakes.slice(0, 12).map((take, index) => {
           const accent = take.accentColor || ACCENT_BY_NAME[take.questionAccent] || ACCENTS[index % ACCENTS.length];
           const questionTitle = take.questionTitle || take.question || t("Leaderboard question");

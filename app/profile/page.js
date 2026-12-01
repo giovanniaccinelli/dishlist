@@ -828,6 +828,9 @@ export default function Profile() {
   const [profileAliasIds, setProfileAliasIds] = useState(() => cachedOwnProfile?.profileAliasIds || []);
   const [profileUser, setProfileUser] = useState(() => cachedOwnProfile?.profileUser || null);
   const [profileContentReady, setProfileContentReady] = useState(() => Boolean(cachedOwnProfile));
+  // Dish counts are only trustworthy once the full dish fetch has finished;
+  // until then show a placeholder instead of a misleading "0 dishes".
+  const [profileDishesReady, setProfileDishesReady] = useState(Boolean(cachedOwnProfile));
   const [profileMeta, setProfileMeta] = useState(() => cachedOwnProfile?.profileMeta || { followers: [], following: [], savedDishes: [], bio: "", representativeTags: null, profileDishlistOrder: [] });
   const [activeDishlistId, setActiveDishlistId] = useState("overview");
   const [dishlistSearchOpen, setDishlistSearchOpen] = useState(false);
@@ -1238,8 +1241,10 @@ export default function Profile() {
       setMealCalendarEntries(cachedProfile.mealCalendarEntries || []);
       setLeaderboardTakes(cachedProfile.leaderboardTakes || []);
       setProfileContentReady(true);
+      setProfileDishesReady(true);
     } else {
       setProfileContentReady(false);
+      setProfileDishesReady(false);
     }
 
     getDishesFromFirestore(user.uid)
@@ -1328,9 +1333,13 @@ export default function Profile() {
         setStoryPushStats(statsRes.status === "fulfilled" ? mergeStoryStats(statsRes.value) : {});
         setMealCalendarEntries(mealCalendarRes.status === "fulfilled" ? mealCalendarRes.value : []);
         setLeaderboardTakes(takesRes.status === "fulfilled" ? takesRes.value : []);
+        setProfileDishesReady(true);
       } catch (error) {
         console.error("Failed to load own profile:", error);
-        if (!cancelled) setProfileContentReady(true);
+        if (!cancelled) {
+          setProfileContentReady(true);
+          setProfileDishesReady(true);
+        }
       }
     })();
 
@@ -3727,7 +3736,11 @@ export default function Profile() {
                       ) : (
                         <DishlistPreviewGrid dishlist={dishlist} preview={preview} darkMode={darkMode} t={t} tall={isTopDishlistPreview} />
                       )}
-                      <div className={`mt-2 text-xs ${neonDishlistStyle ? "text-white/72" : darkMode ? "text-white/48" : "text-black/48"}`}>{Number(dishlist.count || 0)} {t("dishes")}</div>
+                      {profileDishesReady || Number(dishlist.count || 0) > 0 ? (
+                        <div className={`mt-2 text-xs ${neonDishlistStyle ? "text-white/72" : darkMode ? "text-white/48" : "text-black/48"}`}>{Number(dishlist.count || 0)} {t("dishes")}</div>
+                      ) : (
+                        <div className={`mt-2 h-3 w-14 animate-pulse rounded-full ${neonDishlistStyle || darkMode ? "bg-white/12" : "bg-black/10"}`} aria-hidden="true" />
+                      )}
                     </button>
                     {dishlistManagementMode && canManageDishlist ? (
                       <>
@@ -4124,8 +4137,9 @@ export default function Profile() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { code: LANGUAGE_EN, flag: "🇬🇧", label: t("English") },
-                    { code: LANGUAGE_IT, flag: "🇮🇹", label: t("Italian") },
+                    // Language names are shown in their own language, never translated.
+                    { code: LANGUAGE_EN, flag: "🇬🇧", label: "English" },
+                    { code: LANGUAGE_IT, flag: "🇮🇹", label: "Italiano" },
                   ].map((item) => {
                     const active = language === item.code;
                     return (
@@ -4144,7 +4158,7 @@ export default function Profile() {
                         }`}
                       >
                         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/10 text-[1.45rem]">{item.flag}</span>
-                        <span className="font-semibold">{item.label}</span>
+                        <span className="font-semibold" data-no-translate="true">{item.label}</span>
                       </button>
                     );
                   })}
@@ -4238,7 +4252,7 @@ export default function Profile() {
                   <div>
                     <div className="font-semibold">{t("Dark mode")}</div>
                     <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
-                      {darkMode ? t("Dark mode") : t("Light mode")}
+                      {t("Use a dark theme across the app")}
                     </div>
                   </div>
                   <span className={`no-accent-border flex h-8 w-14 items-center rounded-full p-1 transition ${
@@ -4255,9 +4269,9 @@ export default function Profile() {
                   }`}
                 >
                   <div>
-                    <div className="font-semibold">{t("Card compatte")}</div>
+                    <div className="font-semibold">{t("Compact cards")}</div>
                     <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
-                      {t("Immagine quadrata con metadata")}
+                      {t("Square image with details")}
                     </div>
                   </div>
                   <span className={`no-accent-border flex h-8 w-14 items-center rounded-full p-1 transition ${
@@ -4274,9 +4288,9 @@ export default function Profile() {
                   }`}
                 >
                   <div>
-                    <div className="font-semibold">{t("Card colorate")}</div>
+                    <div className="font-semibold">{t("Colored cards")}</div>
                     <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
-                      {t("Sfondo rosso o giallo per le card")}
+                      {t("Red or yellow card backgrounds")}
                     </div>
                   </div>
                   <span className={`no-accent-border flex h-8 w-14 items-center rounded-full p-1 transition ${

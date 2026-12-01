@@ -389,7 +389,7 @@ function VerticalFeedScroll({
 
 export default function Feed() {
   const { user, loading } = useAuth();
-  const { t, darkMode } = useLanguage();
+  const { t, darkMode, language } = useLanguage();
   const userId = user?.uid || null;
   const router = useRouter();
   const forYouDeckRef = useRef(null);
@@ -472,6 +472,54 @@ export default function Feed() {
     () => activityItems.filter((item) => Number(item.timeMs || 0) > Number(activitySeenAt || 0)),
     [activityItems, activitySeenAt]
   );
+  // Collapse runs like "Anita saved your dish" x6 (same person, same action, same day)
+  // into a single row: "Anita saved 6 of your dishes".
+  const groupedActivityItems = useMemo(() => {
+    const dayKey = (ms) => {
+      if (!ms) return "";
+      const date = new Date(Number(ms));
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    };
+    const groups = [];
+    activityItems.forEach((item) => {
+      const groupable = item.kind === "save" || item.kind === "like";
+      const previous = groups[groups.length - 1];
+      if (
+        groupable &&
+        previous &&
+        previous.kind === item.kind &&
+        previous.actor === item.actor &&
+        dayKey(previous.timeMs) === dayKey(item.timeMs)
+      ) {
+        previous.members.push(item);
+        return;
+      }
+      groups.push({ ...item, members: [item] });
+    });
+    return groups.map((group) => {
+      const count = group.members.length;
+      if (count < 2) return group;
+      const names = group.members.map((member) => member.detail).filter(Boolean);
+      const shownNames = names.slice(0, 2).join(", ");
+      const hiddenCount = Math.max(0, names.length - 2);
+      const isItalian = language === "it";
+      const text =
+        group.kind === "like"
+          ? isItalian
+            ? `ha messo like a ${count} tuoi piatti`
+            : `liked ${count} of your dishes`
+          : isItalian
+            ? `ha salvato ${count} tuoi piatti`
+            : `saved ${count} of your dishes`;
+      return {
+        ...group,
+        id: `group-${group.members[0].id}`,
+        text,
+        detail: hiddenCount ? `${shownNames} +${hiddenCount}` : shownNames,
+        timeMs: Math.max(...group.members.map((member) => Number(member.timeMs || 0))),
+      };
+    });
+  }, [activityItems, language]);
   const hasActivityUpdate =
     activitySeenHydrated &&
     (unseenActivityItems.length > 0 || Number(activityPingAt || 0) > Number(activitySeenAt || 0));
@@ -1738,7 +1786,7 @@ export default function Feed() {
       setActivityVisibleCount(Math.max(ACTIVITY_INITIAL_LIMIT + ACTIVITY_PAGE_SIZE, items.length));
       return;
     }
-    setActivityVisibleCount((count) => Math.min(activityItems.length, count + ACTIVITY_PAGE_SIZE));
+    setActivityVisibleCount((count) => Math.min(groupedActivityItems.length, count + ACTIVITY_PAGE_SIZE));
   };
 
   const handleFeedStoryViewed = async (story, group) => {
@@ -2302,7 +2350,7 @@ export default function Feed() {
                   <div className="py-10 text-center text-sm font-semibold text-white/42">{t("Loading updates...")}</div>
                 ) : activityItems.length ? (
                   <div className="space-y-3">
-                    {activityItems.slice(0, activityVisibleCount).map((item) => {
+                    {groupedActivityItems.slice(0, activityVisibleCount).map((item) => {
                       const Icon = item.icon || Bell;
                       const fresh = Number(item.timeMs || 0) > Number(activitySeenAt || 0);
                       const style = ACTIVITY_STYLE[item.kind] || ACTIVITY_STYLE.post;
@@ -2333,7 +2381,7 @@ export default function Feed() {
                         </Link>
                       );
                     })}
-                    {activityItems.length > activityVisibleCount || !activityExpandedLoaded ? (
+                    {groupedActivityItems.length > activityVisibleCount || !activityExpandedLoaded ? (
                       <button
                         type="button"
                         onClick={loadMoreActivity}

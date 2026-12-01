@@ -55,7 +55,7 @@ const isUserOnline = (user) => {
   return lastActiveMs > 0 && Date.now() - lastActiveMs < 2 * 60 * 1000;
 };
 
-const formatActiveStatus = (user, t) => {
+const formatActiveStatus = (user, t, language) => {
   const lastActiveMs = getLastActiveMs(user);
   if (!lastActiveMs) return "";
   if (Date.now() - lastActiveMs < 2 * 60 * 1000) return t("Online");
@@ -63,12 +63,15 @@ const formatActiveStatus = (user, t) => {
   if (diffMinutes < 60) return `${t("Active")} ${diffMinutes}m`;
   const diffHours = Math.round(diffMinutes / 60);
   if (diffHours < 24) return `${t("Active")} ${diffHours}h`;
-  return t("Active recently");
+  const diffDays = Math.round(diffHours / 24);
+  if (diffDays < 7) return `${t("Active")} ${diffDays}${language === "it" ? "g" : "d"}`;
+  // Older than a week: show nothing rather than a misleading "active recently".
+  return "";
 };
 
 export default function Directs() {
   const { user } = useAuth();
-  const { darkMode, t } = useLanguage();
+  const { darkMode, t, language } = useLanguage();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [usersMap, setUsersMap] = useState({});
@@ -118,7 +121,7 @@ export default function Directs() {
         otherUser,
         otherName,
         otherOnline: isUserOnline(otherUser),
-        activeLabel: formatActiveStatus(otherUser, t),
+        activeLabel: formatActiveStatus(otherUser, t, language),
         preview:
           c.lastMessage?.type === "dish"
             ? t("Shared a dish")
@@ -126,7 +129,7 @@ export default function Directs() {
         updatedLabel: formatConversationTime(c.updatedAt || c.lastMessage?.createdAt),
       };
     });
-  }, [conversations, usersMap, user?.uid, t]);
+  }, [conversations, usersMap, user?.uid, t, language]);
 
   if (!user) {
     return (

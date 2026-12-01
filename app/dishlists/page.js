@@ -27,7 +27,7 @@ import { deleteFollowActivity, getActiveStoriesForUser, getAllDishesFromFirestor
 import { useUnreadDirects } from "../lib/useUnreadDirects";
 import { CalendarDays, ChevronDown, ContactRound, Plus, Search, Send, UserCheck, UserPlus } from "lucide-react";
 import { useLanguage } from "../../components/LanguageProvider";
-import { resolveRepresentativeTags } from "../lib/profileTags";
+import { getGlobalTagShares, resolveRepresentativeTags } from "../lib/profileTags";
 import { getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
 import { getDarkTagChipClass, getTagChipClass } from "../lib/tags";
 import { getNativeContactHashes } from "../lib/contactSync";
@@ -255,6 +255,7 @@ export default function Dishlists() {
             ...userItem,
             previewDishes,
             previewImages: previewDishes.map((dish) => dish.imageUrl),
+            tagSourceDishes: allDishesDishlist?.dishes || [],
             representativeTags: resolveRepresentativeTags(userItem.representativeTagsOverride, allDishesDishlist?.dishes || []),
             profileDishCount: Number(allDishesDishlist?.count || allDishesDishlist?.dishes?.length || 0),
             activeStories: userItem.activeStories || [],
@@ -267,7 +268,19 @@ export default function Dishlists() {
       })
     );
 
-    return sortUsersByProfileDishes(refinedEntries);
+    // Second pass: now that every user's dishes are loaded, pick tags that are
+    // distinctive for each person instead of the ones everybody has.
+    const globalTagShares = getGlobalTagShares(refinedEntries.map((entry) => entry.tagSourceDishes || []));
+    const withDistinctiveTags = refinedEntries.map(({ tagSourceDishes, ...entry }) =>
+      tagSourceDishes
+        ? {
+            ...entry,
+            representativeTags: resolveRepresentativeTags(entry.representativeTagsOverride, tagSourceDishes, undefined, globalTagShares),
+          }
+        : entry
+    );
+
+    return sortUsersByProfileDishes(withDistinctiveTags);
   };
 
   const fetchUsers = async () => {
@@ -543,7 +556,7 @@ export default function Dishlists() {
               className="no-accent-border inline-flex h-9 items-center gap-2 rounded-full bg-white/10 px-3 text-[12px] font-black text-white shadow-[0_8px_22px_rgba(0,0,0,0.20)] transition active:scale-[0.98] disabled:opacity-55"
             >
               {contactSyncing ? <span className="dishlist-action-spinner h-3.5 w-3.5" /> : <ContactRound size={14} strokeWidth={2.25} />}
-              {contactSyncing ? "Syncing" : "Sync contacts"}
+              {contactSyncing ? t("Syncing...") : t("Sync contacts")}
             </button>
             {contactSyncMessage ? (
               <span className="min-w-0 truncate text-xs font-semibold text-white/52">{contactSyncMessage}</span>
@@ -717,7 +730,7 @@ export default function Dishlists() {
                       }`}
                     >
                       {alreadyFollowing ? <UserCheck size={12} strokeWidth={2.3} /> : <UserPlus size={12} strokeWidth={2.3} />}
-                      {alreadyFollowing ? t("Unfollow") : t("Follow")}
+                      {alreadyFollowing ? t("Following (button)") : t("Follow")}
                     </button>
                   ) : null}
                 </div>

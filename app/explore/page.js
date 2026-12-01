@@ -768,7 +768,7 @@ function LeaderboardRail({ questions = [], t, darkMode = false }) {
             <Link
               href={`/leaderboard/${question.id}`}
               key={question.id}
-              className={`relative min-w-[31.5%] basis-[31.5%] snap-start overflow-hidden rounded-[1.05rem] border p-2.5 ${
+              className={`relative ${questions.length > 3 ? "min-w-[29%] basis-[29%]" : "min-w-[31.5%] basis-[31.5%]"} snap-start overflow-hidden rounded-[1.05rem] border p-2.5 ${
                 darkMode
                   ? "bg-[#121212]"
                   : "bg-white"
@@ -1048,23 +1048,58 @@ export default function Explore() {
       dishes: filteredTrendingPool.slice(0, BASE_LIMIT),
     });
 
+    // Keep tag rows varied: each row prefers dishes not already shown in an earlier
+    // row, and no single author takes more than a few slots in one row. Both rules
+    // relax automatically when a row would otherwise end up too short.
+    const MAX_DISHES_PER_AUTHOR_PER_ROW = 3;
+    const MIN_ROW_LENGTH = 6;
+    const getAuthorKey = (dish) => String(dish?.owner || dish?.ownerId || dish?.userId || getDishOwnerLabel(dish)).trim();
+    const shownDishIds = new Set(rows.flatMap((row) => row.dishes.map((dish) => dish?.id)).filter(Boolean));
+    const pickVariedRowDishes = (sortedDishes) => {
+      const picked = [];
+      const pickedIds = new Set();
+      const perAuthor = new Map();
+      const tryAdd = (dish, { allowRepeat, allowAuthorOverflow }) => {
+        if (picked.length >= BASE_LIMIT || !dish?.id || pickedIds.has(dish.id)) return;
+        if (!allowRepeat && shownDishIds.has(dish.id)) return;
+        const author = getAuthorKey(dish);
+        const authorCount = perAuthor.get(author) || 0;
+        if (!allowAuthorOverflow && authorCount >= MAX_DISHES_PER_AUTHOR_PER_ROW) return;
+        picked.push(dish);
+        pickedIds.add(dish.id);
+        perAuthor.set(author, authorCount + 1);
+      };
+      sortedDishes.forEach((dish) => tryAdd(dish, { allowRepeat: false, allowAuthorOverflow: false }));
+      if (picked.length < MIN_ROW_LENGTH) {
+        sortedDishes.forEach((dish) => tryAdd(dish, { allowRepeat: true, allowAuthorOverflow: false }));
+      }
+      if (picked.length < MIN_ROW_LENGTH) {
+        sortedDishes.forEach((dish) => tryAdd(dish, { allowRepeat: true, allowAuthorOverflow: true }));
+      }
+      picked.forEach((dish) => shownDishIds.add(dish.id));
+      return picked;
+    };
+
     const tagRows = TAG_OPTIONS.map((tag) => {
       const tagged = modePool.filter(
         (dish) =>
           Array.isArray(dish.tags) &&
           dish.tags.some((dishTag) => String(dishTag).toLowerCase() === String(tag).toLowerCase())
       );
-      const selectedDishes = sortMostSavedDishes(tagged).slice(0, BASE_LIMIT);
       return {
         key: `tag-${tag}`,
         rawTag: tag,
         title: String(tag),
-        dishes: randomizeRowDishes(selectedDishes, `tag-${tag}`),
+        tagged,
         totalCount: tagged.length,
       };
     })
       .filter((row) => row.totalCount > 0)
-        .sort((a, b) => b.totalCount - a.totalCount || t(a.title).localeCompare(t(b.title)));
+      .sort((a, b) => b.totalCount - a.totalCount || t(a.title).localeCompare(t(b.title)))
+      .map(({ tagged, ...row }) => ({
+        ...row,
+        dishes: randomizeRowDishes(pickVariedRowDishes(sortMostSavedDishes(tagged)), row.key),
+      }));
 
     rows.push(...tagRows);
 

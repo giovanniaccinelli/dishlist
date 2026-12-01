@@ -19,7 +19,10 @@ function isNumericLikeText(value) {
 }
 
 const translations = {
-  en: {},
+  en: {
+    // Keys that need a different English label than the key itself.
+    "Following (button)": "Following",
+  },
   it: {
     feed: "Feed",
     mappa: "Mappa",
@@ -36,6 +39,20 @@ const translations = {
     Settings: "Impostazioni",
     Activity: "Attività",
     Notifications: "Notifiche",
+    Permissions: "Permessi",
+    Location: "Posizione",
+    "Haptic feedback": "Feedback aptico",
+    "Directs, comments, and new dishes": "Messaggi, commenti e nuovi piatti",
+    "Center maps around you": "Centra le mappe sulla tua posizione",
+    "Small taps while using the app": "Leggere vibrazioni mentre usi l'app",
+    "Use a dark theme across the app": "Usa il tema scuro in tutta l'app",
+    "Compact cards": "Card compatte",
+    "Square image with details": "Immagine quadrata con dettagli",
+    "Colored cards": "Card colorate",
+    "Red or yellow card backgrounds": "Sfondo rosso o giallo per le card",
+    "Following (button)": "Segui già",
+    "Sync contacts": "Sincronizza contatti",
+    "Syncing...": "Sincronizzazione...",
     "Turn on notifications": "Attiva le notifiche",
     "Directs, comments, and new dishes when they matter.": "Direct, commenti e nuovi piatti quando contano.",
     "If you have not already, update the app first.": "Se non l'hai già fatto, aggiorna prima l'app.",
@@ -128,7 +145,7 @@ const translations = {
     "Google sign-in failed.": "Accesso con Google non riuscito.",
     Appearance: "Aspetto",
     "Representative tags": "Tag rappresentativi",
-    "Choose up to 3 tags for your profile. Leave empty to use your most common dish tags.": "Scegli fino a 3 tag per il profilo. Lascia vuoto per usare quelli piu presenti nei tuoi piatti.",
+    "Choose up to 3 tags for your profile. Leave empty to use your most common dish tags.": "Scegli fino a 3 tag per il profilo. Lascia vuoto per usare quelli più presenti nei tuoi piatti.",
     "Use automatic tags": "Usa tag automatici",
     "Save tags": "Salva tag",
     "Tags saved": "Tag salvati",
@@ -139,7 +156,7 @@ const translations = {
     "Cover image": "Immagine copertina",
     "Choose a dishlist cover": "Scegli una copertina",
     "No description": "Nessuna descrizione",
-    "Light mode": "Modalita chiara",
+    "Light mode": "Modalità chiara",
     "Card colorate": "Card colorate",
     "Sfondo rosso o giallo per le card": "Sfondo rosso o giallo per le card",
     "Save profile": "Salva profilo",
@@ -148,7 +165,7 @@ const translations = {
     "Change photo": "Cambia foto",
     "Update your name, photo and bio.": "Aggiorna nome, foto e bio.",
     Language: "Lingua",
-    "Dark mode": "Modalita scura",
+    "Dark mode": "Modalità scura",
     English: "Inglese",
     Italian: "Italiano",
     followers: "follower",
@@ -500,7 +517,10 @@ const translations = {
 };
 
 function translateString(value, language) {
-  if (language === LANGUAGE_EN) return value;
+  if (language === LANGUAGE_EN) {
+    const enTranslated = translations.en[String(value ?? "").trim()];
+    return enTranslated || value;
+  }
   const raw = String(value ?? "");
   const trimmed = raw.trim();
   if (!trimmed) return raw;

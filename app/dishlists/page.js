@@ -545,8 +545,9 @@ export default function Dishlists() {
           placeholder={t("Search users...")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-4 pr-4 py-3.5 rounded-[1.15rem] bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(246,241,232,0.96)_100%)] border border-black/10 text-black shadow-[0_12px_30px_rgba(0,0,0,0.06)] focus:outline-none focus:ring-2 focus:ring-black/15 placeholder:text-black/38"
+          className="min-h-[2.75rem] w-full rounded-[0.95rem] border border-black/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(246,241,232,0.96)_100%)] py-2 pl-10 pr-3.5 text-[16px] text-black shadow-[0_10px_22px_rgba(0,0,0,0.055)] placeholder:text-black/38 focus:outline-none focus:ring-2 focus:ring-black/12"
         />
+        <Search size={16} className="pointer-events-none absolute left-3.5 top-[1.375rem] -translate-y-1/2 text-black/40" />
         {user ? (
           <div className="mt-3 flex items-center gap-2">
             <button
@@ -697,11 +698,11 @@ export default function Dishlists() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[1rem] font-bold leading-tight">{u.displayName || "User"}</div>
                     {representativeTags.length ? (
-                      <div className="mt-2 flex min-h-[1.45rem] flex-wrap gap-1.5">
+                      <div className="mt-2 flex min-h-[1.45rem] gap-1.5 overflow-hidden [mask-image:linear-gradient(90deg,#000_85%,transparent)]">
                         {representativeTags.map((tag) => (
                           <span
                             key={`${u.id}-${tag}`}
-                            className={`inline-flex items-center rounded-full border px-2 py-1 text-[9px] font-bold leading-none ${
+                            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1 text-[10px] font-bold leading-none ${
                               darkMode ? getDarkTagChipClass(tag, true) : getTagChipClass(tag, true)
                             }`}
                           >

@@ -14,6 +14,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="it" className="dark" suppressHydrationWarning>
       <head>
+        <title>DishList</title>
+        <meta name="description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
+        <meta property="og:site_name" content="DishList" />
+        <meta property="og:title" content="DishList" />
+        <meta property="og:description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
+        <meta property="og:image" content="/logo-real.png" />
+        <meta name="twitter:card" content="summary" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-RK0GKK67BN"
           strategy="afterInteractive"
@@ -42,7 +49,7 @@ export default function RootLayout({ children }) {
         >
           <div className="app-background-surface absolute inset-0 bg-[#050505]" />
         </div>
-        <div className="relative z-10 min-h-[100dvh]">
+        <div className="app-shell relative z-10 min-h-[100dvh]">
           <ClientCrashRecovery />
           <AuthProvider>
             <LanguageProvider>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setClaudeUIEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../lib/auth";
 import { usePathname, useRouter } from "next/navigation";
@@ -926,6 +927,7 @@ export default function Profile() {
   const [profileMapPreviewOpen, setProfileMapPreviewOpen] = useState(false);
   const [profileMapDish, setProfileMapDish] = useState(null);
   const [coloredCardsEnabled, setColoredCardsEnabled] = useState(false);
+  const claudeUIEnabled = useClaudeUIEnabled();
   const [toast, setToast] = useState("");
   const [toastVariant, setToastVariant] = useState("success");
   const [deleteAccountModal, setDeleteAccountModal] = useState(false);
@@ -4316,6 +4318,25 @@ export default function Profile() {
                     sliceModeEnabled ? "bg-[#2BD36B]" : "bg-black/14"
                   }`}>
                     <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${sliceModeEnabled ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClaudeUIEnabled(!claudeUIEnabled)}
+                  className={`claude-ui-toggle no-accent-border mt-3 flex w-full items-center justify-between rounded-[1.45rem] p-4 text-left ${
+                    darkMode ? "bg-[#141414] text-white" : "bg-white text-black"
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold">Claude version</div>
+                    <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
+                      {language === "it" ? "Nuovo design, più pulito e moderno" : "A cleaner, modern redesign of the app"}
+                    </div>
+                  </div>
+                  <span className={`no-accent-border flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition ${
+                    claudeUIEnabled ? "bg-[#2BD36B]" : "bg-black/14"
+                  }`}>
+                    <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${claudeUIEnabled ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
                   </span>
                 </button>
               </section>

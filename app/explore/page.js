@@ -1180,7 +1180,7 @@ export default function Explore() {
             setSelectedTagsDraft(selectedTagsApplied);
             setShowTagsPicker(true);
           }}
-          className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-black bg-black px-3 text-xs font-medium leading-none text-white shadow-[0_10px_22px_rgba(0,0,0,0.08)]"
+          className="explore-filter-btn inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-black bg-black px-3 text-xs font-medium leading-none text-white shadow-[0_10px_22px_rgba(0,0,0,0.08)]"
         >
           {t("Add filters")}
         </button>

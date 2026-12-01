@@ -1,0 +1,636 @@
+/* ==========================================================================
+   Claude version
+   --------------------------------------------------------------------------
+   An opt-in redesign layered on top of the existing UI. Every rule here is
+   scoped to `html.claude-ui`, which is only present when the user turns on
+   Settings -> Appearance -> "Claude version". With the toggle off this file
+   does nothing, so the original design is untouched.
+
+   Principles:
+   - One calm neutral surface system, hairline borders, no glowing outlines.
+   - Clear type hierarchy (large titles, quiet metadata), lighter weights.
+   - Colour is used for meaning (restaurant = red, recipe = amber), not borders.
+   - Floating glass navigation, soft depth, consistent 14 / 20 / 28px radii.
+
+   The repeated `.claude-ui.claude-ui` raises specificity just enough to win
+   over the original theme rules without touching them.
+   ========================================================================== */
+
+html.claude-ui {
+  --cv-bg: #f6f5f2;
+  --cv-bg-glow: rgba(255, 140, 90, 0.10);
+  --cv-surface: #ffffff;
+  --cv-surface-2: #f0efeb;
+  --cv-surface-3: #e7e6e1;
+  --cv-hairline: rgba(15, 15, 20, 0.08);
+  --cv-hairline-strong: rgba(15, 15, 20, 0.14);
+  --cv-text: #111113;
+  --cv-text-2: rgba(17, 17, 19, 0.62);
+  --cv-text-3: rgba(17, 17, 19, 0.42);
+  --cv-glass: rgba(255, 255, 255, 0.78);
+  --cv-shadow-sm: 0 1px 2px rgba(15, 15, 20, 0.06), 0 2px 8px rgba(15, 15, 20, 0.04);
+  --cv-shadow-md: 0 2px 6px rgba(15, 15, 20, 0.06), 0 12px 32px rgba(15, 15, 20, 0.08);
+  --cv-shadow-lg: 0 4px 12px rgba(15, 15, 20, 0.08), 0 24px 60px rgba(15, 15, 20, 0.12);
+
+  --cv-accent: #ff5a3c;
+  --cv-accent-2: #ff8a3d;
+  --cv-accent-soft: rgba(255, 90, 60, 0.12);
+  --cv-recipe: #f2a524;
+  --cv-restaurant: #ef4b44;
+  --cv-success: #30d158;
+
+  --cv-radius-sm: 12px;
+  --cv-radius-md: 16px;
+  --cv-radius-lg: 22px;
+  --cv-radius-xl: 28px;
+
+  --cv-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Floating nav needs a little more room than the docked one. */
+  --app-bottom-nav-core-height: 5.35rem;
+  --app-accent-border: var(--cv-hairline);
+  --app-accent-border-strong: var(--cv-hairline-strong);
+}
+
+html.claude-ui.dark {
+  --cv-bg: #09090b;
+  --cv-bg-glow: rgba(255, 110, 70, 0.10);
+  --cv-surface: #141416;
+  --cv-surface-2: #1b1b1f;
+  --cv-surface-3: #242429;
+  --cv-hairline: rgba(255, 255, 255, 0.07);
+  --cv-hairline-strong: rgba(255, 255, 255, 0.13);
+  --cv-text: #f5f5f7;
+  --cv-text-2: rgba(235, 235, 245, 0.62);
+  --cv-text-3: rgba(235, 235, 245, 0.40);
+  --cv-glass: rgba(22, 22, 26, 0.72);
+  --cv-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --cv-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --cv-shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.45), 0 30px 80px rgba(0, 0, 0, 0.6);
+  --cv-accent-soft: rgba(255, 90, 60, 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   Canvas & typography
+   -------------------------------------------------------------------------- */
+
+html.claude-ui body,
+html.claude-ui.dark body {
+  background: var(--cv-bg) !important;
+  color: var(--cv-text) !important;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.claude-ui .app-background-surface,
+html.claude-ui.dark .app-background-surface {
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--cv-bg-glow) 0%, transparent 60%),
+    var(--cv-bg) !important;
+}
+
+html.claude-ui :where(h1, h2, h3, h4) {
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+/* The original UI leans on font-black (900) everywhere, which reads as heavy.
+   Pull it back to a confident bold. */
+html.claude-ui .font-black {
+  font-weight: 700 !important;
+}
+
+html.claude-ui.dark :where(.text-black, [class*="text-black/"]) {
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui.dark :where(.text-gray-500, .text-gray-600, .text-black\/45, .text-black\/48, .text-black\/50, .text-black\/55, .text-black\/60, .text-black\/65, .text-black\/70, .text-black\/72, .text-black\/78, .text-white\/48, .text-white\/52, .text-white\/58, .text-white\/62) {
+  color: var(--cv-text-2) !important;
+}
+
+html.claude-ui.dark :where(.text-black\/38, .text-black\/40, .text-white\/38, .text-white\/40, .text-white\/42, .text-white\/45) {
+  color: var(--cv-text-3) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Surfaces: replace the global 2px accent outline with hairlines
+   -------------------------------------------------------------------------- */
+
+html.claude-ui.claude-ui.claude-ui :where(
+  .pressable-card,
+  .card,
+  button[class*="rounded"],
+  a[class*="rounded"],
+  input[class*="rounded"],
+  textarea[class*="rounded"],
+  select[class*="rounded"],
+  div[class*="rounded"][class*="bg"],
+  div[class*="rounded"][class*="border"],
+  span[class*="rounded"][class*="bg"],
+  span[class*="rounded"][class*="border"]
+):not(.no-accent-border):not(.dish-card-shell):not(.dish-mode-control-btn):not(.profile-system-dishlist-card) {
+  border-width: 1px !important;
+  border-color: var(--cv-hairline) !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui :where(.pressable-card, .card, button, a, input, textarea, select, div, span).default-accent-border,
+html.claude-ui.claude-ui :where(.pressable-card, .card, button, a, input, textarea, select, div, span).restaurant-accent-border,
+html.claude-ui.claude-ui.dark .default-accent-border,
+html.claude-ui.claude-ui.dark .restaurant-accent-border,
+html.claude-ui.claude-ui.dark .people-preview-dish.default-accent-border,
+html.claude-ui.claude-ui.dark .people-preview-dish.restaurant-accent-border {
+  border-color: var(--cv-hairline) !important;
+  border-width: 1px !important;
+}
+
+html.claude-ui.claude-ui .pressable-card.default-accent-border,
+html.claude-ui.claude-ui .pressable-card.restaurant-accent-border,
+html.claude-ui.claude-ui.dark .pressable-card.default-accent-border,
+html.claude-ui.claude-ui.dark .pressable-card.restaurant-accent-border {
+  box-shadow: none !important;
+}
+
+html.claude-ui.dark :where(.bg-white, .bg-white\/80, .bg-white\/82, .bg-white\/85, .bg-white\/90, .bg-white\/92, .bg-white\/94, .bg-white\/95, .bg-white\/96, .bg-white\/98),
+html.claude-ui.dark :where([class*="bg-[#FFF"], [class*="bg-[#F7"], [class*="bg-[#F6"], [class*="bg-[#FB"], [class*="bg-[#EFE"]),
+html.claude-ui.dark :where(.bg-\[\#111111\], .bg-\[\#121212\], .bg-\[\#141414\], .bg-\[\#171717\], .bg-\[\#181818\]) {
+  background: var(--cv-surface) !important;
+  background-image: none !important;
+}
+
+html.claude-ui.dark :where([class*="bg-black/5"], [class*="bg-black/[0.03]"], [class*="bg-black/[0.04]"], [class*="bg-black/6"], [class*="bg-black/10"], [class*="bg-black/12"], .bg-white\/10, .bg-white\/8, .bg-white\/12) {
+  background: var(--cv-surface-2) !important;
+}
+
+html.claude-ui :where(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow: var(--cv-shadow-md) !important;
+}
+
+/* Gentler, springier press feedback. */
+html.claude-ui :where(button, a, .pressable-card) {
+  transition: transform 220ms var(--cv-ease), background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+
+html.claude-ui :where(button, a):active {
+  transform: scale(0.965);
+}
+
+/* --------------------------------------------------------------------------
+   Top bar
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .app-top-nav {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cv-bg) 96%, transparent) 0%, color-mix(in srgb, var(--cv-bg) 82%, transparent) 100%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  padding-bottom: 0.55rem;
+}
+
+html.claude-ui .app-top-nav h1 {
+  font-size: 1.85rem !important;
+  line-height: 1.05;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+  color: var(--cv-text);
+}
+
+html.claude-ui .top-action-btn,
+html.claude-ui.dark .top-action-btn {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  background: var(--cv-surface-2) !important;
+  border: 1px solid var(--cv-hairline) !important;
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui .top-action-btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2;
+}
+
+html.claude-ui .top-action-btn .bg-\[\#E64646\] {
+  background: var(--cv-accent) !important;
+  box-shadow: 0 0 0 2px var(--cv-bg);
+}
+
+/* Feed "Following / For you" tabs become a segmented control. */
+html.claude-ui .feed-tab-switcher {
+  gap: 0 !important;
+  padding: 3px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: var(--cv-surface-2);
+  box-shadow: inset 0 0 0 1px var(--cv-hairline);
+  align-items: stretch !important;
+}
+
+html.claude-ui .feed-tab-switcher > * {
+  position: relative;
+  padding: 0.42rem 1.05rem !important;
+  border-radius: 999px;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  color: var(--cv-text-2) !important;
+  z-index: 0;
+}
+
+html.claude-ui .feed-tab-switcher > *:has(.feed-tab-active-underline) {
+  color: var(--cv-bg) !important;
+}
+
+html.claude-ui .feed-tab-switcher .feed-tab-active-underline,
+html.claude-ui.dark .feed-tab-switcher .feed-tab-active-underline {
+  inset: 0 !important;
+  height: auto !important;
+  border-radius: 999px !important;
+  background: var(--cv-text) !important;
+  z-index: -1;
+}
+
+/* --------------------------------------------------------------------------
+   Bottom navigation: floating glass capsule
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .bottom-nav-shell,
+html.claude-ui.dark .bottom-nav-shell {
+  left: 14px;
+  right: 14px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  height: 4rem;
+  padding: 0 6px;
+  border: 1px solid var(--cv-hairline-strong);
+  border-radius: 26px;
+  background: var(--cv-glass);
+  box-shadow: var(--cv-shadow-lg);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+}
+
+html.claude-ui .bottom-nav-item {
+  transform: none;
+  position: relative;
+}
+
+html.claude-ui .bottom-nav-item > div > div:not(.bottom-nav-upload-btn) {
+  width: 3.2rem !important;
+  height: 3.2rem !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--cv-text-3) !important;
+}
+
+html.claude-ui .bottom-nav-item svg {
+  width: 1.45rem;
+  height: 1.45rem;
+  stroke-width: 2;
+}
+
+/* Active tab: full-strength icon plus a small accent dot underneath. */
+html.claude-ui .bottom-nav-item > div > div[class*="text-[#E64646]"] {
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui .bottom-nav-item:has(div[class*="text-[#E64646]"])::after {
+  content: "";
+  position: absolute;
+  bottom: 0.42rem;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--cv-accent);
+}
+
+html.claude-ui .bottom-nav-item img {
+  width: 1.7rem;
+  height: 1.7rem;
+  box-shadow: 0 0 0 1.5px var(--cv-hairline-strong);
+}
+
+html.claude-ui .bottom-nav-item:has(div[class*="text-[#E64646]"]) img {
+  box-shadow: 0 0 0 2px var(--cv-text);
+}
+
+html.claude-ui .bottom-nav-upload-btn,
+html.claude-ui.dark .bottom-nav-upload-btn {
+  width: 3.1rem !important;
+  height: 2.6rem !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, var(--cv-accent-2) 0%, var(--cv-accent) 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 22px rgba(255, 90, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+html.claude-ui .bottom-nav-upload-btn svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 2.4;
+}
+
+/* --------------------------------------------------------------------------
+   Inputs
+   -------------------------------------------------------------------------- */
+
+html.claude-ui.claude-ui :where(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not(.profile-search-input) {
+  background: var(--cv-surface) !important;
+  background-image: none !important;
+  color: var(--cv-text) !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  box-shadow: none !important;
+  caret-color: var(--cv-accent);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html.claude-ui.claude-ui :where(input, textarea, select):not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: color-mix(in srgb, var(--cv-accent) 60%, transparent) !important;
+  box-shadow: 0 0 0 4px var(--cv-accent-soft) !important;
+  outline: none;
+}
+
+html.claude-ui :where(input, textarea)::placeholder {
+  color: var(--cv-text-3) !important;
+}
+
+html.claude-ui input[class*="rounded"] {
+  border-radius: 14px !important;
+}
+
+/* --------------------------------------------------------------------------
+   Dish cards (feed deck)
+   -------------------------------------------------------------------------- */
+
+html.claude-ui.claude-ui .dish-card-shell,
+html.claude-ui.claude-ui .dish-card-shell--default,
+html.claude-ui.claude-ui .dish-card-shell--restaurant,
+html.claude-ui.claude-ui.dark .dish-card-shell,
+html.claude-ui.claude-ui.dark .dish-card-shell--default,
+html.claude-ui.claude-ui.dark .dish-card-shell--restaurant,
+html.claude-ui.claude-ui .slice-feed-card-frame .dish-card-shell--default,
+html.claude-ui.claude-ui .slice-feed-card-frame .dish-card-shell--restaurant {
+  border-width: 1px !important;
+  border-color: var(--cv-hairline-strong) !important;
+  box-shadow: var(--cv-shadow-lg) !important;
+}
+
+html.claude-ui.claude-ui.dark .dish-card-shell:not(.dish-card-shell--colored-default):not(.dish-card-shell--colored-restaurant) {
+  background: linear-gradient(180deg, #18181b 0%, #111113 100%) !important;
+}
+
+/* Mode is shown as a slim coloured line on top instead of a glowing frame. */
+html.claude-ui .dish-card-shell--default::before,
+html.claude-ui .dish-card-shell--restaurant::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--cv-recipe);
+  opacity: 0.9;
+  z-index: 5;
+  pointer-events: none;
+}
+
+html.claude-ui .dish-card-shell--restaurant::before {
+  background: var(--cv-restaurant);
+}
+
+html.claude-ui.claude-ui .dish-card-shell--colored-default,
+html.claude-ui.claude-ui.dark .dish-card-shell--colored-default {
+  background: linear-gradient(180deg, #2a2110 0%, #131210 100%) !important;
+}
+
+html.claude-ui.claude-ui .dish-card-shell--colored-restaurant,
+html.claude-ui.claude-ui.dark .dish-card-shell--colored-restaurant {
+  background: linear-gradient(180deg, #2b1414 0%, #131111 100%) !important;
+}
+
+html.claude-ui .dish-card-shell img:not([class*="rounded-full"]) {
+  border-radius: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   Explore
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .explore-dish-preview {
+  border-radius: var(--cv-radius-lg) !important;
+  background: var(--cv-surface-2) !important;
+}
+
+html.claude-ui .explore-dish-preview img {
+  transition: transform 500ms var(--cv-ease);
+}
+
+html.claude-ui .explore-dish-preview:active img {
+  transform: scale(1.03);
+}
+
+html.claude-ui .explore-expand-btn,
+html.claude-ui.dark .explore-expand-btn {
+  background: var(--cv-surface-2) !important;
+  color: var(--cv-text-2) !important;
+  border: 1px solid var(--cv-hairline) !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Pills, chips, buttons
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .rounded-full.text-\[9px\],
+html.claude-ui .rounded-full.text-\[10px\] {
+  font-weight: 600 !important;
+  letter-spacing: 0;
+}
+
+/* Small round icon buttons (back / close / clear). */
+html.claude-ui .app-back-button,
+html.claude-ui button[aria-label="Back"],
+html.claude-ui button[aria-label^="Close"],
+html.claude-ui button[aria-label^="Clear"] {
+  background: var(--cv-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  color: var(--cv-text) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* --------------------------------------------------------------------------
+   Profile
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .profile-dishlist-tab,
+html.claude-ui.dark .profile-dishlist-tab {
+  border-width: 1px !important;
+  border-color: var(--cv-hairline-strong) !important;
+  background: var(--cv-surface) !important;
+  color: var(--cv-text-2) !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui .profile-dishlist-tab--active,
+html.claude-ui.claude-ui.dark .profile-dishlist-tab--active {
+  background: var(--cv-text) !important;
+  border-color: var(--cv-text) !important;
+  color: var(--cv-bg) !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui .profile-shuffle-btn,
+html.claude-ui.dark .profile-shuffle-btn {
+  background: var(--cv-glass) !important;
+  border-color: var(--cv-hairline-strong) !important;
+  color: var(--cv-text) !important;
+  box-shadow: var(--cv-shadow-md) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* --------------------------------------------------------------------------
+   Directs
+   -------------------------------------------------------------------------- */
+
+html.claude-ui.dark .direct-text-message.direct-message--mine,
+html.claude-ui.dark .direct-dish-message.direct-message--mine {
+  background: linear-gradient(135deg, var(--cv-accent-2) 0%, var(--cv-accent) 100%) !important;
+  border-color: transparent !important;
+}
+
+html.claude-ui.dark .direct-text-message.direct-message--received,
+html.claude-ui.dark .direct-dish-message.direct-message--received {
+  background: var(--cv-surface-2) !important;
+  border-color: var(--cv-hairline) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Floating actions & misc
+   -------------------------------------------------------------------------- */
+
+html.claude-ui .bottom-nav-floating-action {
+  bottom: calc(var(--app-bottom-nav-height) + 1.1rem);
+}
+
+html.claude-ui .dish-public-toggle,
+html.claude-ui.dark .dish-public-toggle {
+  border-color: var(--cv-hairline-strong) !important;
+  background: var(--cv-surface) !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui .dish-public-toggle--active,
+html.claude-ui.dark .dish-public-toggle--active {
+  border-color: color-mix(in srgb, var(--cv-success) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--cv-success) 10%, var(--cv-surface)) !important;
+}
+
+html.claude-ui .dishlist-action-spinner {
+  color: var(--cv-accent);
+}
+
+html.claude-ui ::selection {
+  background: var(--cv-accent-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Explore: section headers read as editorial titles, not chips/buttons
+   -------------------------------------------------------------------------- */
+
+html.claude-ui.claude-ui .explore-category-pill,
+html.claude-ui.claude-ui.dark .explore-category-pill {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cv-text) !important;
+  font-size: 1.28rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+}
+
+html.claude-ui .explore-row {
+  margin-bottom: 1.9rem !important;
+}
+
+html.claude-ui .explore-row h2,
+html.claude-ui .explore-row span.text-\[1\.28rem\],
+html.claude-ui section h2.text-\[1\.28rem\] {
+  font-size: 1.28rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+}
+
+html.claude-ui.claude-ui .explore-expand-btn,
+html.claude-ui.claude-ui.dark .explore-expand-btn {
+  width: 2rem !important;
+  height: 2rem !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--cv-text-3) !important;
+}
+
+/* Logo / mode switcher in the header: let the mark breathe, no boxed tile. */
+html.claude-ui.claude-ui .dish-mode-logo-button {
+  width: 3rem !important;
+  min-width: 3rem !important;
+  height: 2.6rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* "Add filters" pill next to search. */
+html.claude-ui.claude-ui .explore-filter-btn {
+  height: 2.75rem !important;
+  padding: 0 0.95rem !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  background: var(--cv-surface) !important;
+  color: var(--cv-text) !important;
+  font-weight: 600 !important;
+}
+
+/* Dish tile metadata under the photo. */
+html.claude-ui .explore-dish-preview + div > div:first-child {
+  font-size: 0.95rem !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.015em;
+}
+
+/* --------------------------------------------------------------------------
+   Feed: tab switcher spacing and primary "add" action
+   -------------------------------------------------------------------------- */
+
+html.claude-ui div:has(> .feed-tab-switcher) {
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.35rem;
+  align-items: center !important;
+}
+
+/* The round "+" (save to DishList) becomes a solid primary button. */
+html.claude-ui.claude-ui .add-action-btn {
+  border: 0 !important;
+  background: var(--cv-text) !important;
+  color: var(--cv-bg) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.claude-ui.claude-ui .add-action-btn.action-btn-white-ring {
+  outline: 0 !important;
+}
+
+html.claude-ui.claude-ui .add-action-btn svg {
+  stroke-width: 2.4;
+}

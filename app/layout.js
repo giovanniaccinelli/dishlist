@@ -1,6 +1,7 @@
 "use client";
 
 import "./globals.css";
+import "./claude-ui.css";
 import Script from "next/script";
 import { AuthProvider } from "./lib/auth";
 import DebugBanner from "../components/DebugBanner";
@@ -9,11 +10,13 @@ import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import GoogleAnalytics from "../components/GoogleAnalytics";
 import NotificationsManager from "../components/NotificationsManager";
 import { LanguageProvider } from "../components/LanguageProvider";
+import { CLAUDE_UI_BOOT_SCRIPT, ClaudeUIClassSync } from "./lib/claudeUI";
 
 export default function RootLayout({ children }) {
   return (
     <html lang="it" className="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CLAUDE_UI_BOOT_SCRIPT }} />
         <title>DishList</title>
         <meta name="description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
         <meta property="og:site_name" content="DishList" />
@@ -51,6 +54,7 @@ export default function RootLayout({ children }) {
         </div>
         <div className="app-shell relative z-10 min-h-[100dvh]">
           <ClientCrashRecovery />
+          <ClaudeUIClassSync />
           <AuthProvider>
             <LanguageProvider>
               <GoogleAnalytics />

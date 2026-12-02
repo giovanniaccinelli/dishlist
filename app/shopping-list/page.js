@@ -8,6 +8,8 @@ import AuthPromptModal from "../../components/AuthPromptModal";
 import BottomNav from "../../components/BottomNav";
 import { FullScreenLoading } from "../../components/AppLoadingState";
 import { useLanguage } from "../../components/LanguageProvider";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { CV_AMBER, CV_GREEN, CircleButton, Divider, GroupedList, SectionHeader, cvTokens } from "../../components/claude/kit";
 import { useAuth } from "../lib/auth";
 import { db } from "../lib/firebase";
 import {
@@ -82,6 +84,7 @@ function NoPhotoRecipePreview({ dish, darkMode, compact = false }) {
 }
 
 export default function ShoppingListPage() {
+  const claudeUI = useClaudeUIEnabled();
   const { user, loading } = useAuth();
   const { t, darkMode, language } = useLanguage();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
@@ -256,6 +259,155 @@ export default function ShoppingListPage() {
 
   return (
     <div className="bottom-nav-spacer h-[100dvh] overflow-y-auto bg-transparent px-4 pt-1 text-black">
+      {claudeUI ? (() => {
+        const tk = cvTokens(darkMode);
+        const totalCount = items.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0);
+        const it = language === "it";
+        const thumb = (dish, size, radius) => (
+          <span style={{ width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: `1.5px solid ${CV_AMBER}` }}>
+            {hasDishMedia(dish) ? <img src={getDishImageUrl(dish, "thumb")} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} /> : null}
+          </span>
+        );
+        return (
+          <div style={{ color: tk.text }}>
+            <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 16 }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", color: CV_GREEN }}>{it ? "SPESA" : "SHOPPING"}</div>
+                <h1 style={{ margin: "4px 0 0 0", fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Shopping list")}</h1>
+              </div>
+              <CircleButton tk={tk} label={t("Restaurant map")} href="/map" as={Link}>
+                <MapIcon size={19} />
+              </CircleButton>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <span style={{ fontSize: 14, fontWeight: 650, color: tk.text2 }}>{totalCount} {it ? "ingredienti" : "ingredients"}</span>
+              {items.length ? (
+                <button type="button" onClick={clearAll} disabled={Boolean(savingKey)} className="no-accent-border" style={{ height: 32, padding: "0 12px", borderRadius: 999, border: 0, background: "rgba(230,70,70,0.14)", color: "#ff7a7a", fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, opacity: savingKey ? 0.5 : 1 }}>
+                  <Trash2 size={13} />
+                  {t("Svuota")}
+                </button>
+              ) : null}
+            </div>
+
+            <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+              <div style={{ flex: 1, height: 48, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, display: "flex", alignItems: "center", padding: "0 14px" }}>
+                <input
+                  type="text"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    addTypedIngredient();
+                  }}
+                  placeholder={t("Aggiungi ingrediente")}
+                  disabled={Boolean(savingKey)}
+                  className="profile-search-input"
+                  style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16 }}
+                />
+              </div>
+              <button type="button" onClick={addTypedIngredient} disabled={Boolean(savingKey) || !draft.trim()} aria-label="Add ingredient" className="no-accent-border" style={{ width: 48, height: 48, borderRadius: 16, border: 0, background: CV_GREEN, color: "#04140a", display: "grid", placeItems: "center", opacity: savingKey || !draft.trim() ? 0.5 : 1 }}>
+                <Plus size={22} strokeWidth={2.6} />
+              </button>
+            </div>
+
+            {items.length ? (
+              <GroupedList tk={tk}>
+                {items.map((item, index) => {
+                  const count = Math.max(1, Number(item.count || 1));
+                  const pill = getIngredientPillStyle(item.color || inferIngredientColorId(item.name), true);
+                  return (
+                    <div key={item.key}>
+                      {index > 0 ? <Divider tk={tk} inset={40} /> : null}
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 10px 12px 16px" }}>
+                        <span style={{ width: 12, height: 12, borderRadius: 999, background: pill.borderColor || pill.backgroundColor, flex: "none" }} />
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</span>
+                        {count > 1 ? <span style={{ fontSize: 13, fontWeight: 700, color: tk.text3 }}>x{count}</span> : null}
+                        <button type="button" onClick={() => removeIngredient(item)} disabled={Boolean(savingKey)} aria-label={`Remove ${item.name}`} className="no-accent-border" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: "transparent", color: tk.text3, display: "grid", placeItems: "center" }}>
+                          <X size={16} strokeWidth={2.2} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </GroupedList>
+            ) : (
+              <div style={{ padding: "28px 16px", borderRadius: 22, border: `1.5px dashed ${tk.hairlineStrong}`, textAlign: "center", fontSize: 14, color: tk.text2 }}>
+                {it ? "Aggiungi ingredienti a mano o scegli una ricetta." : "Add ingredients manually or choose a recipe."}
+              </div>
+            )}
+
+            {sourceDishes.length ? (
+              <div style={{ marginTop: 22 }}>
+                <SectionHeader tk={tk} title={it ? "Dalle ricette" : "From recipes"} />
+                <GroupedList tk={tk}>
+                  {sourceDishes.map((dish, index) => {
+                    const ingredients = getDishIngredientItems(dish);
+                    const addedCount = ingredients.filter((ingredient) => ingredientKeys.has(ingredient.key)).length;
+                    return (
+                      <div key={dish.id}>
+                        {index > 0 ? <Divider tk={tk} inset={78} /> : null}
+                        <Link href={`/dish/${dish.id}?source=all_dishes`} className="no-accent-border" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", color: tk.text, textDecoration: "none" }}>
+                          {thumb(dish, 50, 14)}
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dish.name || "Dish"}</span>
+                            <span style={{ display: "block", fontSize: 12.5, color: tk.text3 }}>{addedCount}/{ingredients.length} {it ? "in lista" : "in list"}</span>
+                          </span>
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </GroupedList>
+              </div>
+            ) : null}
+
+            <div style={{ marginTop: 26, paddingBottom: 20 }}>
+              <SectionHeader tk={tk} title={it ? "Aggiungi da ricette" : "Add from recipes"} />
+              <label style={{ height: 46, borderRadius: 14, background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", alignItems: "center", gap: 10, padding: "0 14px", marginBottom: 14 }}>
+                <Search size={17} color={tk.text3} />
+                <input
+                  type="text"
+                  value={dishSearch}
+                  onChange={(event) => setDishSearch(event.target.value)}
+                  placeholder={it ? "Cerca piatti o ingredienti" : "Search dishes or ingredients"}
+                  className="profile-search-input"
+                  style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16 }}
+                />
+              </label>
+              {loadingDishes ? (
+                <div style={{ padding: "30px 0", textAlign: "center", fontSize: 14, color: tk.text3 }}>{t("Loading...")}</div>
+              ) : visibleDishes.length ? (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+                  {visibleDishes.map((dish) => {
+                    const ingredients = getDishIngredientItems(dish);
+                    const addedCount = ingredients.filter((ingredient) => ingredientKeys.has(ingredient.key)).length;
+                    const noMedia = !hasDishMedia(dish);
+                    return (
+                      <button key={dish.id} type="button" onClick={() => setSelectedDish(dish)} disabled={Boolean(savingKey)} className="no-accent-border" style={{ border: 0, padding: 0, background: "transparent", textAlign: "left", color: tk.text, display: "flex", flexDirection: "column", gap: 8 }}>
+                        <span style={{ display: "block", aspectRatio: "1 / 1", borderRadius: 22, overflow: "hidden", border: `1.5px solid ${CV_AMBER}`, boxShadow: "0 10px 30px rgba(255,176,32,0.14)", background: tk.surface2 }}>
+                          {!noMedia ? (
+                            <img src={getDishImageUrl(dish, "thumb")} alt={dish.name || ""} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                          ) : (
+                            <NoPhotoRecipePreview dish={dish} darkMode={darkMode} />
+                          )}
+                        </span>
+                        <span style={{ padding: "0 2px" }}>
+                          <span style={{ display: "block", fontSize: 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dish.name || "Dish"}</span>
+                          <span style={{ display: "block", fontSize: 12.5, color: tk.text3 }}>{addedCount}/{ingredients.length} {it ? "in lista" : "in list"}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ padding: "30px 0", textAlign: "center", fontSize: 14, color: tk.text3 }}>{it ? "Nessuna ricetta trovata." : "No recipes found."}</div>
+              )}
+            </div>
+          </div>
+        );
+      })() : (
+        <>
       <div className="app-top-nav -mx-4 mb-2 flex items-center justify-between px-4 pb-1.5">
         <div>
           <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#2BD36B]">Shopping</p>
@@ -436,6 +588,9 @@ export default function ShoppingListPage() {
           )}
         </div>
       </section>
+
+        </>
+      )}
 
       {selectedDish ? (
         <div

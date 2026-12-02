@@ -956,7 +956,7 @@ function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
         action={isRestaurantRow ? (row.placeId ? t("Map") : null) : row.dishes.length > 3 ? t("See all") : null}
         onAction={isRestaurantRow ? openRestaurant : onExpand}
       />
-      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "0 -16px", padding: "0 16px 6px 16px", scrollSnapType: "x mandatory" }}>
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "0 -16px", padding: "0 16px 6px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}>
         {row.dishes.map((dish, index) => (
           <div key={`${row.key}-${dish.id}`} style={{ scrollSnapAlign: "start" }}>
             <ClaudeDishTile dish={dish} t={t} tk={tk} priority={rowIndex < 2 && index < 2} onOpen={() => onDishOpen?.(row.dishes, index, row.key)} />
@@ -979,7 +979,7 @@ function ClaudeLeaderboardRail({ questions = [], t, tk }) {
   return (
     <section style={{ marginBottom: 28 }}>
       <SectionHeader tk={tk} title="Leaderboard" />
-      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px 16px", scrollSnapType: "x mandatory" }}>
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}>
         {questions.map((question, index) => {
           const accent = index === 0 ? palette.red : palette[question.accent] || palette.red;
           const votes = Math.max(0, Number(question.totalVotes || 0));
@@ -1014,8 +1014,8 @@ function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchCh
     { value: DISH_MODE_COOKING, label: t("Recipes"), accent: { color: CV_AMBER, soft: "#ffc85a", tint: "rgba(255,176,32,0.12)" } },
   ];
   return (
-    <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 18 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 18 }}>
+      <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, letterSpacing: "-0.04em", color: tk.text }}>{t("Explore")}</h1>
         <CircleButton tk={tk} label="Open directs" href={user ? "/directs" : "/?auth=1"} as={Link} highlighted={hasUnreadDirects}>
           <Send size={19} />

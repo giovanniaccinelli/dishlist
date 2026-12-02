@@ -10,6 +10,8 @@ import { useAuth } from "../lib/auth";
 import { getAllDishesFromFirestore, getLeaderboardRestaurantAnswers, saveDishToUserList } from "../lib/firebaseHelpers";
 import { getRestaurantDishGroups } from "../lib/restaurants";
 import { getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { CircleButton, cvTokens } from "../../components/claude/kit";
 import { useLanguage } from "../../components/LanguageProvider";
 import { usePrivateGeolocation } from "../lib/usePrivateGeolocation";
 
@@ -44,7 +46,8 @@ function MapPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const { t, darkMode } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const { location: currentLocation } = usePrivateGeolocation({ enabled: true });
   const cachedMap = getSessionPageCache(MAP_CACHE_KEY)?.value;
   const [dishes, setDishes] = useState(() => cachedMap?.dishes || []);
@@ -106,6 +109,45 @@ function MapPageContent() {
 
   if (loading || loadingMapData) {
     return <MapPageLoading title={t("Loading map")} />;
+  }
+
+  if (claudeUI) {
+    const tk = cvTokens(darkMode);
+    return (
+      <div className="h-[100dvh] overflow-hidden overscroll-none bg-transparent relative" style={{ color: tk.text, display: "flex", flexDirection: "column" }}>
+        <div className="app-top-nav px-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, flex: "none" }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Restaurant map")}</h1>
+          <CircleButton tk={tk} label={t("Shopping list")} onClick={() => router.push(user ? "/shopping-list" : "/?auth=1")}>
+            <ShoppingCart size={19} />
+          </CircleButton>
+        </div>
+        <RestaurantMapView
+          groups={groups}
+          initialSelectedPlaceId={selectedPlaceId}
+          currentLocation={selectedPlaceId ? null : currentLocation}
+          enableFollowingFilter
+          emptyTitle="No restaurants pinned yet"
+          emptyText="Restaurant dishes with a selected place will show up here."
+          className="min-h-0 w-full flex-1"
+          claudeFrame
+          dishHrefBuilder={(dish) => `/dish/${dish.id}?source=public&mode=single`}
+          onDishSelect={setSelectedDish}
+        />
+        {selectedDish ? (
+          <div className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-black/72 px-4 py-[calc(var(--app-top-nav-offset)+0.75rem)] backdrop-blur-sm" onClick={() => setSelectedDish(null)}>
+            <div className="flex w-full max-w-md flex-col" onClick={(event) => event.stopPropagation()}>
+              <button type="button" onClick={() => setSelectedDish(null)} className="no-accent-border mb-3 flex h-11 w-11 items-center justify-center self-end rounded-full bg-white/12 text-white backdrop-blur-md" aria-label="Close dish">
+                <X size={19} />
+              </button>
+              <div className="relative h-[min(78dvh,42rem)] w-full">
+                <SwipeDeck dishes={[selectedDish]} fitHeight trackSwipes={false} onAction={handleModalDishAction} actionLabel="+" actionClassName="add-action-btn w-14 h-14 text-[36px]" actionToast="Added to DishList" dismissOnAction={false} currentUser={user} />
+              </div>
+            </div>
+          </div>
+        ) : null}
+        <BottomNav />
+      </div>
+    );
   }
 
   return (

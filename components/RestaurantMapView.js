@@ -13,6 +13,7 @@ import { getRestaurantDistanceMeters } from "../app/lib/restaurants";
 import { useAuth } from "../app/lib/auth";
 import DishRatingBadge from "./DishRatingBadge";
 import { useLanguage } from "./LanguageProvider";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { RatingStars } from "./RatingStars";
 import { TAG_OPTIONS } from "../app/lib/tags";
 import { TAG_DECOR } from "../app/lib/tagDecor";
@@ -513,8 +514,10 @@ export default function RestaurantMapView({
   onMapClick = null,
   currentLocation = null,
   enableFollowingFilter = false,
+  claudeFrame = false,
 }) {
   const router = useRouter();
+  const claudeUI = useClaudeUIEnabled();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const searchInputRef = useRef(null);
@@ -1433,11 +1436,14 @@ export default function RestaurantMapView({
   };
 
   return (
-    <div className={embedded ? `h-full w-full overflow-hidden ${className}` : `cv-map-frame restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`}>
+    <div className={claudeFrame ? `no-accent-border overflow-hidden ${className}` : embedded ? `h-full w-full overflow-hidden ${className}` : `cv-map-frame restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`} style={claudeFrame ? { borderRadius: "28px 28px 0 0", background: "#15181c", boxShadow: "0 -1px 0 rgba(255,255,255,0.08)" } : undefined}>
       <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
         {showSearch ? (
         <div className="absolute inset-x-3 top-3 z-10">
-          <div className="overflow-hidden rounded-[0.95rem] border border-white/60 bg-white/82 shadow-[0_8px_18px_rgba(0,0,0,0.075)] backdrop-blur-md">
+          <div
+            className={claudeUI ? "no-accent-border overflow-hidden" : "overflow-hidden rounded-[0.95rem] border border-white/60 bg-white/82 shadow-[0_8px_18px_rgba(0,0,0,0.075)] backdrop-blur-md"}
+            style={claudeUI ? { borderRadius: 24, background: "rgba(16,16,19,0.86)", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 12px 30px rgba(0,0,0,0.45)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", color: "#f5f5f7" } : undefined}
+          >
             <div className="flex min-h-[2.65rem] items-center gap-2 px-3 py-1.5">
               <Search size={15} className="shrink-0 text-black/35" />
               <input
@@ -1448,7 +1454,8 @@ export default function RestaurantMapView({
                 onBlur={() => window.setTimeout(() => setSearchFocused(false), 120)}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search restaurant"
-                className="w-full bg-transparent text-[16px] text-black placeholder:text-black/35 focus:outline-none"
+                className={claudeUI ? "profile-search-input w-full bg-transparent text-[16px] focus:outline-none" : "w-full bg-transparent text-[16px] text-black placeholder:text-black/35 focus:outline-none"}
+                style={claudeUI ? { color: "#f5f5f7", height: 34 } : undefined}
               />
               {query ? (
                 <button

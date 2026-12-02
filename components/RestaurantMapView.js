@@ -14,6 +14,7 @@ import { useAuth } from "../app/lib/auth";
 import DishRatingBadge from "./DishRatingBadge";
 import { useLanguage } from "./LanguageProvider";
 import { useClaudeUIEnabled } from "../app/lib/claudeUI";
+import { setSessionPageCache } from "../app/lib/sessionPageCache";
 import { RatingStars } from "./RatingStars";
 import { TAG_OPTIONS } from "../app/lib/tags";
 import { TAG_DECOR } from "../app/lib/tagDecor";
@@ -1039,6 +1040,12 @@ export default function RestaurantMapView({
     animateMapCamera({ lat: currentLocation.lat, lng: currentLocation.lng }, USER_LOCATION_MAP_ZOOM, { duration: 420 });
   }, [currentLocation?.lat, currentLocation?.lng, initialSelectedPlaceId, mapState, selectedPlaceId]);
 
+  const openRestaurantPage = (targetGroup) => {
+    if (!targetGroup?.placeId) return;
+    setSessionPageCache(`restaurant:${targetGroup.placeId}`, targetGroup);
+    router.push(`/restaurant/${encodeURIComponent(targetGroup.placeId)}`);
+  };
+
   const openDish = (dish) => {
     if (!dish?.id) return;
     if (onDishSelect) {
@@ -1346,7 +1353,7 @@ export default function RestaurantMapView({
           }}
         >
           <div style={{ position: "relative", height: coverHeight, flex: "none", background: coverUrl ? "#000" : "radial-gradient(120% 120% at 20% 0%, #5a1717 0%, #1a0b0b 70%)" }}>
-            {coverUrl ? <img src={coverUrl} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+            {coverUrl ? <img src={coverUrl} alt="" className="no-accent-border" onClick={() => openRestaurantPage(group)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", cursor: "pointer" }} /> : null}
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 35%, rgba(18,18,21,0.75) 75%, #121215 100%)" }} />
             <button
               type="button"
@@ -1362,13 +1369,18 @@ export default function RestaurantMapView({
                 <MapPin size={11} strokeWidth={2.8} />
                 {formatRestaurantPlaceLine(group).split(",")[0]}
               </span>
-              {googleMapsUrl ? (
-                <a href={googleMapsUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="no-accent-border" style={{ display: "block", marginTop: 6, fontSize: embedded ? 21 : 25, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {group.name}
-                </a>
-              ) : (
-                <div style={{ marginTop: 6, fontSize: embedded ? 21 : 25, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</div>
-              )}
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openRestaurantPage(group);
+                }}
+                className="no-accent-border"
+                style={{ display: "flex", alignItems: "center", gap: 6, maxWidth: "100%", marginTop: 6, padding: 0, border: 0, background: "transparent", textAlign: "left", fontSize: embedded ? 21 : 25, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", color: "#fff" }}
+              >
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</span>
+                <span aria-hidden="true" style={{ flex: "none", width: 24, height: 24, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.16)", fontSize: 15, lineHeight: 1 }}>›</span>
+              </button>
             </div>
           </div>
           <div style={{ padding: "6px 16px 0", flex: "none" }}>

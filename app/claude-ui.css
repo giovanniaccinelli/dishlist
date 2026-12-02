@@ -1890,16 +1890,22 @@ html.claude-ui.claude-ui .cv-flow-sheet .mt-4.flex > button.rounded-full.border 
   min-height: 3.3rem;
 }
 
-/* Like / comment counts: inside the glass button, next to the icon (pill when there is a count). */
-html.claude-ui.claude-ui .cv-card-icon-btn:has(> span:not(:empty)) {
+/* Like / comment counts: inside the glass button, always to the right of the icon. */
+html.claude-ui.claude-ui .cv-card-icon-btn {
   width: auto !important;
   min-width: 2.85rem;
-  padding: 0 0.85rem 0 0.7rem !important;
+  padding: 0 0.75rem !important;
   gap: 0.35rem;
-  flex-direction: row-reverse;
+  flex-direction: row !important;
+}
+
+html.claude-ui.claude-ui .cv-card-icon-btn > svg {
+  order: 0;
+  flex: none;
 }
 
 html.claude-ui.claude-ui .cv-card-icon-btn > span {
+  order: 1;
   position: static !important;
   transform: none !important;
   min-height: 0 !important;

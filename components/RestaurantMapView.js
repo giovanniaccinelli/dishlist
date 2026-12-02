@@ -1732,7 +1732,7 @@ export default function RestaurantMapView({
             className={claudeUI ? "no-accent-border overflow-hidden" : "overflow-hidden rounded-[0.95rem] border border-white/60 bg-white/82 shadow-[0_8px_18px_rgba(0,0,0,0.075)] backdrop-blur-md"}
             style={claudeUI ? { ...(claudeFrame ? { flex: 1, minWidth: 0, minHeight: 50, display: "flex", flexDirection: "column", justifyContent: "center" } : {}), borderRadius: 25, background: "rgba(16,16,19,0.86)", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 12px 30px rgba(0,0,0,0.45)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", color: "#f5f5f7" } : undefined}
           >
-            <div className="flex min-h-[2.65rem] items-center gap-2 px-3 py-1.5">
+            <div className="cv-search-keep flex min-h-[2.65rem] items-center gap-2 px-3 py-1.5">
               <Search size={15} className="shrink-0 text-black/35" />
               <input
                 ref={searchInputRef}

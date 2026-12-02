@@ -1890,23 +1890,23 @@ html.claude-ui.claude-ui .cv-flow-sheet .mt-4.flex > button.rounded-full.border 
   min-height: 3.3rem;
 }
 
-/* Like / comment buttons (Claude version): circle, or pill "icon + number" when there is a count. */
+/* Like / comment buttons (Claude version): fixed glass circles, count centred just below. */
 html.claude-ui .cv-count-btn {
   position: relative;
   display: inline-flex;
-  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  flex: none;
+  width: 2.85rem;
   height: 2.85rem;
-  min-width: 2.85rem;
-  padding: 0 0.8rem;
+  padding: 0;
   margin: 0 0.15rem;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   box-sizing: border-box;
+  overflow: visible;
 }
 
 html.claude-ui .cv-count-btn > svg {
@@ -1916,9 +1916,111 @@ html.claude-ui .cv-count-btn > svg {
 }
 
 html.claude-ui .cv-count-btn > .cv-count {
-  font-size: 0.92rem;
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.01em;
+  white-space: nowrap;
   color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+/* ---------- Edit dish form (Claude version) ------------------------------- */
+
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form textarea.cv-edit-textarea,
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-textarea textarea {
+  width: 100%;
+  border-radius: 16px !important;
+  background: #16161a !important;
+  border: 1px solid rgba(255, 176, 32, 0.45) !important;
+  color: #f5f5f7 !important;
+  padding: 14px 16px !important;
+  font-size: 16px !important;
+  line-height: 1.45;
+  box-shadow: none !important;
+}
+
+/* Restaurant search inside the form: one dark field, no box-in-a-box. */
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-place .rounded-\[1\.35rem\].border-2 {
+  border-radius: 16px !important;
+  border: 1px solid rgba(230, 70, 70, 0.45) !important;
+  background: #16161a !important;
+  box-shadow: none !important;
+  padding: 0 14px !important;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-place input {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #f5f5f7 !important;
+  font-size: 16px !important;
+  min-height: 0 !important;
+  height: 50px;
+  padding: 0 !important;
+}
+
+/* ---------- One look for every search / typing bar ------------------------
+   Rows made of an icon + an input (search bars, link fields…): the row is
+   the field, the input inside is bare. Standalone search inputs get the same
+   shape. The map keeps its floating glass search (cv-search-keep). */
+
+html.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg):has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"])) {
+  min-height: 48px;
+  border-radius: 16px !important;
+  background: #16161a !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+  padding-left: 14px !important;
+  padding-right: 10px !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: 44px;
+  font-size: 16px;
+  color: #f5f5f7 !important;
+  outline: none;
+}
+
+html.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg):has(> input) > svg {
+  flex: none;
+  color: rgba(245, 245, 247, 0.45) !important;
+}
+
+/* A bordered box wrapped around such a row (e.g. restaurant search): drop the outer box. */
+html.claude-ui.claude-ui.claude-ui.claude-ui :is(div)[class*="rounded-"][class*="border"]:has(> div > svg + input):not(.cv-search-keep):not(.cv-map-frame) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Standalone search inputs. */
+html.claude-ui.claude-ui.claude-ui input:is([type="search"], [placeholder^="Cerca"], [placeholder^="Search"]) {
+  min-height: 48px;
+  border-radius: 16px !important;
+  background: #16161a !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+  padding: 0 16px !important;
+  color: #f5f5f7 !important;
+  font-size: 16px;
 }

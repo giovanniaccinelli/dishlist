@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Camera, ChefHat, CornerUpRight, Crop, Hash, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Camera, ChefHat, CornerUpRight, Crop, Hash, Link2, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ClaudeStepTitle } from "../../../components/claude/kit";
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
@@ -139,6 +139,9 @@ export default function DishDetail() {
   const [shareDish, setShareDish] = useState(null);
   const [storyPushStats, setStoryPushStats] = useState({});
   const [storyMealTagDish, setStoryMealTagDish] = useState(null);
+  // Ignore the tap that opened the "…" menu so it can't land on a menu option.
+  const profileCardActionsOpenedAtRef = useRef(0);
+  const profileCardActionsTapTooSoon = () => Date.now() - profileCardActionsOpenedAtRef.current < 450;
   const [dishlistPickerOpen, setDishlistPickerOpen] = useState(false);
   const [dishlistPickerDish, setDishlistPickerDish] = useState(null);
   const [dishlists, setDishlists] = useState([]);
@@ -826,6 +829,7 @@ export default function DishDetail() {
 
   const openProfileCardActions = (dishCard) => {
     if (!dishCard?.id) return false;
+    profileCardActionsOpenedAtRef.current = Date.now();
     setProfileCardActionsDish(dishCard);
     return { skipToast: true };
   };
@@ -904,6 +908,230 @@ export default function DishDetail() {
       if (nextStep !== 2) setEditComposerDetailsOpen(true);
       return nextStep;
     });
+  };
+
+  // Claude version: the whole edit as one clean, scrollable form (nothing layered on the photo).
+  const renderClaudeEditForm = () => {
+    const isRestaurantEdit = editDishMode === DISH_MODE_RESTAURANT;
+    const accent = isRestaurantEdit ? "#e64646" : "#ffb020";
+    const accentTint = isRestaurantEdit ? "rgba(230,70,70,0.12)" : "rgba(255,176,32,0.12)";
+    const selectedCategory = RESTAURANT_CATEGORY_OPTIONS.find((category) => category.id === editRestaurantPrimaryCategory) || null;
+    const CategoryIcon = selectedCategory?.icon;
+    const field = { width: "100%", borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, padding: "0 16px", outline: "none", boxSizing: "border-box" };
+    const label = { margin: "0 0 8px 4px", fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(245,245,247,0.45)" };
+    const section = { display: "flex", flexDirection: "column", gap: 10 };
+    const isVideo = editImageFile?.type?.startsWith("video/") || isDishVideo(editingDish);
+    return (
+      <div className="cv-edit-form" style={{ position: "fixed", inset: 0, zIndex: 90, background: "#0a0a0b", color: "#f5f5f7", display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 12, padding: "calc(var(--app-top-nav-offset)) 16px 12px" }}>
+          <button type="button" onClick={closeEditModal} disabled={savingEdit} aria-label="Close edit modal" className="no-accent-border" style={{ width: 44, height: 44, borderRadius: 999, display: "grid", placeItems: "center", background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+            <X size={18} />
+          </button>
+          <div style={{ flex: 1, fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Edit dish")}</div>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 24, WebkitOverflowScrolling: "touch" }}>
+          {/* Photo */}
+          <div style={{ position: "relative", aspectRatio: "4 / 3", borderRadius: 24, overflow: "hidden", background: "#16161a", border: `1.5px solid ${accent}`, boxShadow: `0 0 30px ${accentTint}` }}>
+            {editPreview ? (
+              isVideo ? (
+                <video src={editPreview} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} autoPlay muted loop playsInline controls={false} />
+              ) : (
+                <img src={editPreview} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+              )
+            ) : (
+              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "rgba(245,245,247,0.5)" }}><Camera size={34} /></div>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditMediaPickerOpen(true)}
+              className="no-accent-border"
+              style={{ position: "absolute", right: 12, bottom: 12, height: 40, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", fontSize: 13.5, fontWeight: 700, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+            >
+              <Camera size={16} /> {editPreview ? (language === "it" ? "Cambia foto" : "Change photo") : (language === "it" ? "Aggiungi foto" : "Add photo")}
+            </button>
+          </div>
+
+          {/* Name + description */}
+          <div style={section}>
+            <div style={label}>{language === "it" ? "Piatto" : "Dish"}</div>
+            <input
+              type="text"
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              placeholder={language === "it" ? "Nome del piatto" : "Dish name"}
+              className="no-accent-border"
+              style={{ ...field, height: 58, fontSize: 21, fontWeight: 750, letterSpacing: "-0.02em", border: `1.5px solid ${accent}66` }}
+            />
+            <textarea
+              value={editDescription}
+              onChange={(event) => setEditDescription(event.target.value)}
+              placeholder={language === "it" ? "Aggiungi una descrizione" : "Add a description"}
+              rows={3}
+              className="no-accent-border"
+              style={{ ...field, padding: "14px 16px", resize: "none", lineHeight: 1.4 }}
+            />
+          </div>
+
+          {/* Mode */}
+          <div style={section}>
+            <div style={label}>{language === "it" ? "Tipo" : "Type"}</div>
+            <div style={{ display: "flex", padding: 4, borderRadius: 18, background: "#16161a", border: "1px solid rgba(255,255,255,0.08)" }}>
+              {[
+                { mode: DISH_MODE_COOKING, label: language === "it" ? "Ricetta" : "Recipe", color: "#ffb020", icon: <ChefHat size={17} /> },
+                { mode: DISH_MODE_RESTAURANT, label: language === "it" ? "Ristorante" : "Restaurant", color: "#e64646", icon: <MapPin size={17} /> },
+              ].map((option) => {
+                const active = editDishMode === option.mode;
+                return (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    onClick={() => {
+                      setEditDishMode(option.mode);
+                      if (option.mode === DISH_MODE_COOKING) setEditRestaurant(null);
+                    }}
+                    className="no-accent-border"
+                    style={{ flex: 1, height: 46, borderRadius: 14, border: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: active ? option.color : "transparent", color: active ? "#0a0a0b" : "rgba(245,245,247,0.65)", fontSize: 15, fontWeight: active ? 800 : 650 }}
+                  >
+                    {option.icon}
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Details */}
+          {isRestaurantEdit ? (
+            <div style={section}>
+              <div style={label}>{language === "it" ? "Ristorante" : "Restaurant"}</div>
+              <div className="cv-edit-place">
+                <RestaurantPlacePicker value={editRestaurant} onChange={setEditRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void hapticSelection();
+                  setEditRestaurantCategoryPickerOpen(true);
+                }}
+                className="no-accent-border"
+                style={{ ...field, height: 52, display: "flex", alignItems: "center", gap: 10, textAlign: "left", color: selectedCategory ? "#f5f5f7" : "rgba(245,245,247,0.45)" }}
+              >
+                {CategoryIcon ? <CategoryIcon className="h-5 w-5 shrink-0" /> : <Plus size={17} />}
+                <span style={{ flex: 1 }}>{selectedCategory?.label || (language === "it" ? "Categoria ristorante" : "Restaurant category")}</span>
+              </button>
+              <div style={{ ...field, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 15, fontWeight: 650 }}>{language === "it" ? "Voto" : "Rating"}</span>
+                <RatingStars value={editRating} onChange={setEditRating} size="text-[1.5rem]" />
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={editPrice}
+                  onChange={(event) => setEditPrice(event.target.value)}
+                  placeholder={language === "it" ? "Prezzo" : "Price"}
+                  className="no-accent-border"
+                  style={{ ...field, height: 52, flex: 1, minWidth: 0 }}
+                />
+                <select
+                  value={editPriceCurrency}
+                  onChange={(event) => setEditPriceCurrency(event.target.value)}
+                  className="no-accent-border"
+                  style={{ ...field, height: 52, width: 84, padding: "0 12px", fontWeight: 700 }}
+                >
+                  {PRICE_CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.symbol}</option>)}
+                </select>
+              </div>
+            </div>
+          ) : (
+            <div style={section}>
+              <div style={label}>{language === "it" ? "Ricetta" : "Recipe"}</div>
+              <IngredientBulletTextarea
+                placeholder={language === "it" ? "Ingredienti" : "Ingredients"}
+                value={editRecipeIngredients}
+                onChange={setEditRecipeIngredients}
+                className="cv-edit-textarea no-accent-border"
+                rows={5}
+                disabled={savingEdit}
+              />
+              <textarea
+                value={editRecipeMethod}
+                onChange={(event) => setEditRecipeMethod(event.target.value)}
+                placeholder={language === "it" ? "Procedimento" : "Method"}
+                rows={6}
+                className="no-accent-border"
+                style={{ ...field, padding: "14px 16px", resize: "none", lineHeight: 1.45 }}
+              />
+            </div>
+          )}
+
+          {/* Tags */}
+          <div style={section}>
+            <div style={{ ...label, display: "flex", justifyContent: "space-between" }}>
+              <span>Tag</span>
+              <span style={{ color: "#38bdf8" }}>{editTags.length}/6</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {TAG_OPTIONS.map((tag) => {
+                const active = editTags.includes(tag);
+                return (
+                  <button key={tag} type="button" onClick={() => toggleEditTag(tag)} className={`cv-edit-tag rounded-full border-2 transition ${getDarkTagChipClass(tag, active)}`} style={{ padding: "8px 14px", fontSize: 14, fontWeight: 700 }}>
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Extra */}
+          <div style={section}>
+            <div style={label}>Extra</div>
+            <button
+              type="button"
+              onClick={() => setEditTagUserPickerOpen(true)}
+              className="no-accent-border"
+              style={{ ...field, height: 52, display: "flex", alignItems: "center", gap: 10, textAlign: "left", color: editTaggedUser ? "#f5f5f7" : "rgba(245,245,247,0.45)" }}
+            >
+              <AtSign size={17} style={{ color: "#a78bfa" }} />
+              <span style={{ flex: 1 }}>{editTaggedUser ? `@${editTaggedUser.replace(/^@+/, "")}` : language === "it" ? "Tagga utente" : "Tag user"}</span>
+            </button>
+            <label style={{ ...field, height: 52, display: "flex", alignItems: "center", gap: 10 }}>
+              <Link2 size={17} style={{ color: "#38bdf8", flex: "none" }} />
+              <input
+                type="text"
+                inputMode="url"
+                value={editDishLink}
+                onChange={(event) => setEditDishLink(event.target.value)}
+                placeholder="https://..."
+                className="profile-search-input"
+                style={{ flex: 1, minWidth: 0, border: 0, background: "transparent", color: "#f5f5f7", fontSize: 16, outline: "none" }}
+              />
+            </label>
+          </div>
+        </div>
+        <div style={{ flex: "none", display: "flex", gap: 10, padding: "12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px)", borderTop: "1px solid rgba(255,255,255,0.08)", background: "#0a0a0b" }}>
+          <button
+            type="button"
+            onClick={handleDeleteEditedDish}
+            disabled={savingEdit}
+            aria-label={language === "it" ? "Elimina piatto" : "Delete dish"}
+            className="no-accent-border"
+            style={{ width: 54, height: 54, borderRadius: 18, flex: "none", display: "grid", placeItems: "center", background: "rgba(230,70,70,0.14)", border: "1px solid rgba(230,70,70,0.4)", color: "#ff8a8a" }}
+          >
+            <Trash2 size={19} />
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveEdit}
+            disabled={savingEdit}
+            className="no-accent-border"
+            style={{ flex: 1, height: 54, borderRadius: 18, border: 0, background: "#2bd36b", color: "#04140a", fontSize: 16, fontWeight: 800, boxShadow: "0 12px 30px rgba(43,211,107,0.3)", opacity: savingEdit ? 0.6 : 1 }}
+          >
+            {savingEdit ? t("Saving...") : t("Save")}
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const renderEditGuidedComposer = () => {
@@ -1461,9 +1689,17 @@ export default function DishDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setProfileCardActionsDish(null)}
+            onClick={() => {
+              if (profileCardActionsTapTooSoon()) return;
+              setProfileCardActionsDish(null);
+            }}
           >
             <motion.div
+              onClickCapture={(event) => {
+                if (!profileCardActionsTapTooSoon()) return;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
               className={`w-full max-w-md rounded-[1.7rem] border p-4 shadow-[0_26px_70px_rgba(0,0,0,0.35)] ${
                 darkMode ? "border-white/12 bg-[#111111] text-white" : "border-black/10 bg-white text-black"
               }`}
@@ -1559,7 +1795,8 @@ export default function DishDetail() {
         ) : null}
       </AnimatePresence>
 
-      {editOpen && (
+      {editOpen && claudeUI ? renderClaudeEditForm() : null}
+      {editOpen && !claudeUI && (
         <div
           className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onPointerDown={(e) => e.stopPropagation()}

@@ -1024,8 +1024,14 @@ html.claude-ui.claude-ui .cv-map-frame {
   box-shadow: 0 0 0 6px rgba(230, 70, 70, 0.06), 0 30px 80px rgba(0, 0, 0, 0.55) !important;
 }
 
-html.claude-ui .cv-map-frame input {
-  height: 3rem;
+html.claude-ui.claude-ui.claude-ui .cv-map-frame input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui .cv-map-frame div:has(> input),
+html.claude-ui .cv-map-frame div:has(> svg + input) {
   border-radius: 999px !important;
   background: rgba(16, 16, 19, 0.82) !important;
   backdrop-filter: blur(18px);
@@ -1064,4 +1070,10 @@ html.claude-ui .uppercase[class*="tracking-[0.18em]"],
 html.claude-ui .uppercase[class*="tracking-[0.16em]"] {
   letter-spacing: 0.14em !important;
   font-weight: 700 !important;
+}
+
+/* Off-state switch track must stay visible on dark surfaces. */
+html.claude-ui.dark .cv-settings span.h-8.w-14.bg-black\/14,
+html.claude-ui.dark .cv-settings span.h-8.bg-black\/14 {
+  background: rgba(255, 255, 255, 0.16) !important;
 }

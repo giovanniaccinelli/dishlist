@@ -605,6 +605,7 @@ export default function RestaurantMapView({
   enableFollowingFilter = false,
   claudeFrame = false,
   claudeTopAction = null,
+  hideAvatars = false,
 }) {
   const router = useRouter();
   const claudeUI = useClaudeUIEnabled();
@@ -979,7 +980,7 @@ export default function RestaurantMapView({
         },
       });
       if (marker) markersRef.current.push(marker);
-      if (markerUsers.length) {
+      if (markerUsers.length && !hideAvatars) {
         const overlay = createFollowedAvatarOverlay({
           map: mapRef.current,
           position,
@@ -1026,7 +1027,7 @@ export default function RestaurantMapView({
 
     mapRef.current.setCenter({ lat: 45.4642, lng: 9.19 });
     mapRef.current.setZoom(5);
-  }, [claudeUI, currentLocation?.lat, currentLocation?.lng, displayedGroups, followingIdSet, initialSelectedPlaceId, mapState, ownIdSet, selectedPlaceId, useRestaurantCarousel]);
+  }, [claudeUI, hideAvatars, currentLocation?.lat, currentLocation?.lng, displayedGroups, followingIdSet, initialSelectedPlaceId, mapState, ownIdSet, selectedPlaceId, useRestaurantCarousel]);
 
   useEffect(() => {
     if (!mapRef.current || mapState !== "ready") return;

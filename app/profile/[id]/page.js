@@ -1992,6 +1992,7 @@ export default function PublicProfile() {
                 </button>
               </div>
               <RestaurantMapView
+                hideAvatars={claudeUI}
                 groups={uploadedRestaurantGroups}
                 currentLocation={currentLocation}
                 className="h-full min-h-0 flex-1 max-h-none"

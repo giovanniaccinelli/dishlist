@@ -18,6 +18,7 @@ import { getDishIngredientItems, getIngredientPillStyle } from "../../lib/ingred
 import { deleteMessageForSender, getAllDishlistsForUser, markConversationAsRead, sendMessage } from "../../lib/firebaseHelpers";
 import { ArrowLeft, Check, CheckCheck, Plus, Search, SendHorizonal, Trash2, Users, X } from "lucide-react";
 import { useLanguage } from "../../../components/LanguageProvider";
+import DishPickerSheet from "../../../components/claude/DishPickerSheet";
 
 const readMarksKey = (userId) => `directs:readMarks:${userId}`;
 
@@ -117,7 +118,7 @@ export default function DirectChat() {
   const claudeUI = useClaudeUIEnabled();
   const { id } = useParams();
   const { user } = useAuth();
-  const { darkMode, t } = useLanguage();
+  const { darkMode, t, language } = useLanguage();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [messages, setMessages] = useState([]);
   const [conversation, setConversation] = useState(null);
@@ -594,7 +595,40 @@ export default function DirectChat() {
         )}
       </div>
 
-      {pickerOpen ? (
+      {claudeUI ? (
+        <DishPickerSheet
+          open={pickerOpen}
+          onClose={() => {
+            setPickerOpen(false);
+            setConfirmDish(null);
+            setPickerSearch("");
+          }}
+          eyebrow={language === "it" ? "Invia un piatto" : "Send a dish"}
+          eyebrowColor="#ff6b6b"
+          title={language === "it" ? "Scegli cosa inviare" : "Pick what to send"}
+          sources={pickerDishlists}
+          activeSourceId={activePickerDishlist?.id || ""}
+          onSourceChange={(sourceId) => setPickerDishlistId(sourceId)}
+          getSourceName={(dishlist) => t(dishlist?.name || "")}
+          search={pickerSearch}
+          onSearch={setPickerSearch}
+          searchPlaceholder={t("Search dishes")}
+          searching={Boolean(pickerSearchTerm)}
+          resultsLabel={t("Search results")}
+          dishes={visiblePickerDishes}
+          selectedIds={[confirmDish?.id]}
+          onToggleDish={(dish) => setConfirmDish((current) => (current?.id === dish.id ? null : dish))}
+          multi={false}
+          emptyText={t("No matching dishes.")}
+          primaryLabel={confirmDish ? `${language === "it" ? "Invia" : "Send"} “${confirmDish.name || ""}”` : (language === "it" ? "Scegli un piatto" : "Pick a dish")}
+          primaryColor="#e64646"
+          primaryTextColor="#ffffff"
+          primaryDisabled={!confirmDish}
+          onPrimary={sendDish}
+          zIndex={70}
+        />
+      ) : null}
+      {pickerOpen && !claudeUI ? (
         <div
           className="top-nav-modal-frame fixed inset-0 z-50 bg-black/45 px-4"
           onClick={() => {
@@ -733,7 +767,7 @@ export default function DirectChat() {
         </div>
       ) : null}
 
-      {confirmDish ? (
+      {confirmDish && !claudeUI ? (
         <div className="fixed inset-0 z-[60] bg-black/45 px-4 py-10" onClick={() => setConfirmDish(null)}>
           <div
             className="mx-auto max-w-sm rounded-[28px] bg-[#F7F6F1] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.25)]"

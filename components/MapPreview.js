@@ -6,6 +6,9 @@ import { loadGoogleMaps } from "../app/lib/googleMapsClient";
 import { getFollowingForUser } from "../app/lib/firebaseHelpers";
 import { useAuth } from "../app/lib/auth";
 import { RestaurantMapIcon } from "./DishModeControls";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
+import { getDishImageUrl } from "../app/lib/dishImage";
+import { hasDishMedia } from "../app/lib/dishContent";
 import { TAG_OPTIONS } from "../app/lib/tags";
 import { TAG_DECOR } from "../app/lib/tagDecor";
 import { getRestaurantCategory, normalizeRestaurantCategoryId, RESTAURANT_CATEGORY_OPTIONS } from "../app/lib/restaurantCategories";
@@ -160,6 +163,55 @@ const getRestaurantPinSvgMarkup = (
     <path d="M19 2v20"/>
   </g>` : ""}
 </svg>`;
+
+// Claude version: small round photo pin (same look as the full map), no faces.
+function createClaudePreviewPin({ map, position, group = {}, ring = "#e64646", title = "" }) {
+  if (typeof window === "undefined" || !window.google?.maps) return null;
+  const overlay = new window.google.maps.OverlayView();
+  let node = null;
+  const all = [
+    ...(Array.isArray(group.dishes) ? group.dishes : []),
+    ...(group.users || []).flatMap((groupUser) => groupUser.dishes || []),
+  ];
+  const withMedia = all.find((dish) => dish && hasDishMedia(dish));
+  const photoUrl = withMedia ? getDishImageUrl(withMedia, "thumb") : "";
+  overlay.onAdd = function onAdd() {
+    const size = 34;
+    node = document.createElement("div");
+    if (title) node.title = title;
+    Object.assign(node.style, { position: "absolute", width: `${size}px`, height: `${size + 7}px`, transform: "translate(-50%, -100%)", zIndex: "12", pointerEvents: "none", display: "flex", flexDirection: "column", alignItems: "center" });
+    const bubble = document.createElement("div");
+    Object.assign(bubble.style, { width: `${size}px`, height: `${size}px`, borderRadius: "999px", padding: "2px", background: ring, boxShadow: "0 2px 5px rgba(0,0,0,0.28)", boxSizing: "border-box" });
+    const inner = document.createElement("div");
+    Object.assign(inner.style, { width: "100%", height: "100%", borderRadius: "999px", background: "#111114", backgroundSize: "cover", backgroundPosition: "center", display: "flex", alignItems: "center", justifyContent: "center" });
+    if (photoUrl) {
+      inner.style.backgroundImage = `url("${photoUrl.replace(/"/g, "%22")}")`;
+    } else {
+      inner.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
+    }
+    bubble.appendChild(inner);
+    const tail = document.createElement("div");
+    Object.assign(tail.style, { width: "0", height: "0", marginTop: "-2px", borderLeft: "5px solid transparent", borderRight: "5px solid transparent", borderTop: `7px solid ${ring}` });
+    node.appendChild(bubble);
+    node.appendChild(tail);
+    this.getPanes()?.overlayMouseTarget.appendChild(node);
+  };
+  overlay.draw = function draw() {
+    if (!node) return;
+    const projection = this.getProjection();
+    if (!projection) return;
+    const point = projection.fromLatLngToDivPixel(new window.google.maps.LatLng(position.lat, position.lng));
+    if (!point) return;
+    node.style.left = `${point.x}px`;
+    node.style.top = `${point.y}px`;
+  };
+  overlay.onRemove = function onRemove() {
+    node?.remove();
+    node = null;
+  };
+  overlay.setMap(map);
+  return overlay;
+}
 
 function createPreviewRestaurantPinOverlay({ map, position, markerTone = "default", group = {}, title = "" }) {
   if (typeof window === "undefined" || !window.google?.maps) return null;
@@ -334,6 +386,7 @@ export default function MapPreview({
   onMapClick = null,
 }) {
   const { user } = useAuth();
+  const claudeUI = useClaudeUIEnabled();
   const mapNodeRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -411,6 +464,19 @@ export default function MapPreview({
       const followedUsers = showAvatars ? (group.users || []).filter((groupUser) => mapUserMatchesIdSet(groupUser, followingIdSet)) : [];
       const hasOwnUser = ownUsers.length > 0;
       const markerUsers = [...ownUsers, ...followedUsers.filter((groupUser) => !mapUserMatchesIdSet(groupUser, ownIdSet))];
+      if (claudeUI) {
+        const dominantTag = getDominantRestaurantTag(group);
+        const tagTheme = dominantTag ? getRestaurantTagPinTheme(dominantTag) : null;
+        const claudePin = createClaudePreviewPin({
+          map: mapRef.current,
+          position: { lat: group.lat, lng: group.lng },
+          title: group.name || "Restaurant",
+          group,
+          ring: hasOwnUser ? "#2bd36b" : followedUsers.length ? "#ffb020" : (tagTheme?.fill || "#e64646"),
+        });
+        if (claudePin) markersRef.current.push(claudePin);
+        return;
+      }
       const marker = createPreviewRestaurantPinOverlay({
         map: mapRef.current,
         position: { lat: group.lat, lng: group.lng },
@@ -439,7 +505,7 @@ export default function MapPreview({
       markersRef.current.forEach((marker) => marker.setMap(null));
       markersRef.current = [];
     };
-  }, [focusSingleGroup, followingIdSet, groups, ownIdSet, showAvatars, singleGroupZoom, state, verticalOffsetPx]);
+  }, [claudeUI, focusSingleGroup, followingIdSet, groups, ownIdSet, showAvatars, singleGroupZoom, state, verticalOffsetPx]);
 
   return (
     <div className={`relative h-full w-full overflow-hidden ${className}`}>

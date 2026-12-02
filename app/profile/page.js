@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { setClaudeUIEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
+import DishPickerSheet from "../../components/claude/DishPickerSheet";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../lib/auth";
 import { usePathname, useRouter } from "next/navigation";
@@ -5262,7 +5263,91 @@ export default function Profile() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {createDishlistOpen && (
+        {createDishlistOpen && claudeUIEnabled && createDishlistStep === 0 ? (
+          <motion.div
+            key="cv-create-name"
+            className="fixed inset-0 z-[95] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", padding: "0 8px calc(env(safe-area-inset-bottom,0px) + 8px)" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => {
+              if (!creatingDishlist) setCreateDishlistOpen(false);
+            }}
+          >
+            <motion.div
+              className="no-accent-border relative w-full max-w-md overflow-hidden"
+              style={{ borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 40px 90px rgba(0,0,0,0.7)", color: "#f5f5f7", padding: "10px 18px 18px" }}
+              initial={{ y: 50, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 32 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div style={{ position: "absolute", inset: "0 0 auto 0", height: 170, pointerEvents: "none", background: "radial-gradient(90% 100% at 12% 0%, rgba(43,211,107,0.25), transparent 70%)" }} />
+              <div style={{ position: "relative" }}>
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 14px" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: "#2bd36b" }}>{t("New Dishlist")}</div>
+                    <div style={{ marginTop: 2, fontSize: 28, fontWeight: 800, letterSpacing: "-0.045em" }}>{t("Name it")}</div>
+                  </div>
+                  <button type="button" onClick={() => setCreateDishlistOpen(false)} aria-label={t("Close")} className="no-accent-border" style={{ width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+                    <X size={18} />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  autoFocus
+                  value={newDishlistName}
+                  onChange={(event) => setNewDishlistName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && newDishlistName.trim()) setCreateDishlistStep(1);
+                  }}
+                  placeholder={t("Dishlist name")}
+                  className="profile-search-input no-accent-border"
+                  style={{ marginTop: 18, width: "100%", height: 62, borderRadius: 20, background: "#16161a", border: "1.5px solid rgba(43,211,107,0.45)", color: "#f5f5f7", fontSize: 22, fontWeight: 750, letterSpacing: "-0.02em", padding: "0 18px", outline: "none" }}
+                />
+                {popularDishlistNames.length ? (
+                  <>
+                    <div style={{ marginTop: 18, marginBottom: 10, fontSize: 13, fontWeight: 700, color: "rgba(245,245,247,0.55)" }}>{t("Popular names")}</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {popularDishlistNames.map((name, index) => {
+                        const colors = ["#ffb020", "#e64646", "#3fb5ff", "#b779ff", "#2bd36b"];
+                        const color = colors[index % colors.length];
+                        const active = newDishlistName.trim() === name;
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => setNewDishlistName(name)}
+                            className="no-accent-border"
+                            style={{ height: 38, padding: "0 14px", borderRadius: 999, fontSize: 14, fontWeight: 700, background: active ? color : `${color}1f`, color: active ? "#0a0a0b" : color, border: `1.5px solid ${color}88` }}
+                          >
+                            {name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newDishlistName.trim()) return;
+                    setCreateDishlistStep(1);
+                  }}
+                  disabled={!newDishlistName.trim()}
+                  className="no-accent-border"
+                  style={{ marginTop: 22, width: "100%", height: 54, borderRadius: 18, border: 0, background: "#2bd36b", color: "#04140a", fontSize: 16, fontWeight: 800, boxShadow: "0 12px 30px rgba(43,211,107,0.33)", opacity: newDishlistName.trim() ? 1 : 0.45 }}
+                >
+                  {t("Next")} · {t("Add dishes")}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+        {createDishlistOpen && !claudeUIEnabled && (
           <motion.div
             className="fixed inset-0 z-[89] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
@@ -5496,8 +5581,62 @@ export default function Profile() {
           </motion.div>
         )}
       </AnimatePresence>
+      {claudeUIEnabled ? (
+        <DishPickerSheet
+          open={createDishlistOpen && createDishlistStep === 1}
+          onClose={() => {
+            if (!creatingDishlist) setCreateDishlistOpen(false);
+          }}
+          onBack={() => setCreateDishlistStep(0)}
+          eyebrow={t("New Dishlist")}
+          title={newDishlistName.trim() || t("Add dishes")}
+          sources={[...pinnedSourceDishlists, ...remainingSourceDishlists]}
+          activeSourceId={createSourceDishlist?.id || ""}
+          onSourceChange={setCreateSourceDishlistId}
+          getSourceName={(dishlist) => getDishlistDisplayName(dishlist, t)}
+          search={createDishSearch}
+          onSearch={setCreateDishSearch}
+          searchPlaceholder={t("Search your dishes")}
+          searching={Boolean(createDishSearchTerm)}
+          resultsLabel={t("Search results")}
+          dishes={visibleCreateDishes}
+          selectedIds={selectedDishIds}
+          selectedDishes={selectedCreateDishes}
+          onToggleDish={toggleDishSelection}
+          emptyText={t("No matching dishes.")}
+          primaryLabel={`${t("Create")}${selectedCreateDishes.length ? ` · ${selectedCreateDishes.length} ${t("dishes")}` : ""}`}
+          onPrimary={handleCreateDishlist}
+          busy={creatingDishlist}
+        />
+      ) : null}
+      {claudeUIEnabled ? (
+        <DishPickerSheet
+          open={Boolean(addDishesTarget)}
+          onClose={closeAddExistingDishes}
+          eyebrow={t("Add dishes")}
+          title={addDishesTarget ? getDishlistDisplayName(addDishesTarget, t) : ""}
+          sources={[...pinnedSourceDishlists, ...remainingSourceDishlists].filter((dishlist) => dishlist.id !== addDishesTarget?.id)}
+          activeSourceId={addDishesSourceDishlist?.id || ""}
+          onSourceChange={setAddDishesSourceId}
+          getSourceName={(dishlist) => getDishlistDisplayName(dishlist, t)}
+          search={addDishesSearch}
+          onSearch={setAddDishesSearch}
+          searchPlaceholder={t("Search your dishes")}
+          searching={Boolean(addDishesSearchTerm)}
+          resultsLabel={t("Search results")}
+          dishes={visibleAddDishes}
+          selectedIds={addDishesSelectedIds}
+          selectedDishes={selectedAddDishes}
+          onToggleDish={toggleAddDishSelection}
+          emptyText={t("No matching dishes.")}
+          primaryLabel={selectedAddDishes.length ? `${t("Add dishes")} · ${selectedAddDishes.length}` : t("Add dishes")}
+          primaryDisabled={selectedAddDishes.length === 0}
+          onPrimary={confirmAddExistingDishes}
+          busy={addingExistingDishes}
+        />
+      ) : null}
       <AnimatePresence>
-        {addDishesTarget ? (
+        {addDishesTarget && !claudeUIEnabled ? (
           <motion.div
             className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
@@ -6706,6 +6845,7 @@ export default function Profile() {
                 </button>
               </div>
               <RestaurantMapView
+                hideAvatars={claudeUIEnabled}
                 groups={uploadedRestaurantGroups}
                 currentLocation={currentLocation}
                 className="h-full min-h-0 flex-1 max-h-none"

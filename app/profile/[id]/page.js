@@ -1350,15 +1350,15 @@ export default function PublicProfile() {
           </div>
         </div>
       </div>
-      <div className="mb-4">
-        <div className="flex items-start gap-4">
+      <div className="cv-profile-hero mb-4">
+        <div className="cv-profile-hero__row flex items-start gap-4">
           <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
                 if (activeStories.length > 0) setStoriesOpen(true);
               }}
-              className={`no-accent-border h-20 w-20 rounded-full p-[4px] ${
+              className={`cv-profile-avatar no-accent-border h-20 w-20 rounded-full p-[4px] ${
                 activeStories.length > 0
                   ? viewedAllStories
                     ? "bg-[#C6C6BF]"
@@ -1388,14 +1388,14 @@ export default function PublicProfile() {
             </button>
           </div>
 
-          <div className="flex-1 min-h-16 flex flex-col justify-start py-0.5">
+          <div className="cv-profile-meta flex-1 min-h-16 flex flex-col justify-start py-0.5">
             <div className="ml-2">
-              <h1 className="text-[1.8rem] leading-none font-bold tracking-tight">{profileUser.displayName || "User Profile"}</h1>
+              <h1 className="cv-profile-name text-[1.8rem] leading-none font-bold tracking-tight">{profileUser.displayName || "User Profile"}</h1>
               {profileUser.bio ? (
                 <p className="mt-2 line-clamp-2 text-sm leading-5 text-black/68 whitespace-pre-wrap">{profileUser.bio}</p>
               ) : null}
             </div>
-            <div className="ml-2 mt-2 flex items-start justify-start gap-7">
+            <div className="cv-profile-stats ml-2 mt-2 flex items-start justify-start gap-7">
               <div className="flex min-h-[44px] min-w-[3.65rem] flex-col items-start justify-start text-left">
                 <div data-no-translate="true" className="text-[1.28rem] font-bold leading-none">{Math.max(0, Number(dishes.length || 0))}</div>
                 <button

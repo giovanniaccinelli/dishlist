@@ -2359,7 +2359,7 @@ export default function Feed() {
                           key={item.id}
                           href={item.href || "#"}
                           onClick={() => setActivityOpen(false)}
-                          className="flex items-start gap-3.5 rounded-[1.45rem] border px-3.5 py-4 text-left transition active:scale-[0.99]"
+                          className="cv-activity-row flex items-start gap-3.5 rounded-[1.45rem] border px-3.5 py-4 text-left transition active:scale-[0.99]"
                           style={{ borderColor: fresh ? style.border : "rgba(255,255,255,0.08)", background: fresh ? style.bg : "rgba(255,255,255,0.045)" }}
                         >
                           <div className="flex w-12 shrink-0 flex-col items-center gap-1.5">

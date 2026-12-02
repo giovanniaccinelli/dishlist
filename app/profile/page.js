@@ -3510,15 +3510,15 @@ export default function Profile() {
           </button>
         </div>
       </div>
-      <div className="mb-4">
-        <div className="flex items-start gap-4">
+      <div className="cv-profile-hero mb-4">
+        <div className="cv-profile-hero__row flex items-start gap-4">
           <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
                 if (hasStories) setStoriesOpen(true);
               }}
-              className={`no-accent-border h-20 w-20 rounded-full p-[4px] ${hasStories ? "bg-[#2BD36B]" : "bg-transparent"}`}
+              className={`cv-profile-avatar no-accent-border h-20 w-20 rounded-full p-[4px] ${hasStories ? "bg-[#2BD36B]" : "bg-transparent"}`}
               aria-label="Open your stories"
             >
               <div className="no-accent-border w-full h-full rounded-full bg-[#F6F6F2] p-[3px]">
@@ -3550,14 +3550,14 @@ export default function Profile() {
             </button>
           </div>
 
-          <div className="flex-1 min-h-16 flex flex-col justify-start py-0.5">
+          <div className="cv-profile-meta flex-1 min-h-16 flex flex-col justify-start py-0.5">
             <div className="ml-2">
-              <h1 className="text-[1.8rem] leading-none font-bold tracking-tight">{effectiveDisplayName || t("My Profile")}</h1>
+              <h1 className="cv-profile-name text-[1.8rem] leading-none font-bold tracking-tight">{effectiveDisplayName || t("My Profile")}</h1>
               {profileMeta.bio ? (
                 <p className="mt-2 line-clamp-2 text-sm leading-5 text-black/68 whitespace-pre-wrap">{profileMeta.bio}</p>
               ) : null}
             </div>
-            <div className="ml-2 mt-2 flex items-start justify-start gap-7">
+            <div className="cv-profile-stats ml-2 mt-2 flex items-start justify-start gap-7">
               <div className="flex min-h-[44px] min-w-[3.65rem] flex-col items-start justify-start text-left">
                 <div key={`uploaded-${profileCounts.uploaded}`} data-no-translate="true" className="text-[1.28rem] font-bold leading-none">{Math.max(0, Number(profileCounts.uploaded) || 0)}</div>
                 <button
@@ -3707,7 +3707,7 @@ export default function Profile() {
                         }
                         isMap ? setProfileMapOpen(true) : selectDishlist(dishlist.id);
                       }}
-                      className={`relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
+                      className={`cv-dishlist-tile relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
                       style={neonDishlistStyle || undefined}
                     >
                       <div className="mb-2 flex items-center justify-between gap-2">

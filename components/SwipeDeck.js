@@ -2546,7 +2546,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       e.preventDefault();
                       router.push(`/dishes?q=${encodeURIComponent(currentActiveDishName || "")}`);
                     }}
-                    className="m-0 block w-full appearance-none bg-transparent p-0 text-left text-2xl font-bold leading-[2rem] text-white"
+                    className="cv-dish-title m-0 block w-full appearance-none bg-transparent p-0 text-left text-2xl font-bold leading-[2rem] text-white"
                   >
                     {currentActiveDishName}
                   </button>
@@ -2676,7 +2676,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   <div className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${darkMode ? "text-white/42" : "text-black/40"}`}>
                     Recipe
                   </div>
-                  <h2 className="mt-2 text-[2rem] leading-none font-bold tracking-tight">{currentActiveDishName}</h2>
+                  <h2 className="cv-dish-title mt-2 text-[2rem] leading-none font-bold tracking-tight">{currentActiveDishName}</h2>
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col gap-4">
                   {!hasAnyRecipeText ? (

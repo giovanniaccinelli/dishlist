@@ -177,7 +177,7 @@ export default function Directs() {
                 <Link
                   key={c.id}
                   href={`/directs/${c.id}`}
-                  className={`group flex items-center gap-3 rounded-[1.35rem] border p-3.5 transition active:scale-[0.99] ${
+                  className={`cv-direct-row ${unread ? "cv-direct-row--unread" : ""} group flex items-center gap-3 rounded-[1.35rem] border p-3.5 transition active:scale-[0.99] ${
                     darkMode
                       ? unread
                         ? "border-[#E64646]/35 bg-[linear-gradient(145deg,rgba(230,70,70,0.16),rgba(255,255,255,0.06))] shadow-[0_14px_34px_rgba(0,0,0,0.22)]"

@@ -1652,3 +1652,7 @@ html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   min-height: 3.1rem;
 }
+
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2 {
+  border: 1.5px solid rgba(255, 90, 90, 0.6) !important;
+}

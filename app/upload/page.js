@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Camera, CornerUpRight, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, CornerUpRight, Plus, X } from "lucide-react";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { collection, getDocs } from "firebase/firestore";
 import BottomNav from "../../components/BottomNav";
 import { FullScreenLoading } from "../../components/AppLoadingState";
@@ -152,6 +153,7 @@ export default function UploadPage() {
   const [loadingUpload, setLoadingUpload] = useState(false);
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [composerStep, setComposerStep] = useState(0);
+  const claudeUI = useClaudeUIEnabled();
   const [composerDetailsOpen, setComposerDetailsOpen] = useState(true);
   const [uploadStep, setUploadStep] = useState(0);
   const [storyMode, setStoryMode] = useState(false);
@@ -1087,6 +1089,19 @@ export default function UploadPage() {
 
     return (
       <motion.div className="w-full max-w-[29rem] mx-auto pt-2" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        {claudeUI ? (
+          <div style={{ marginBottom: 12, paddingTop: 4 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em", color: "#f5f5f7" }}>{language === "it" ? "Nuovo piatto" : "New dish"}</h1>
+              <span style={{ fontSize: 13, fontWeight: 650, color: "rgba(245,245,247,0.5)" }}>{composerStep + 1} / {COMPOSER_STEPS.length}</span>
+            </div>
+            <div style={{ marginTop: 12, display: "flex", gap: 5 }}>
+              {COMPOSER_STEPS.map((step, index) => (
+                <span key={step} style={{ flex: 1, height: 4, borderRadius: 999, background: index <= composerStep ? ["#E64646", "#F59E0B", "#23C268", "#38BDF8", "#8B5CF6", "#2BD36B"][index] || "#2BD36B" : "rgba(255,255,255,0.12)" }} />
+              ))}
+            </div>
+          </div>
+        ) : (
         <div className="mb-3 pt-1">
           <h1 className="text-[2.05rem] leading-[0.95] font-semibold text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.34)]">
             {language === "it" ? "Aggiungi un piatto" : "Add a dish"}
@@ -1115,6 +1130,7 @@ export default function UploadPage() {
             ))}
           </div>
         </div>
+        )}
 
         <div className={`dish-card-shell relative h-[74vh] max-h-[39rem] min-h-[32rem] overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
@@ -1250,6 +1266,37 @@ export default function UploadPage() {
                 <div className="mb-4 text-[1.2rem] font-semibold leading-tight text-white/88">
                   {language === "it" ? "Che piatto vuoi aggiungere?" : "What dish do you want to add?"}
                 </div>
+                {claudeUI ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12, textAlign: "left" }}>
+                    {[
+                      { mode: DISH_MODE_COOKING, title: "Ricetta", sub: language === "it" ? "Qualcosa che hai cucinato tu" : "Something you cooked", color: "#ffb020", from: "#3d2c08", to: "#16120a", iconColor: "#ffc240", glow: "rgba(255,176,32,0.18)", Icon: CookingHomeIcon, onPick: () => { setDishMode(DISH_MODE_COOKING); setRestaurant(null); } },
+                      { mode: DISH_MODE_RESTAURANT, title: "Ristorante", sub: language === "it" ? "Qualcosa che hai mangiato fuori" : "Something you ate out", color: "#e64646", from: "#2a1010", to: "#140b0b", iconColor: "#ff6b6b", glow: "rgba(230,70,70,0.2)", Icon: RestaurantForkKnifeIcon, onPick: () => setDishMode(DISH_MODE_RESTAURANT) },
+                    ].map((option) => {
+                      const selected = dishMode === option.mode;
+                      const OptionIcon = option.Icon;
+                      return (
+                        <button
+                          key={option.mode}
+                          type="button"
+                          onClick={option.onPick}
+                          className="no-accent-border"
+                          style={{ position: "relative", display: "flex", alignItems: "center", gap: 16, padding: 18, borderRadius: 26, textAlign: "left", color: "#f5f5f7", background: `linear-gradient(150deg, ${option.from} 0%, ${option.to} 100%)`, border: selected ? `2px solid ${option.color}` : "1.5px solid rgba(255,255,255,0.1)", boxShadow: selected ? `inset 0 0 36px ${option.glow}, 0 0 36px ${option.glow}` : "none" }}
+                        >
+                          <span style={{ width: 56, height: 56, borderRadius: 18, background: `${option.color}33`, color: option.iconColor, display: "grid", placeItems: "center", flex: "none" }}>
+                            <OptionIcon className="h-[1.9rem] w-[1.9rem]" strokeWidth={2} />
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em" }}>{option.title}</span>
+                            <span style={{ display: "block", marginTop: 2, fontSize: 13.5, color: "rgba(245,245,247,0.62)" }}>{option.sub}</span>
+                          </span>
+                          <span style={{ width: 26, height: 26, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: selected ? option.color : "transparent", border: selected ? 0 : "2px solid rgba(255,255,255,0.2)", color: "#141005" }}>
+                            {selected ? <Check size={15} strokeWidth={3} /> : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
                 <div className="mx-auto grid max-w-[21rem] grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -1295,6 +1342,7 @@ export default function UploadPage() {
                     </div>
                   </button>
                 </div>
+                )}
               </div>
             </>
           ) : null}

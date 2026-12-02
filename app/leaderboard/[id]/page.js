@@ -14,6 +14,7 @@ import {
   voteLeaderboardAnswer,
 } from "../../lib/firebaseHelpers";
 import { useLanguage } from "../../../components/LanguageProvider";
+import { useClaudeUIEnabled } from "../../lib/claudeUI";
 import RestaurantPlacePicker from "../../../components/RestaurantPlacePicker";
 import { clearSessionPageCache } from "../../lib/sessionPageCache";
 
@@ -43,6 +44,7 @@ export default function LeaderboardQuestionPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { t } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const questionId = params?.id;
   const [questions, setQuestions] = useState([]);
   const [activeQuestionId, setActiveQuestionId] = useState(questionId || "");
@@ -253,13 +255,17 @@ export default function LeaderboardQuestionPage() {
     <div className="min-h-[100dvh] bg-[#050505] text-white">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-8 pt-[calc(env(safe-area-inset-top)+2.35rem)]">
         <div className="flex items-center justify-between py-3">
-          <button type="button" onClick={() => router.back()} className="flex h-12 w-12 items-center justify-center rounded-[1rem] bg-white/8">
-            <ArrowLeft size={24} />
+          <button type="button" onClick={() => router.back()} aria-label="Back" className={claudeUI ? "no-accent-border flex items-center justify-center" : "flex h-12 w-12 items-center justify-center rounded-[1rem] bg-white/8"} style={claudeUI ? { width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(10,10,11,0.5)", color: "#f5f5f7" } : undefined}>
+            <ArrowLeft size={claudeUI ? 19 : 24} />
           </button>
-          <div className="flex items-center gap-2 text-lg font-black">
-            Leaderboard
-            <PodiumIcon className="h-6 w-6 text-[#D7B443]" />
-          </div>
+          {claudeUI ? (
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", color: accent.main, textTransform: "uppercase" }}>Leaderboard</div>
+          ) : (
+            <div className="flex items-center gap-2 text-lg font-black">
+              Leaderboard
+              <PodiumIcon className="h-6 w-6 text-[#D7B443]" />
+            </div>
+          )}
           <div className="h-12 w-12" />
         </div>
 
@@ -273,9 +279,43 @@ export default function LeaderboardQuestionPage() {
             initial={{ opacity: 1, scale: 1 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
-            className="flex min-h-[calc(100dvh-12.4rem)] w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col rounded-[1.7rem] border-2 bg-[#101010] p-4 active:cursor-grabbing"
-            style={{ x: dragX, rotate: cardRotate, borderColor: accent.main, boxShadow: `0 16px 42px rgba(0,0,0,0.36), 0 0 18px ${accent.glow}` }}
+            className={claudeUI ? "no-accent-border flex min-h-[calc(100dvh-12.4rem)] w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col p-4 active:cursor-grabbing" : "flex min-h-[calc(100dvh-12.4rem)] w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col rounded-[1.7rem] border-2 bg-[#101010] p-4 active:cursor-grabbing"}
+            style={claudeUI
+              ? { x: dragX, rotate: cardRotate, borderRadius: 30, background: `radial-gradient(90% 45% at 50% 0%, ${accent.glow}, transparent 70%), #0e0e10`, border: "1px solid rgba(255,255,255,0.08)" }
+              : { x: dragX, rotate: cardRotate, borderColor: accent.main, boxShadow: `0 16px 42px rgba(0,0,0,0.36), 0 0 18px ${accent.glow}` }}
           >
+            {claudeUI ? (
+              <div style={{ textAlign: "center", marginBottom: 16, padding: "6px 4px 0 4px" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: accent.main }}>
+                  {hot ? <Flame size={14} fill="currentColor" /> : null}
+                  {question.label || "IN TREND"}
+                </div>
+                <h1 style={{ margin: "8px 0 0 0", fontSize: 28, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.04em" }}>{question.title}</h1>
+                <div style={{ marginTop: 8, fontSize: 14, color: "rgba(245,245,247,0.6)" }}>{Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte</div>
+                {rankedAnswers.length ? (
+                  <div style={{ marginTop: 18, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
+                    {[1, 0, 2].map((rank) => {
+                      const answer = rankedAnswers[rank];
+                      if (!answer) return <div key={`podium-${rank}`} style={{ width: 96 }} />;
+                      const tone = [
+                        { h: 104, from: "#5a4313", to: "#241b08", line: "rgba(255,204,77,0.45)", num: "#ffcc4d", glow: "0 0 36px rgba(255,204,77,0.22)" },
+                        { h: 74, from: "#3a3d44", to: "#1c1d21", line: "rgba(220,225,232,0.25)", num: "#dde2ea", glow: "none" },
+                        { h: 58, from: "#4a2c1b", to: "#1f140d", line: "rgba(217,149,102,0.35)", num: "#e0a37a", glow: "none" },
+                      ][rank];
+                      return (
+                        <div key={`podium-${rank}`} style={{ width: rank === 0 ? 112 : 96, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: rank === 0 ? 14 : 12.5, fontWeight: rank === 0 ? 800 : 700, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{answer.text}</span>
+                          <div style={{ width: "100%", height: tone.h, borderRadius: "18px 18px 8px 8px", background: `linear-gradient(180deg, ${tone.from}, ${tone.to})`, border: `1px solid ${tone.line}`, boxShadow: tone.glow, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                            <span style={{ fontSize: rank === 0 ? 30 : 22, fontWeight: 800, color: tone.num }}>{rank + 1}</span>
+                            <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)" }}>{voteCount(answer)} voti</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
             <div className="mb-3">
               <div className="mb-2 inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: accent.main }}>
                 {hot ? <Flame size={18} fill="currentColor" /> : null}
@@ -286,6 +326,7 @@ export default function LeaderboardQuestionPage() {
                 {Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte
               </div>
             </div>
+            )}
 
             <div className={`mb-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 transition-opacity [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${answersLoading ? "opacity-55" : "opacity-100"}`}>
               {rankedAnswers.map((answer, index) => {

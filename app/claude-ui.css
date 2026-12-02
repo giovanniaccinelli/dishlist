@@ -1601,17 +1601,19 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card.cv-rest-card.cv-rest-
 }
 
 /* Inputs that live inside their own pill (ingredient editor, search rows) stay bare. */
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input,
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full input.bg-transparent {
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]).bg-transparent,
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.x) {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
   min-height: 0 !important;
 }
 
-html.claude-ui.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border.bg-white {
-  background: #151518 !important;
-  color: #f5f5f7 !important;
+html.claude-ui.claude-ui.claude-ui .cv-composer div.rounded-\[1rem\].border.bg-white {
+  background: rgba(255, 176, 32, 0.08) !important;
+  border: 1.5px solid rgba(255, 176, 32, 0.38) !important;
+  border-radius: 18px !important;
+  color: #fff !important;
 }
 
 html.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full.bg-\[\#FFF9E8\] {

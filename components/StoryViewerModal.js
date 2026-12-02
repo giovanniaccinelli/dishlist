@@ -598,7 +598,7 @@ export default function StoryViewerModal({
         exit={{ opacity: 0 }}
       >
         <motion.div
-          className="relative w-screen h-screen overflow-hidden bg-black"
+          className="cv-story relative w-screen h-screen overflow-hidden bg-black"
           drag
           dragConstraints={{ top: 0, bottom: 900, left: 0, right: 0 }}
           dragElastic={0.02}

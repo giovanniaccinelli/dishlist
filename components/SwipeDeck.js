@@ -2497,6 +2497,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 <div
                   className="pointer-events-none absolute inset-x-0 bottom-0 z-[15]"
                   style={{
+                    ...(claudeUI ? { zIndex: 20 } : null),
                     height: claudeUI ? "58%" : "42%",
                     background: claudeUI
                       ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"

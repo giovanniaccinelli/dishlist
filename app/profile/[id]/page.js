@@ -40,6 +40,8 @@ import { hasDishMedia, isTextOnlyDish, orderDishesForProfileList } from "../../l
 import { getDishIngredientItems, getIngredientPillStyle } from "../../lib/ingredients";
 import { getDarkTagChipClass, getTagChipClass } from "../../lib/tags";
 import { TAG_DECOR } from "../../lib/tagDecor";
+import { useClaudeUIEnabled } from "../../lib/claudeUI";
+import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../../components/claude/DishlistTile";
 import { buildDefaultTagDishlists, getTagForDishlistId, isTagDishlistId } from "../../lib/tagDishlists";
 import StoryViewerModal from "../../../components/StoryViewerModal";
 import DishlistPickerModal from "../../../components/DishlistPickerModal";
@@ -511,6 +513,7 @@ export default function PublicProfile() {
   const { user } = useAuth();
   const { location: currentLocation } = usePrivateGeolocation({ enabled: true });
   const { t, darkMode, language } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const { hasUnread: hasUnreadDirects } = useUnreadDirects(user?.uid);
   const cachedPublicProfile = getSessionPageCache(`profile:public:${routeProfileId}`)?.value;
   const [profileUser, setProfileUser] = useState(() => cachedPublicProfile?.profileUser || null);
@@ -1455,7 +1458,7 @@ export default function PublicProfile() {
 
       {showingDishlistOverview ? (
         <div className="mx-auto w-full max-w-3xl px-2 pb-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className={`grid grid-cols-2 gap-3 ${claudeUI ? "" : "sm:grid-cols-3"}`}>
             {allDishlists.map((dishlist, index) => {
               const isMap = dishlist.type === "map";
               const isTagDishlist = dishlist.type === "tag_system";
@@ -1468,9 +1471,22 @@ export default function PublicProfile() {
                   key={dishlist.id}
                   type="button"
                   onClick={() => (isMap ? setProfileMapOpen(true) : selectDishlist(dishlist.id))}
-                  className={`rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
-                  style={neonDishlistStyle || undefined}
+                  className={claudeUI ? `cv-dishlist-tile no-accent-border relative w-full text-left ${isTagDishlist ? `border-2 ${getTagDishlistCardClass(dishlist, darkMode)}` : ""}` : `rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
+                  style={claudeUI ? claudeDishlistTileStyle({ dishlist, isTagDishlist, neonDishlistStyle, darkMode }) : neonDishlistStyle || undefined}
                 >
+                  {claudeUI ? (
+                    <ClaudeDishlistTileBody
+                      dishlist={dishlist}
+                      preview={preview}
+                      darkMode={darkMode}
+                      t={t}
+                      name={getDishlistDisplayName(dishlist, t)}
+                      isMap={isMap}
+                      isTagDishlist={isTagDishlist}
+                      icon={!isTagDishlist && !isMap ? <SystemDishlistIcon id={dishlist.id} className="h-[0.95rem] w-[0.95rem] shrink-0" /> : null}
+                      mapIcon={<RestaurantMapIcon className="relative h-10 w-10 text-[#E64646]" strokeWidth={2.05} />}
+                    />
+                  ) : (<>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className={`min-w-0 truncate text-[1rem] font-bold ${neonDishlistStyle || darkMode ? "text-white" : "text-black"}`}>{getDishlistDisplayName(dishlist, t)}</div>
                     {!isTagDishlist ? (
@@ -1495,6 +1511,7 @@ export default function PublicProfile() {
                     <DishlistPreviewGrid dishlist={dishlist} preview={preview} darkMode={darkMode} t={t} tall={isTopDishlistPreview} />
                   )}
                   <div className={`mt-2 text-xs ${neonDishlistStyle ? "text-white/72" : darkMode ? "text-white/48" : "text-black/48"}`}>{Number(dishlist.count || 0)} {t("dishes")}</div>
+                  </>)}
                 </button>
               );
             })}

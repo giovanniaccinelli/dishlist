@@ -63,7 +63,7 @@ export default function CommentsModal({
           onClick={onClose}
         >
           <motion.div
-            className={`flex ${compact ? "max-h-[62dvh] min-h-[18rem]" : "h-[78dvh]"} w-full max-w-md min-h-0 flex-col overflow-hidden rounded-t-[1.7rem] border shadow-[0_28px_80px_rgba(0,0,0,0.24)] sm:rounded-[1.7rem] ${
+            className={`cv-comments flex ${compact ? "max-h-[62dvh] min-h-[18rem]" : "h-[78dvh]"} w-full max-w-md min-h-0 flex-col overflow-hidden rounded-t-[1.7rem] border shadow-[0_28px_80px_rgba(0,0,0,0.24)] sm:rounded-[1.7rem] ${
               darkMode
                 ? "border-white/12 bg-[#171717] text-white"
                 : "border-black/8 bg-white text-black"

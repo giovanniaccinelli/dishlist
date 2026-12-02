@@ -513,34 +513,48 @@ html.claude-ui .cv-profile-meta p {
 
 html.claude-ui .cv-profile-stats {
   justify-content: center !important;
-  gap: 0.6rem !important;
-  margin-top: 1.1rem !important;
+  gap: 1.4rem !important;
+  margin-top: 0.9rem !important;
+  margin-left: 0 !important;
 }
 
 html.claude-ui .cv-profile-stats > div {
-  min-width: 5.6rem !important;
-  padding: 0.75rem 0.9rem 0.6rem;
-  align-items: center !important;
-  text-align: center !important;
-  border-radius: 20px;
-  background: var(--cv-surface);
-  border: 1px solid var(--cv-hairline);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  flex-direction: row !important;
+  align-items: baseline !important;
+  gap: 0.32rem;
+  min-width: 0 !important;
+  min-height: 0 !important;
 }
 
 html.claude-ui .cv-profile-stats [data-no-translate="true"] {
-  font-size: 1.55rem !important;
-  font-weight: 700 !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
 }
 
 html.claude-ui .cv-profile-stats button {
-  text-align: center !important;
-  font-size: 0.7rem !important;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--cv-text-3) !important;
+  margin-top: 0 !important;
+  font-size: 0.9rem !important;
+  font-weight: 500;
+  line-height: 1 !important;
+  text-transform: lowercase;
+  color: var(--cv-text-2) !important;
+}
+
+html.claude-ui .cv-create-dishlist {
+  height: 56px;
+  border-radius: 18px !important;
+  border: 1.5px dashed rgba(43, 211, 107, 0.5) !important;
+  background: rgba(43, 211, 107, 0.08) !important;
+}
+
+html.claude-ui .cv-create-dishlist > div {
+  flex-direction: row !important;
+  gap: 0.6rem !important;
+}
+
+html.claude-ui .cv-create-dishlist > div > div:first-child {
+  width: 1.9rem !important;
+  height: 1.9rem !important;
 }
 
 /* Dishlist tiles: keep the neon colours, add gloss and display titles. */
@@ -788,31 +802,31 @@ html.claude-ui .cv-lb-vote {
 
 /* ---------- Calendar ------------------------------------------------------ */
 
-html.claude-ui .cv-cal-grid {
-  gap: 0.3rem !important;
+html.claude-ui .cv-calendar-overlay {
+  background: rgba(0, 0, 0, 0.6) !important;
 }
 
-html.claude-ui.claude-ui .cv-cal-grid > * {
-  height: 2.6rem !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  font-weight: 650 !important;
-  aspect-ratio: 1;
-  margin: 0 auto;
-  width: 2.6rem;
+html.claude-ui.claude-ui .cv-calendar-sheet {
+  border-radius: 28px !important;
+  padding: 18px 14px 14px !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  background: var(--cv-bg) !important;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6) !important;
 }
 
-html.claude-ui.claude-ui .cv-cal-grid > *:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+html.claude-ui .cv-calendar-sheet .cv-cal-orig {
+  display: none !important;
 }
 
-html.claude-ui.claude-ui .cv-cal-grid > *[class*="text-[#2BD36B]"],
-html.claude-ui.claude-ui .cv-cal-grid > *[class*="2BD36B"] {
-  background: #2bd36b !important;
-  color: #04140a !important;
-  box-shadow: 0 6px 18px rgba(43, 211, 107, 0.35) !important;
+html.claude-ui.claude-ui .cv-calendar-sheet .cv-cal-box {
+  border-radius: 24px !important;
+  border: 1px solid var(--cv-hairline) !important;
+  background: var(--cv-surface) !important;
+  padding: 14px 10px !important;
+}
+
+html.claude-ui.claude-ui .cv-calendar-sheet .cv-cal-box + .cv-cal-box {
+  padding: 14px !important;
 }
 
 /* ---------- Settings: iOS-style grouped lists ----------------------------- */
@@ -851,6 +865,80 @@ html.claude-ui .cv-settings section .font-semibold {
 
 html.claude-ui .cv-settings section .text-sm {
   font-size: 0.8rem !important;
+}
+
+html.claude-ui .cv-settings .app-top-nav {
+  justify-content: flex-start !important;
+  gap: 0.75rem;
+}
+
+html.claude-ui .cv-settings .app-top-nav h2 {
+  font-size: 1.75rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+}
+
+html.claude-ui .cv-settings .app-top-nav > div.h-11.w-11 {
+  display: none;
+}
+
+/* Language: one segmented control instead of two big cards. */
+html.claude-ui .cv-settings .cv-lang-seg {
+  gap: 0 !important;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--cv-surface);
+  border: 1px solid var(--cv-hairline);
+}
+
+html.claude-ui.claude-ui .cv-settings .cv-lang-btn {
+  height: 40px;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--cv-text-2) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui .cv-settings .cv-lang-btn[data-cv-active="true"] {
+  background: #2a2a2f !important;
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui:not(.dark) .cv-settings .cv-lang-btn[data-cv-active="true"] {
+  background: rgba(20, 16, 10, 0.08) !important;
+}
+
+html.claude-ui .cv-settings .cv-lang-btn > span:first-child {
+  display: none;
+}
+
+/* Permission icons: solid coloured squares. */
+html.claude-ui.claude-ui .cv-settings .cv-settings-icon {
+  width: 2rem !important;
+  height: 2rem !important;
+  border-radius: 9px !important;
+  color: #fff !important;
+}
+
+html.claude-ui.claude-ui .cv-settings .cv-settings-icon[data-cv-icon="notifications"] { background: #e64646 !important; }
+html.claude-ui.claude-ui .cv-settings .cv-settings-icon[data-cv-icon="location"] { background: #3fb5ff !important; }
+html.claude-ui.claude-ui .cv-settings .cv-settings-icon[data-cv-icon="haptics"] { background: #a26bff !important; }
+
+html.claude-ui .cv-settings .cv-settings-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Every switch is green when on. */
+html.claude-ui.claude-ui .cv-settings span.h-8.w-14:has(> span.translate-x-6) {
+  background: #2bd36b !important;
+}
+
+html.claude-ui.claude-ui .cv-settings span.h-8.w-14:not(:has(> span.translate-x-6)) {
+  background: rgba(120, 120, 128, 0.32) !important;
 }
 
 /* Toggle switches: true iOS proportions. */
@@ -946,4 +1034,180 @@ html.claude-ui .cv-dish-title {
   font-weight: 800 !important;
   letter-spacing: -0.035em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Onboarding ----------------------------------------------------- */
+
+html.claude-ui .cv-onboarding {
+  background:
+    radial-gradient(55% 30% at 15% 8%, rgba(230, 70, 70, 0.28), transparent 70%),
+    radial-gradient(55% 30% at 90% 14%, rgba(255, 176, 32, 0.22), transparent 70%),
+    #0a0a0b !important;
+}
+
+html.claude-ui .cv-onboarding h1 {
+  font-size: 1.6rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+}
+
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0.5rem 0 0 !important;
+}
+
+html.claude-ui .cv-onboarding .cv-onb-panel h2 {
+  font-size: 2.3rem !important;
+  line-height: 1 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em;
+  margin-bottom: 0.6rem;
+}
+
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel > div > button,
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel .space-y-2\.5 > button {
+  border-radius: 24px !important;
+  border-width: 1.5px !important;
+  padding: 1.1rem 1.1rem !important;
+}
+
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel input {
+  border-radius: 16px !important;
+  background: #151518 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  height: 3.25rem;
+  font-size: 1.05rem;
+}
+
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel button.bg-\[\#1FA463\] {
+  background: #f5f5f7 !important;
+  color: #0a0a0b !important;
+  border: 0 !important;
+  box-shadow: 0 12px 30px rgba(255, 255, 255, 0.12) !important;
+}
+
+html.claude-ui.claude-ui .cv-onboarding .cv-onb-panel button.rounded-\[0\.95rem\] {
+  border-radius: 16px !important;
+}
+
+/* ---------- Edit profile --------------------------------------------------- */
+
+html.claude-ui .cv-edit-profile .app-top-nav {
+  justify-content: flex-start !important;
+  gap: 0.75rem;
+}
+
+html.claude-ui .cv-edit-profile .app-top-nav h2 {
+  font-size: 1.75rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+}
+
+html.claude-ui .cv-edit-profile .app-top-nav > div.h-11.w-11,
+html.claude-ui .cv-edit-profile .bottom-nav-spacer > div.mb-6:first-child {
+  display: none;
+}
+
+html.claude-ui.claude-ui .cv-edit-profile input[type="text"],
+html.claude-ui.claude-ui .cv-edit-profile input:not([type]),
+html.claude-ui.claude-ui .cv-edit-profile textarea {
+  border-radius: 16px !important;
+  background: var(--cv-surface) !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  min-height: 3.1rem;
+}
+
+html.claude-ui .cv-edit-profile label.text-sm {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cv-text-3) !important;
+  padding-left: 0.9rem;
+}
+
+html.claude-ui.claude-ui .cv-edit-profile div.rounded-\[1\.6rem\] {
+  border-radius: 22px !important;
+  background: var(--cv-surface) !important;
+  border: 1px solid var(--cv-hairline) !important;
+}
+
+/* ---------- Comments sheet ------------------------------------------------- */
+
+html.claude-ui.claude-ui .cv-comments {
+  border-radius: 28px 28px 0 0 !important;
+  background: var(--cv-bg) !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  border-bottom: 0 !important;
+  position: relative;
+}
+
+html.claude-ui .cv-comments::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+html.claude-ui .cv-comments > div:first-child {
+  border-bottom: 0 !important;
+  padding-top: 1.4rem !important;
+}
+
+html.claude-ui .cv-comments > div:first-child h3 {
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+}
+
+html.claude-ui .cv-comments > div:last-child {
+  background: var(--cv-bg) !important;
+  border-top: 1px solid var(--cv-hairline) !important;
+}
+
+html.claude-ui.claude-ui .cv-comments textarea {
+  border-radius: 22px !important;
+  background: var(--cv-surface) !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+}
+
+html.claude-ui.claude-ui .cv-comments button.bg-\[\#2B74B8\] {
+  background: #e64646 !important;
+  box-shadow: 0 8px 22px rgba(230, 70, 70, 0.35) !important;
+}
+
+html.claude-ui .cv-comments .bg-\[\#2B74B8\] svg {
+  color: #fff;
+}
+
+/* ---------- Story viewer --------------------------------------------------- */
+
+html.claude-ui .cv-story .story-progress-track {
+  height: 3px !important;
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+html.claude-ui .cv-story .story-progress-fill {
+  background: #fff !important;
+}
+
+html.claude-ui.claude-ui .cv-story button.bg-white\/10 {
+  background: rgba(0, 0, 0, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html.claude-ui .cv-story h2.text-2xl {
+  font-size: 2.05rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+  line-height: 1 !important;
 }

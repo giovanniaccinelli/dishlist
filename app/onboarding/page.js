@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, PenLine, Hand } from "lucide-react";
+import { ArrowLeft, ArrowRight, PenLine, Hand, House, Utensils, Shuffle } from "lucide-react";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { motion } from "framer-motion";
 import { collection, getDocs, limit, query } from "firebase/firestore";
 import { useAuth } from "../lib/auth";
@@ -58,6 +59,7 @@ export default function Onboarding() {
   const { user } = useAuth();
   const { setLanguage, t } = useLanguage();
   const [step, setStep] = useState(0);
+  const claudeUI = useClaudeUIEnabled();
   const [languageGateReady, setLanguageGateReady] = useState(false);
   const [languageGateDone, setLanguageGateDone] = useState(false);
   const [names, setNames] = useState(["", "", ""]);
@@ -184,6 +186,61 @@ export default function Onboarding() {
     return <div className="h-[100dvh] bg-[#050505]" />;
   }
 
+  if (!languageGateDone && claudeUI) {
+    const heroCards = [
+      { key: "recipe", color: "#ffb020", glow: "rgba(255,176,32,0.28)", bg: "radial-gradient(circle at 45% 35%, #3a2a0a, #140e05 70%)", Icon: House, style: { left: 10, top: 40, transform: "rotate(-9deg)" } },
+      { key: "restaurant", color: "#e64646", glow: "rgba(230,70,70,0.3)", bg: "radial-gradient(circle at 45% 35%, #3a1210, #150707 70%)", Icon: Utensils, style: { right: 10, top: 30, transform: "rotate(8deg)" } },
+      { key: "mix", color: "#2bd36b", glow: "rgba(43,211,107,0.28)", bg: "radial-gradient(circle at 45% 35%, #0e3320, #06140c 70%)", Icon: Shuffle, style: { left: 80, top: 0, height: 190, zIndex: 2 } },
+    ];
+    return (
+      <div data-no-translate="true" style={{ position: "relative", height: "100dvh", overflow: "hidden", background: "#0a0a0b", color: "#f5f5f7" }}>
+        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(55% 35% at 20% 18%, rgba(230,70,70,0.35), transparent 70%), radial-gradient(55% 35% at 85% 30%, rgba(255,176,32,0.30), transparent 70%), radial-gradient(60% 35% at 50% 55%, rgba(43,211,107,0.20), transparent 70%)" }} />
+        <div style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", padding: "calc(env(safe-area-inset-top) + 5.5rem) 24px calc(env(safe-area-inset-bottom) + 32px)" }}>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <div style={{ position: "relative", width: 300, height: 250 }}>
+              {heroCards.map(({ key, color, glow, bg, Icon, style }) => (
+                <div
+                  key={key}
+                  className="no-accent-border"
+                  style={{ position: "absolute", width: 140, height: 180, borderRadius: 26, background: bg, border: `1.5px solid ${color}`, boxShadow: `0 0 30px ${glow}, 0 20px 50px rgba(0,0,0,0.5)`, display: "grid", placeItems: "center", color, ...style }}
+                >
+                  <Icon size={42} strokeWidth={2} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }} aria-hidden="true">
+              <div style={{ width: 40, height: 8, borderRadius: 4, background: "#ff4d4d" }} />
+              <div style={{ width: 40, height: 8, borderRadius: 4, background: "#ffb020" }} />
+              <div style={{ width: 40, height: 8, borderRadius: 4, background: "#2bd36b" }} />
+            </div>
+            <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.045em" }}>DishList</h1>
+            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.4, color: "rgba(245,245,247,0.65)" }}>Choose your language · Scegli la lingua</p>
+          </div>
+          <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 12 }}>
+            <button
+              type="button"
+              onClick={() => chooseLanguage(LANGUAGE_IT)}
+              className="no-accent-border"
+              style={{ height: 56, borderRadius: 18, border: 0, background: "#f5f5f7", color: "#0a0a0b", fontSize: 16, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+            >
+              <span aria-hidden="true">🇮🇹</span> Italiano
+            </button>
+            <button
+              type="button"
+              onClick={() => chooseLanguage(LANGUAGE_EN)}
+              className="no-accent-border"
+              style={{ height: 56, borderRadius: 18, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "#f5f5f7", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+            >
+              <span aria-hidden="true">🇬🇧</span> English
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!languageGateDone) {
     return (
       <div data-no-translate="true" className="h-[100dvh] bg-[#050505] px-4 pb-5 pt-[calc(env(safe-area-inset-top)+1.35rem)] text-white">
@@ -232,7 +289,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-[#050505] px-4 pb-4 pt-[calc(env(safe-area-inset-top)+2.65rem)] text-white">
+    <div className={`${claudeUI ? "cv-onboarding " : ""}h-[100dvh] overflow-y-auto bg-[#050505] px-4 pb-4 pt-[calc(env(safe-area-inset-top)+2.65rem)] text-white`}>
       <div className="mx-auto flex min-h-full max-w-xl flex-col justify-start">
         <div className="mb-4 flex items-center gap-3">
           <img src="/logo-real.png" alt="DishList logo" className="w-9 h-9 rounded-full object-cover" />
@@ -240,7 +297,7 @@ export default function Onboarding() {
         </div>
 
         <motion.div
-          className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] flex-col overflow-y-auto rounded-[1.75rem] border border-white/10 bg-[#101010] p-4 shadow-[0_22px_70px_rgba(0,0,0,0.48)]"
+          className="cv-onb-panel flex max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] flex-col overflow-y-auto rounded-[1.75rem] border border-white/10 bg-[#101010] p-4 shadow-[0_22px_70px_rgba(0,0,0,0.48)]"
           initial={{ scale: 0.97, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
         >

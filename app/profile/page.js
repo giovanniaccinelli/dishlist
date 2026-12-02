@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setClaudeUIEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
+import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../lib/auth";
 import { usePathname, useRouter } from "next/navigation";
@@ -3662,7 +3663,7 @@ export default function Profile() {
                   onAddToday={() => router.push("/upload?direct=1&slice=1")}
                 />
               ) : null}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className={`grid grid-cols-2 gap-3 ${claudeUIEnabled ? "" : "sm:grid-cols-3"}`}>
                 {visibleProfileDishlists.map((dishlist, index) => {
                   const isMap = dishlist.type === "map";
                   const isTagDishlist = dishlist.type === "tag_system";
@@ -3707,9 +3708,24 @@ export default function Profile() {
                         }
                         isMap ? setProfileMapOpen(true) : selectDishlist(dishlist.id);
                       }}
-                      className={`cv-dishlist-tile relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
-                      style={neonDishlistStyle || undefined}
+                      className={claudeUIEnabled ? `cv-dishlist-tile no-accent-border relative w-full text-left ${isTagDishlist ? `border-2 ${getTagDishlistCardClass(dishlist, darkMode)}` : ""}` : `cv-dishlist-tile relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
+                      style={claudeUIEnabled ? claudeDishlistTileStyle({ dishlist, isTagDishlist, neonDishlistStyle, darkMode }) : neonDishlistStyle || undefined}
                     >
+                      {claudeUIEnabled ? (
+                        <ClaudeDishlistTileBody
+                          dishlist={dishlist}
+                          preview={preview}
+                          darkMode={darkMode}
+                          t={t}
+                          name={getDishlistDisplayName(dishlist, t)}
+                          isMap={isMap}
+                          isTagDishlist={isTagDishlist}
+                          icon={!isTagDishlist && !isMap ? <SystemDishlistIcon id={dishlist.id} className="h-[0.95rem] w-[0.95rem]" /> : null}
+                          mapIcon={<RestaurantMapIcon className="relative h-10 w-10 text-[#E64646]" strokeWidth={2.05} />}
+                          badgeCount={hasPendingBadge ? pendingQueueCount : 0}
+                          countReady={profileDishesReady || Number(dishlist.count || 0) > 0}
+                        />
+                      ) : (<>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <div className={`min-w-0 truncate text-[1rem] font-bold ${neonDishlistStyle || darkMode ? "text-white" : "text-black"}`}>{getDishlistDisplayName(dishlist, t)}</div>
                         {!isTagDishlist ? (
@@ -3743,6 +3759,7 @@ export default function Profile() {
                       ) : (
                         <div className={`mt-2 h-3 w-14 animate-pulse rounded-full ${neonDishlistStyle || darkMode ? "bg-white/12" : "bg-black/10"}`} aria-hidden="true" />
                       )}
+                      </>)}
                     </button>
                     {dishlistManagementMode && canManageDishlist ? (
                       <>
@@ -3779,7 +3796,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={handleOpenCreateDishlist}
-                className={`mt-3 min-h-[11.4rem] w-full rounded-[1.5rem] border-2 border-dashed border-[#45C47A]/55 p-3 text-left sm:max-w-[calc((100%-1.5rem)/3)] ${
+                className={claudeUIEnabled ? "cv-create-dishlist no-accent-border mt-3 w-full" : `mt-3 min-h-[11.4rem] w-full rounded-[1.5rem] border-2 border-dashed border-[#45C47A]/55 p-3 text-left sm:max-w-[calc((100%-1.5rem)/3)] ${
                   darkMode ? "bg-[#12351F]" : "bg-[#F3FFF7]"
                 }`}
               >
@@ -4137,7 +4154,7 @@ export default function Profile() {
                 }`}>
                   {t("Language")}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="cv-lang-seg grid grid-cols-2 gap-3">
                   {[
                     // Language names are shown in their own language, never translated.
                     { code: LANGUAGE_EN, flag: "🇬🇧", label: "English" },
@@ -4149,7 +4166,8 @@ export default function Profile() {
                         key={item.code}
                         type="button"
                         onClick={() => setLanguage(item.code)}
-                        className={`no-accent-border flex items-center gap-3 rounded-[1.45rem] p-4 text-left transition ${
+                        data-cv-active={active ? "true" : "false"}
+                        className={`cv-lang-btn no-accent-border flex items-center gap-3 rounded-[1.45rem] p-4 text-left transition ${
                           active
                             ? darkMode
                               ? "bg-[#27200F] text-white ring-2 ring-[#FFC247]"
@@ -4211,7 +4229,7 @@ export default function Profile() {
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                          <span data-cv-icon={permission.key} className={`cv-settings-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                             permission.enabled
                               ? darkMode ? "bg-[#14371F] text-[#8EF0A9]" : "bg-[#EAFBF0] text-[#168A4A]"
                               : darkMode ? "bg-white/8 text-white/48" : "bg-black/5 text-black/42"
@@ -4717,7 +4735,7 @@ export default function Profile() {
       <AnimatePresence>
         {editProfileModal && (
           <motion.div
-            className={`fixed inset-0 z-[96] flex flex-col overflow-hidden ${
+            className={`cv-edit-profile fixed inset-0 z-[96] flex flex-col overflow-hidden ${
               darkMode ? "bg-[#050505] text-white" : "bg-[#F8F6F0] text-black"
             }`}
             onClick={() => {
@@ -6225,14 +6243,14 @@ export default function Profile() {
       <AnimatePresence>
         {profileCalendarOpen ? (
           <motion.div
-            className="fixed inset-0 z-[90] flex items-start justify-center bg-black/45 px-4 pb-[5.75rem] pt-[5.35rem] backdrop-blur-sm"
+            className={`${claudeUIEnabled ? "cv-calendar-overlay " : ""}fixed inset-0 z-[90] flex items-start justify-center bg-black/45 px-4 pb-[5.75rem] pt-[5.35rem] backdrop-blur-sm`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setProfileCalendarOpen(false)}
           >
             <motion.div
-              className={`mx-auto flex max-h-full w-full max-w-[30rem] flex-col overflow-y-auto overscroll-contain rounded-[1.35rem] border p-3.5 shadow-2xl ${
+              className={`${claudeUIEnabled ? "cv-calendar-sheet no-accent-border " : ""}mx-auto flex max-h-full w-full max-w-[30rem] flex-col overflow-y-auto overscroll-contain rounded-[1.35rem] border p-3.5 shadow-2xl ${
                 darkMode ? "border-white/12 bg-[#101010] text-white" : "border-black/10 bg-[#FAF7F0] text-black"
               }`}
               initial={{ scale: 0.98, opacity: 0 }}
@@ -6240,7 +6258,45 @@ export default function Profile() {
               exit={{ scale: 0.98, opacity: 0 }}
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="mb-2.5 flex items-center justify-between gap-3">
+              {claudeUIEnabled ? (
+                <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, padding: "4px 4px 14px" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", color: "#2bd36b", textTransform: "uppercase" }}>{t("What you ate")}</div>
+                    <select
+                      value={getCalendarMonthValue(profileCalendarMonthDate)}
+                      onChange={(event) => setProfileCalendarMonthDate(parseCalendarMonthValue(event.target.value))}
+                      className="no-accent-border"
+                      style={{ marginTop: 4, marginLeft: -2, padding: 0, border: 0, background: "transparent", color: "inherit", fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em", textTransform: "capitalize", appearance: "none", WebkitAppearance: "none", outline: "none", maxWidth: "100%" }}
+                      aria-label="Choose month"
+                    >
+                      {profileCalendarMonthOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                    {[
+                      { key: "prev", label: "Previous month", onClick: () => changeProfileCalendarMonth(-1), icon: <ChevronLeft size={16} /> },
+                      { key: "next", label: "Next month", onClick: () => changeProfileCalendarMonth(1), icon: <ChevronLeft size={16} className="rotate-180" /> },
+                      { key: "close", label: "Close food calendar", onClick: () => setProfileCalendarOpen(false), icon: <X size={16} /> },
+                    ].map((btn) => (
+                      <button
+                        key={btn.key}
+                        type="button"
+                        onClick={btn.onClick}
+                        aria-label={btn.label}
+                        className="no-accent-border"
+                        style={{ width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`, background: darkMode ? "#1b1b1f" : "#fff", color: "inherit" }}
+                      >
+                        {btn.icon}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div className="cv-cal-orig mb-2.5 flex items-center justify-between gap-3">
                 <div>
                   <div className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${darkMode ? "text-white/42" : "text-black/38"}`}>
                     {t("What you ate")}
@@ -6258,8 +6314,8 @@ export default function Profile() {
                   <X size={16} />
                 </button>
               </div>
-              <div className={`rounded-[1rem] border p-2 ${darkMode ? "border-white/10 bg-white/5" : "border-black/8 bg-white/86"}`}>
-                <div className="mb-2 flex items-center justify-between gap-2">
+              <div className={`cv-cal-box rounded-[1rem] border p-2 ${darkMode ? "border-white/10 bg-white/5" : "border-black/8 bg-white/86"}`}>
+                <div className="cv-cal-orig mb-2 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => changeProfileCalendarMonth(-1)}
@@ -6303,12 +6359,40 @@ export default function Profile() {
                       <span key={`${day}-${index}`}>{day}</span>
                     ))}
                   </div>
-                  <div className="cv-cal-grid grid grid-cols-7 gap-1">
+                  <div className={`cv-cal-grid grid grid-cols-7 ${claudeUIEnabled ? "gap-y-2" : "gap-1"}`}>
                     {profileCalendarMonthCells.map((cell) => {
                       const items = storyCalendarByDay.get(cell.dayKey) || [];
                       const hasItems = loggedCalendarDayKeys.has(cell.dayKey);
                       const selected = cell.dayKey === profileCalendarSelectedDay;
                       return (
+                        claudeUIEnabled ? (() => {
+                          const photoItem = items.find((item) => item?.imageDish && hasDishMedia(item.imageDish));
+                          const photoUrl = photoItem ? getDishImageUrl(photoItem.imageDish, "thumb") : "";
+                          const base = { width: 38, height: 38, borderRadius: 999, display: "grid", placeItems: "center", justifySelf: "center", fontSize: 14, fontWeight: 650, border: 0, padding: 0, color: "inherit", background: "transparent", position: "relative", overflow: "hidden" };
+                          let look = {};
+                          if (selected) look = { background: darkMode ? "#f5f5f7" : "#141210", color: darkMode ? "#0a0a0b" : "#fff", fontWeight: 800 };
+                          if (hasItems) {
+                            look = {
+                              ...look,
+                              boxShadow: `0 0 0 2px ${selected ? (darkMode ? "#f5f5f7" : "#141210") : "#ffb020"}`,
+                              ...(photoUrl ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)), url("${photoUrl}")`, backgroundSize: "cover", backgroundPosition: "center", color: "#fff", fontWeight: 800 } : selected ? {} : { background: "rgba(255,176,32,0.16)", color: "#ffc85a", fontWeight: 800 }),
+                            };
+                          } else if (cell.isToday && !selected) {
+                            look = { boxShadow: "0 0 0 2px #2bd36b", color: "#2bd36b", fontWeight: 800 };
+                          }
+                          if (!cell.inMonth) look = { ...look, opacity: 0.28 };
+                          return (
+                            <button
+                              key={cell.dayKey}
+                              type="button"
+                              onClick={() => selectProfileCalendarDay(cell.dayKey)}
+                              className="no-accent-border"
+                              style={{ ...base, ...look }}
+                            >
+                              {cell.date.getDate()}
+                            </button>
+                          );
+                        })() : (
                         <button
                           key={cell.dayKey}
                           type="button"
@@ -6336,12 +6420,13 @@ export default function Profile() {
                         >
                           {cell.date.getDate()}
                         </button>
+                        )
                       );
                     })}
                   </div>
                 </div>
               </div>
-              <div className={`mt-3 max-h-[22rem] min-h-[16rem] overflow-y-auto rounded-[1rem] border p-3 ${darkMode ? "border-white/10 bg-white/5" : "border-black/8 bg-white/86"}`}>
+              <div className={`cv-cal-box mt-3 max-h-[22rem] min-h-[16rem] overflow-y-auto rounded-[1rem] border p-3 ${darkMode ? "border-white/10 bg-white/5" : "border-black/8 bg-white/86"}`}>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className={`text-xs font-bold uppercase tracking-[0.14em] ${darkMode ? "text-white/48" : "text-black/45"}`}>
                     {new Date(`${profileCalendarSelectedDay}T12:00:00`).toLocaleDateString(language === LANGUAGE_IT ? "it-IT" : "en-US", {

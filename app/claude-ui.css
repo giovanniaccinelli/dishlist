@@ -343,7 +343,7 @@ html.claude-ui.dark .dish-card-shell--restaurant:not(.dish-card-shell--map-open)
 }
 
 html.claude-ui.dark .dish-card-shell:not(.dish-card-shell--colored-default):not(.dish-card-shell--colored-restaurant) {
-  background: linear-gradient(180deg, rgba(26, 26, 30, 0.92) 0%, rgba(10, 10, 12, 0.96) 100%) !important;
+  background: linear-gradient(180deg, #1a1a1e 0%, #0a0a0c 100%) !important;
 }
 
 html.claude-ui .dish-card-shell img:not([class*="rounded-full"]) {

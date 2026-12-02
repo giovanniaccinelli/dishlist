@@ -22,6 +22,7 @@ import { hasDishMedia, isRecipeOnlyDish } from "../app/lib/dishContent";
 import { dispatchPushEvent } from "../app/lib/pushClient";
 import { DishModeBadge, RestaurantMapIcon } from "./DishModeControls";
 import { useLanguage } from "./LanguageProvider";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { RatingStars } from "./RatingStars";
 import { formatDishPrice } from "../app/lib/dishPrice";
 import { getDishIngredientItems, getIngredientPillStyle } from "../app/lib/ingredients";
@@ -330,6 +331,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 }, ref) {
   const router = useRouter();
   const { darkMode, t } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const [cardLayout, setCardLayout] = useState(() => {
     if (typeof window === "undefined") return "square";
     return window.localStorage.getItem(CARD_LAYOUT_STORAGE_KEY) === "full" ? "full" : "square";
@@ -815,8 +817,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const visibleRecipe = currentCardRecipeOnly || currentCardNoMediaRecipeSide || (!currentCardNoMediaSingleSide && showRecipe);
   const visibleRestaurantMap = visibleRecipe && hasRestaurantMapView;
   const showShoppingListAction = Boolean(onShoppingListAction) && !currentCardIsRestaurant && !visibleRestaurantMap;
-  const squareCardLayout = cardLayout === "square" && !visibleRecipe && !visibleRestaurantMap;
-  const outgoingSwipeSquareLayout = cardLayout === "square" && outgoingSwipe?.card && !isRecipeOnlyDish(outgoingSwipe.card);
+  // The Claude version always uses the full-photo card from its design.
+  const squareCardLayout = !claudeUI && cardLayout === "square" && !visibleRecipe && !visibleRestaurantMap;
+  const outgoingSwipeSquareLayout = !claudeUI && cardLayout === "square" && outgoingSwipe?.card && !isRecipeOnlyDish(outgoingSwipe.card);
   const getColoredCardClass = (dish) => {
     if (!coloredCardsEnabled || !dish || visibleRestaurantMap) return "";
     return isRestaurantDish(dish) ? "dish-card-shell--colored-restaurant" : "dish-card-shell--colored-default";

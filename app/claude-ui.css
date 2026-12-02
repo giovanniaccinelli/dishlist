@@ -1716,8 +1716,8 @@ html.claude-ui.claude-ui .cv-recipe-back {
 }
 
 html.claude-ui .cv-recipe-back h2.cv-dish-title {
-  margin-top: 0.75rem !important;
-  font-size: 2.3rem !important;
+  margin-top: 0.6rem !important;
+  font-size: 2.05rem !important;
   font-weight: 800 !important;
   letter-spacing: -0.045em !important;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
@@ -1768,5 +1768,9 @@ html.claude-ui div:has(> .feed-tab-switcher) {
 
 /* Recipe content starts below the author + counter rows. */
 html.claude-ui.claude-ui .cv-recipe-back > div.top-16 {
-  top: 7rem !important;
+  top: 6.2rem !important;
+}
+
+html.claude-ui.claude-ui .cv-recipe-back > div.top-16 > div.mb-5 {
+  margin-bottom: 0.85rem !important;
 }

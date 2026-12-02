@@ -658,3 +658,15 @@ html.claude-ui.dark .profile-shuffle-btn {
 html.claude-ui ::selection {
   background: rgba(255, 180, 46, 0.3);
 }
+
+/* Fixes after live review */
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-direct-row.cv-direct-row {
+  border-color: transparent !important;
+}
+
+/* Inputs that sit inside an already-styled pill (search wrappers) stay bare. */
+html.claude-ui.claude-ui.claude-ui :where(input, textarea)[class*="bg-transparent"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}

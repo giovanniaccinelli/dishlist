@@ -31,6 +31,7 @@ import {
   normalizeProfilePhotoURL,
   recordFollowActivity,
   deleteFollowActivity,
+  addDishIngredientsToShoppingList,
 } from "../../lib/firebaseHelpers";
 import AuthPromptModal from "../../../components/AuthPromptModal";
 import { CalendarDays, ChevronLeft, ListChecks, NotebookText, Plus, Search, Send, Shuffle, Trophy, Upload, UserCheck, UserPlus, Users, X } from "lucide-react";
@@ -1770,6 +1771,16 @@ export default function PublicProfile() {
         onConfirm={handleDishlistSelect}
         confirmLabel="Add dish"
         loading={dishlistsLoading}
+      
+        dishData={dishlistPickerDish}
+        onShoppingListAdd={async (dish) => {
+          if (!user?.uid || !dish) return false;
+          const ok = await addDishIngredientsToShoppingList(user.uid, dish);
+          setToastVariant(ok ? "success" : "error");
+          setToast(ok ? "Aggiunto alla lista della spesa" : "Lista spesa non aggiornata");
+          setTimeout(() => setToast(""), 1200);
+          return ok;
+        }}
       />
       <StoryViewerModal
         open={storiesOpen}

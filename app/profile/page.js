@@ -6755,7 +6755,34 @@ export default function Profile() {
         ) : null}
       </AnimatePresence>
 
-      {shoppingListItems.length > 0 && showingDishlistOverview ? (
+      {shoppingListItems.length > 0 && showingDishlistOverview && claudeUIEnabled ? (
+        <Link
+          href="/shopping-list"
+          aria-label="Open shopping list"
+          className="no-accent-border fixed right-4 z-[65]"
+          style={{
+            bottom: "calc(env(safe-area-inset-bottom, 0px) + 4.1rem + 22px)",
+            display: "flex",
+            alignItems: "center",
+            gap: 9,
+            height: 50,
+            padding: "0 8px 0 16px",
+            borderRadius: 999,
+            background: "linear-gradient(135deg, #2bd36b 0%, #1fa463 100%)",
+            color: "#04140a",
+            fontSize: 15,
+            fontWeight: 800,
+            boxShadow: "0 0 0 1px rgba(255,255,255,0.18) inset, 0 12px 30px rgba(43,211,107,0.38), 0 6px 16px rgba(0,0,0,0.4)",
+          }}
+        >
+          <ShoppingCart size={20} strokeWidth={2.4} />
+          <span>{t("Shopping list")}</span>
+          <span style={{ minWidth: 30, height: 34, padding: "0 9px", borderRadius: 999, display: "grid", placeItems: "center", background: "#04140a", color: "#2bd36b", fontSize: 14, fontWeight: 800 }}>
+            {shoppingListItems.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0)}
+          </span>
+        </Link>
+      ) : null}
+      {shoppingListItems.length > 0 && showingDishlistOverview && !claudeUIEnabled ? (
         <Link
           href="/shopping-list"
           className="shopping-list-floating-button no-accent-border fixed right-5 z-[65] flex h-16 w-16 items-center justify-center rounded-full bg-[#07140B]/96 text-[#2BD36B] shadow-[0_18px_42px_rgba(0,0,0,0.32)] backdrop-blur-md"

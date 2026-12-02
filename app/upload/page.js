@@ -1518,7 +1518,7 @@ export default function UploadPage() {
             >
               <div
                 className={`${claudeUI ? "cv-step-panel cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`}
-                style={claudeUI && showTagsStep ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e", WebkitOverflowScrolling: "touch" } : { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}
+                style={claudeUI && showTagsStep ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e", WebkitOverflowScrolling: "touch" } : { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(showExtraStep ? { pointerEvents: "none" } : {}), ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}
               >
                 {claudeUI ? (
                   <div className="mb-4 pt-16">
@@ -1556,7 +1556,7 @@ export default function UploadPage() {
 
               <div
                 className="absolute inset-0 bg-black"
-                style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(showTagsStep ? { visibility: "hidden", pointerEvents: "none" } : {}) }}
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
                 <div className="absolute left-5 right-5 z-[4] flex items-center justify-center" style={uploadMediaBounds}>

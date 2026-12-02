@@ -13,6 +13,7 @@ import {
   publishDishAsStory,
   getUsersWhoSavedDish,
   saveDishToSelectedDishlist,
+  addDishIngredientsToShoppingList,
 } from "../lib/firebaseHelpers";
 import { useAuth } from "../lib/auth";
 import { useUnreadDirects } from "../lib/useUnreadDirects";
@@ -841,6 +842,15 @@ export default function Dishes() {
         confirmLabel="Add dish"
         loading={dishlistsLoading}
         dishData={dishlistPickerDish}
+      
+        onShoppingListAdd={async (dish) => {
+          if (!user?.uid || !dish) return false;
+          const ok = await addDishIngredientsToShoppingList(user.uid, dish);
+          setToastVariant(ok ? "success" : "error");
+          setToast(ok ? "Aggiunto alla lista della spesa" : "Lista spesa non aggiornata");
+          setTimeout(() => setToast(""), 1200);
+          return ok;
+        }}
       />
       <DishModeFilterModal
         open={dishModeFilterOpen}

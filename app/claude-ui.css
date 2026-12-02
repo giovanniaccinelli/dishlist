@@ -986,6 +986,9 @@ html.claude-ui .cv-steps > span {
   flex: 1;
   width: auto !important;
   height: 4px !important;
+}
+
+html.claude-ui .cv-steps > span:not([class*="bg-["]) {
   background-color: rgba(255, 255, 255, 0.12);
 }
 

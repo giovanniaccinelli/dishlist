@@ -172,10 +172,11 @@ html.claude-ui :where(button, a, .pressable-card) {
    Top bars: glass so content scrolls under, not through, the icons
    -------------------------------------------------------------------------- */
 
+/* Top bar: a soft fade from the background, no blur and no hard bottom edge. */
 html.claude-ui .app-top-nav {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cv-bg) 88%, transparent) 0%, color-mix(in srgb, var(--cv-bg) 55%, transparent) 100%);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: linear-gradient(180deg, var(--cv-bg) 0%, color-mix(in srgb, var(--cv-bg) 70%, transparent) 55%, transparent 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding-bottom: 0.6rem;
 }
 
@@ -229,9 +230,10 @@ html.claude-ui .feed-tab-switcher {
 }
 
 html.claude-ui .feed-tab-switcher > * {
-  padding: 0.45rem 1.1rem !important;
+  padding: 0.3rem 0.95rem !important;
+  line-height: 1.2 !important;
   border-radius: 999px;
-  font-size: 0.86rem !important;
+  font-size: 0.8rem !important;
   font-weight: 650 !important;
   color: var(--cv-text-2) !important;
   z-index: 0;
@@ -1657,4 +1659,36 @@ html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-
 
 html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2.cv-rest-card2 {
   border: 1.5px solid rgba(255, 90, 90, 0.6) !important;
+}
+
+/* Tags step: the list ends above the bottom buttons and scrolls on its own. */
+html.claude-ui.claude-ui .cv-step-panel--tags {
+  bottom: 5.4rem !important;
+  padding-bottom: 1.5rem !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  transform: translateZ(0);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+}
+
+
+/* Feed balance: compact tab row, card reaches down to just above the dock. */
+html.claude-ui div:has(> .feed-tab-switcher) > button {
+  height: 1.75rem !important;
+}
+
+html.claude-ui .feed-tab-switcher {
+  padding: 2px !important;
+}
+
+html.claude-ui .bottom-nav-shell,
+html.claude-ui.dark .bottom-nav-shell {
+  padding-bottom: 0 !important;
+}
+
+html.claude-ui .bottom-nav-spacer.swipe-deck-layer {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.1rem + 20px) !important;
 }

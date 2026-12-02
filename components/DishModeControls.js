@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Pin, Shuffle, Utensils, X } from "lucide-react";
+import { Check, Pin, Shuffle, Utensils, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { hapticImpact, hapticSelection } from "../app/lib/haptics";
 import { useLanguage } from "./LanguageProvider";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 
 export const DISH_MODE_ALL = "all";
 export const DISH_MODE_COOKING = "cooking";
@@ -248,6 +250,7 @@ export function DishModeFilterModal({ open, value = DISH_MODE_ALL, onClose, onSe
   const [fixedMode, setFixedMode] = useState(false);
   const { t, language } = useLanguage();
   const sliceModeEnabled = useSliceModeEnabled();
+  const claudeUI = useClaudeUIEnabled();
   const choices = [
     { mode: DISH_MODE_RESTAURANT, label: t("Restaurants"), cropY: 176, icon: <RestaurantForkKnifeIcon className="h-[1.5rem] w-[1.5rem]" strokeWidth={2.35} /> },
     { mode: DISH_MODE_COOKING, label: t("Recipes"), cropY: 337, icon: <CookingHomeIcon className="h-[1.88rem] w-[1.88rem]" strokeWidth={2.3} /> },
@@ -265,6 +268,112 @@ export function DishModeFilterModal({ open, value = DISH_MODE_ALL, onClose, onSe
     setFixedMode(next);
     setDishModeFixed(next);
   };
+
+  if (claudeUI) {
+    const portalTarget = typeof document !== "undefined" ? document.querySelector(".app-shell") || document.body : null;
+    const looks = {
+      [DISH_MODE_RESTAURANT]: { color: "#e64646", soft: "#ff8a8a", tint: "rgba(230,70,70,0.14)", sub: language === "it" ? "Piatti mangiati fuori" : "Dishes eaten out" },
+      [DISH_MODE_COOKING]: { color: "#ffb020", soft: "#ffc85a", tint: "rgba(255,176,32,0.14)", sub: language === "it" ? "Piatti cucinati a casa" : "Dishes cooked at home" },
+      [DISH_MODE_ALL]: { color: "#2bd36b", soft: "#7ff0a8", tint: "rgba(43,211,107,0.14)", sub: language === "it" ? "Tutto insieme" : "Everything together" },
+    };
+    if (!portalTarget) return null;
+    return createPortal(
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="fixed inset-0 z-[95] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", padding: "0 10px calc(var(--app-bottom-nav-height) + 12px)" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          >
+            <motion.div
+              className="no-accent-border w-full max-w-[28rem]"
+              style={{ borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 40px 90px rgba(0,0,0,0.7)", padding: "10px 14px 14px", color: "#f5f5f7" }}
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 30, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 12px" }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 12px" }}>
+                <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.04em" }}>{language === "it" ? "Cosa vuoi vedere?" : "What do you want to see?"}</div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close dish mode filter"
+                  className="no-accent-border"
+                  style={{ width: 36, height: 36, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              {sliceModeEnabled ? (
+                <SliceDishModeWheel
+                  choices={choices}
+                  value={value}
+                  onSelect={(mode) => {
+                    void hapticImpact("light");
+                    onSelect(mode);
+                  }}
+                />
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {choices.map((choice) => {
+                    const selected = value === choice.mode;
+                    const look = looks[choice.mode];
+                    return (
+                      <button
+                        key={choice.mode}
+                        type="button"
+                        onClick={() => {
+                          void hapticImpact("light");
+                          onSelect(choice.mode);
+                        }}
+                        className="no-accent-border"
+                        style={{ display: "flex", alignItems: "center", gap: 14, padding: 14, borderRadius: 22, textAlign: "left", background: selected ? look.tint : "#16161a", border: `1.5px solid ${selected ? look.color : "rgba(255,255,255,0.08)"}`, boxShadow: selected ? `0 0 28px ${look.tint}` : "none", color: "#f5f5f7" }}
+                      >
+                        <span style={{ width: 50, height: 50, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: look.color, color: "#0a0a0b", boxShadow: `0 8px 22px ${look.tint}` }}>
+                          {choice.icon}
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: "block", fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>{choice.label}</span>
+                          <span style={{ display: "block", marginTop: 2, fontSize: 13, color: "rgba(245,245,247,0.55)" }}>{look.sub}</span>
+                        </span>
+                        <span style={{ width: 26, height: 26, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: selected ? look.color : "transparent", border: selected ? "0" : "1.5px solid rgba(255,255,255,0.2)", color: "#0a0a0b" }}>
+                          {selected ? <Check size={15} strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={toggleFixedMode}
+                className="no-accent-border"
+                style={{ marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 18, textAlign: "left", background: "transparent", border: "1px solid rgba(255,255,255,0.1)", color: "#f5f5f7" }}
+              >
+                <Pin size={17} fill={fixedMode ? "currentColor" : "none"} strokeWidth={2.35} style={{ color: fixedMode ? "#f7d76b" : "rgba(245,245,247,0.6)", flex: "none" }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 700 }}>{language === "it" ? "Fissa la modalità" : "Keep this mode"}</span>
+                  <span style={{ display: "block", marginTop: 1, fontSize: 12, color: "rgba(245,245,247,0.5)" }}>
+                    {language === "it" ? "Si apre sempre con quella scelta" : "Always opens with your choice"}
+                  </span>
+                </span>
+                <span style={{ width: 46, height: 28, borderRadius: 999, flex: "none", padding: 2, display: "flex", justifyContent: fixedMode ? "flex-end" : "flex-start", background: fixedMode ? "#2bd36b" : "rgba(120,120,128,0.32)", transition: "background 160ms" }}>
+                  <span style={{ width: 24, height: 24, borderRadius: 999, background: "#fff", boxShadow: "0 2px 6px rgba(0,0,0,0.3)" }} />
+                </span>
+              </button>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>,
+      portalTarget
+    );
+  }
 
   return (
     <AnimatePresence>

@@ -1725,9 +1725,7 @@ html.claude-ui.claude-ui.claude-ui .cv-recipe-back [data-no-drag="true"].rounded
 html.claude-ui.claude-ui.claude-ui .cv-recipe-back button.rounded-\[1\.25rem\] {
   border-radius: 22px !important;
   border: 1px solid rgba(255, 176, 32, 0.38) !important;
-  background: rgba(18, 18, 20, 0.62) !important;
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: rgba(18, 18, 20, 0.7) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 34px rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -1770,4 +1768,124 @@ html.claude-ui.claude-ui .cv-recipe-back > div.top-16 {
 
 html.claude-ui.claude-ui .cv-recipe-back > div.top-16 > div.mb-5 {
   margin-bottom: 0.85rem !important;
+}
+
+/* Frosted glass only while the recipe side is actually showing (keeps swiping smooth). */
+html.claude-ui.claude-ui.claude-ui .cv-recipe-back--open [data-no-drag="true"].rounded-\[1\.4rem\],
+html.claude-ui.claude-ui.claude-ui .cv-recipe-back--open button.rounded-\[1\.25rem\] {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Glass buttons on moving cards: solid tint instead of live blur (cheaper while dragging). */
+html.claude-ui .dish-card-shell .cv-card-icon-btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ---------- Create dishlist / add dishes to a dishlist -------------------- */
+
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-flow-sheet {
+  border-radius: 30px !important;
+  padding: 20px 18px 18px !important;
+  background: radial-gradient(110% 40% at 10% 0%, rgba(43, 211, 107, 0.2), transparent 70%), #0d0d10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.claude-ui .cv-flow-sheet .text-\[11px\].uppercase {
+  color: #2bd36b !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+}
+
+html.claude-ui .cv-flow-sheet h3 {
+  font-size: 1.9rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+  color: #f5f5f7 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-flow-sheet input[type="text"] {
+  height: 3.2rem;
+  border-radius: 16px !important;
+  background: #16161a !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  font-size: 16px;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet .rounded-\[1\.15rem\].border {
+  border-radius: 16px !important;
+  background: #16161a !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet .rounded-\[1\.15rem\].border input[type="text"] {
+  height: auto;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Name suggestions: bigger chips. */
+html.claude-ui .cv-flow-sheet .flex-wrap > button.rounded-full {
+  padding: 0.5rem 0.9rem !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+/* Source dishlist tiles. */
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet button.rounded-\[1\.35rem\] {
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet button.rounded-\[1\.35rem\].bg-\[\#12351F\] {
+  border-color: #2bd36b !important;
+  box-shadow: 0 0 24px rgba(43, 211, 107, 0.25) !important;
+}
+
+/* Dish tiles to pick. */
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet button.rounded-\[1rem\].border-2 {
+  border-radius: 18px !important;
+  border-width: 1.5px !important;
+  background: #000 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-flow-sheet button.rounded-\[1rem\].border-2[style*="45C47A"] {
+  border-color: #2bd36b !important;
+  box-shadow: 0 0 0 3px rgba(43, 211, 107, 0.35), 0 0 24px rgba(43, 211, 107, 0.3) !important;
+}
+
+html.claude-ui .cv-flow-sheet button.rounded-\[1rem\].border-2 img.h-28,
+html.claude-ui .cv-flow-sheet button.rounded-\[1rem\].border-2 div.h-28 {
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+}
+
+html.claude-ui .cv-flow-sheet button.rounded-\[1rem\].border-2 > div.truncate {
+  padding: 0.5rem 0.6rem !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  background: #16161a !important;
+  color: #f5f5f7 !important;
+}
+
+/* Footer buttons. */
+html.claude-ui.claude-ui .cv-flow-sheet .dish-modal-primary-btn {
+  min-height: 3.3rem !important;
+  border-radius: 18px !important;
+  background: #2bd36b !important;
+  color: #04140a !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  border: 0 !important;
+  box-shadow: 0 12px 30px rgba(43, 211, 107, 0.3) !important;
+}
+
+html.claude-ui.claude-ui .cv-flow-sheet .mt-4.flex > button.rounded-full.border {
+  border-radius: 18px !important;
+  min-height: 3.3rem;
 }

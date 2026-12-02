@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { collection, onSnapshot } from "firebase/firestore";
-import { Map as MapIcon, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, Map as MapIcon, Plus, Search, Trash2, X } from "lucide-react";
 import AuthPromptModal from "../../components/AuthPromptModal";
 import BottomNav from "../../components/BottomNav";
 import { FullScreenLoading } from "../../components/AppLoadingState";
@@ -592,7 +592,100 @@ export default function ShoppingListPage() {
         </>
       )}
 
-      {selectedDish ? (
+      {selectedDish && claudeUI ? (() => {
+        const items = getDishIngredientItems(selectedDish);
+        const inCount = items.filter((ingredient) => ingredientKeys.has(ingredient.key)).length;
+        const media = hasDishMedia(selectedDish);
+        return (
+          <div
+            className="fixed inset-0 z-[130] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.66)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", padding: "0 8px calc(env(safe-area-inset-bottom,0px) + 8px)" }}
+            onClick={() => setSelectedDish(null)}
+          >
+            <div
+              className="no-accent-border flex w-full max-w-md flex-col overflow-hidden"
+              style={{ maxHeight: "86dvh", borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,176,32,0.35)", boxShadow: "0 0 40px rgba(255,176,32,0.14), 0 40px 90px rgba(0,0,0,0.7)", color: "#f5f5f7" }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div style={{ position: "relative", height: media ? 220 : 120, flex: "none", background: media ? "#000" : "radial-gradient(120% 120% at 15% 0%, rgba(255,176,32,0.35), #120d05 70%)" }}>
+                {media ? (
+                  <img src={getDishImageUrl(selectedDish)} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                ) : null}
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 35%, rgba(13,13,16,0.75) 78%, #0d0d10 100%)" }} />
+                <Link
+                  href={`/dish/${selectedDish.id}?source=all_dishes`}
+                  className="no-accent-border"
+                  style={{ position: "absolute", top: 12, left: 12, height: 34, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", background: "rgba(0,0,0,0.45)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff", fontSize: 13, fontWeight: 700, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                >
+                  {language === "it" ? "Apri piatto" : "Open dish"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDish(null)}
+                  aria-label="Close dish ingredients"
+                  className="no-accent-border"
+                  style={{ position: "absolute", top: 12, right: 12, width: 34, height: 34, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.45)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                >
+                  <X size={16} />
+                </button>
+                <div style={{ position: "absolute", left: 18, right: 18, bottom: 10 }}>
+                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>{selectedDish.name || "Dish"}</div>
+                </div>
+              </div>
+              <div style={{ padding: "10px 18px 0", flex: "none" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 13.5, fontWeight: 650 }}>
+                  <span style={{ color: "#ffc85a" }}>{language === "it" ? "Ingredienti" : "Ingredients"}</span>
+                  <span style={{ color: "rgba(245,245,247,0.6)" }}>{inCount}/{items.length} {language === "it" ? "già in lista" : "already in list"}</span>
+                </div>
+                <div style={{ marginTop: 8, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                  <div style={{ width: `${items.length ? Math.round((inCount / items.length) * 100) : 0}%`, height: "100%", borderRadius: 999, background: "#2bd36b", transition: "width 240ms ease" }} />
+                </div>
+              </div>
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 18px 4px" }}>
+                <div style={{ borderRadius: 20, background: "#16161a", border: "1px solid rgba(255,255,255,0.07)", overflow: "hidden" }}>
+                  {items.map((ingredient, index) => {
+                    const inList = ingredientKeys.has(ingredient.key);
+                    const ingredientSavingKey = `dish:${selectedDish.id}:ingredient:${ingredient.key}`;
+                    const pill = getIngredientPillStyle(ingredient.color || inferIngredientColorId(ingredient.name), true);
+                    return (
+                      <div key={ingredient.key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderTop: index ? "1px solid rgba(255,255,255,0.06)" : "0" }}>
+                        <span style={{ width: 10, height: 10, borderRadius: 999, flex: "none", background: pill.borderColor || pill.color || "#ffb020" }} />
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: inList ? "rgba(245,245,247,0.55)" : "#f5f5f7" }}>{ingredient.name}</span>
+                        {inList ? (
+                          <span style={{ width: 28, height: 28, borderRadius: 999, display: "grid", placeItems: "center", background: "#2bd36b", color: "#04140a" }}><Check size={15} strokeWidth={3} /></span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addDishIngredient(selectedDish, ingredient)}
+                            disabled={Boolean(savingKey)}
+                            aria-label={`Add ${ingredient.name}`}
+                            className="no-accent-border"
+                            style={{ width: 28, height: 28, borderRadius: 999, display: "grid", placeItems: "center", background: "transparent", border: "1.5px solid rgba(43,211,107,0.6)", color: "#2bd36b", opacity: savingKey ? 0.5 : 1 }}
+                          >
+                            {savingKey === ingredientSavingKey ? <span className="dishlist-action-spinner h-3 w-3" /> : <Plus size={15} strokeWidth={2.6} />}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div style={{ padding: "12px 18px 16px", flex: "none" }}>
+                <button
+                  type="button"
+                  onClick={() => addDish(selectedDish)}
+                  disabled={Boolean(savingKey) || (items.length > 0 && inCount === items.length)}
+                  className="no-accent-border"
+                  style={{ width: "100%", height: 54, borderRadius: 18, border: 0, background: "#2bd36b", color: "#04140a", fontSize: 16, fontWeight: 800, boxShadow: "0 12px 30px rgba(43,211,107,0.3)", opacity: savingKey || (items.length > 0 && inCount === items.length) ? 0.5 : 1 }}
+                >
+                  {savingKey === `dish:${selectedDish.id}` ? (language === "it" ? "Aggiungo..." : "Adding...") : items.length > 0 && inCount === items.length ? (language === "it" ? "Tutto in lista" : "All in list") : (language === "it" ? "Aggiungi tutti gli ingredienti" : "Add all ingredients")}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
+      {selectedDish && !claudeUI ? (
         <div
           className="fixed inset-0 z-[130] flex items-end justify-center bg-black/58 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] backdrop-blur-[3px]"
           onClick={() => setSelectedDish(null)}

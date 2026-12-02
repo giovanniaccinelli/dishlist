@@ -2643,14 +2643,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
 
             <div
-              className={`${claudeUI && !hasRestaurantMapView ? "cv-recipe-back " : ""}absolute inset-0 overflow-hidden ${
+              className={`${claudeUI && !hasRestaurantMapView ? `cv-recipe-back ${visibleRecipe ? "cv-recipe-back--open " : ""}` : ""}absolute inset-0 overflow-hidden ${
                 darkMode ? "bg-[#101010] text-white" : "bg-white text-black"
               } ${hasRestaurantMapView ? "p-0" : "p-6 pt-16"} ${visibleRecipe ? "pointer-events-auto" : "pointer-events-none"}`}
               style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden" }}
             >
               {claudeUI && !hasRestaurantMapView ? (
                 <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-                  {hasDishMedia(currentCard) ? (
+                  {visibleRecipe && hasDishMedia(currentCard) ? (
                     <img
                       src={getDishImageUrl(currentCard, "thumb")}
                       alt=""

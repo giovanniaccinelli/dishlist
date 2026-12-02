@@ -5274,7 +5274,7 @@ export default function Profile() {
             }}
           >
             <motion.div
-              className={`w-full max-w-md rounded-[2rem] border p-4 shadow-[0_30px_80px_rgba(0,0,0,0.18)] ${
+              className={`cv-flow-sheet w-full max-w-md rounded-[2rem] border p-4 shadow-[0_30px_80px_rgba(0,0,0,0.18)] ${
                 darkMode ? "border-white/12 bg-[#111111] text-white" : "border-black/10 bg-white text-black"
               }`}
               initial={{ y: 18, opacity: 0 }}
@@ -5506,7 +5506,7 @@ export default function Profile() {
             onClick={closeAddExistingDishes}
           >
             <motion.div
-              className={`flex max-h-[86vh] w-full max-w-md flex-col rounded-[2rem] border p-4 shadow-[0_30px_80px_rgba(0,0,0,0.22)] ${
+              className={`cv-flow-sheet flex max-h-[86vh] w-full max-w-md flex-col rounded-[2rem] border p-4 shadow-[0_30px_80px_rgba(0,0,0,0.22)] ${
                 darkMode ? "border-white/12 bg-[#111111] text-white" : "border-black/10 bg-white text-black"
               }`}
               initial={{ y: 18, opacity: 0 }}
@@ -6764,21 +6764,26 @@ export default function Profile() {
             bottom: "calc(env(safe-area-inset-bottom, 0px) + 4.1rem + 22px)",
             display: "flex",
             alignItems: "center",
-            gap: 9,
-            height: 50,
-            padding: "0 8px 0 16px",
+            gap: 10,
+            height: 52,
+            padding: "0 16px 0 7px",
             borderRadius: 999,
-            background: "linear-gradient(135deg, #2bd36b 0%, #1fa463 100%)",
-            color: "#04140a",
-            fontSize: 15,
-            fontWeight: 800,
-            boxShadow: "0 0 0 1px rgba(255,255,255,0.18) inset, 0 12px 30px rgba(43,211,107,0.38), 0 6px 16px rgba(0,0,0,0.4)",
+            background: "rgba(16,16,19,0.88)",
+            border: "1px solid rgba(43,211,107,0.45)",
+            backdropFilter: "blur(18px) saturate(160%)",
+            WebkitBackdropFilter: "blur(18px) saturate(160%)",
+            color: "#f5f5f7",
+            boxShadow: "0 0 26px rgba(43,211,107,0.22), 0 14px 32px rgba(0,0,0,0.5)",
           }}
         >
-          <ShoppingCart size={20} strokeWidth={2.4} />
-          <span>{t("Shopping list")}</span>
-          <span style={{ minWidth: 30, height: 34, padding: "0 9px", borderRadius: 999, display: "grid", placeItems: "center", background: "#04140a", color: "#2bd36b", fontSize: 14, fontWeight: 800 }}>
-            {shoppingListItems.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0)}
+          <span style={{ width: 38, height: 38, borderRadius: 999, display: "grid", placeItems: "center", background: "#2bd36b", color: "#04140a", boxShadow: "0 4px 14px rgba(43,211,107,0.45)" }}>
+            <ShoppingCart size={18} strokeWidth={2.5} />
+          </span>
+          <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+            <span style={{ fontSize: 14, fontWeight: 750 }}>{t("Shopping list")}</span>
+            <span style={{ fontSize: 12, fontWeight: 650, color: "#2bd36b" }}>
+              {shoppingListItems.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0)} {language === "it" ? "ingredienti" : "ingredients"}
+            </span>
           </span>
         </Link>
       ) : null}

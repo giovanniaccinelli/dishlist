@@ -139,7 +139,9 @@ export default function DishlistPickerModal({
   const selectedSet = new Set(selectedIds);
   const lockedSet = new Set(lockedIds);
   const resolvedDishData = dishData || dishPreview;
-  const showShoppingListOption = resolvedDishData && String(resolvedDishData?.dishMode || "").toLowerCase() !== "restaurant";
+  const showShoppingListOption = resolvedDishData
+    ? String(resolvedDishData?.dishMode || "").toLowerCase() !== "restaurant"
+    : typeof onShoppingListAdd === "function";
   const isSwipeCard = variant === "swipe";
   const isSortingCard = variant === "sorting";
   const orderedLists = isSortingCard ? lists : orderPickerLists(lists, isSwipeCard);

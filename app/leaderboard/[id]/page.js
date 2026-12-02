@@ -302,7 +302,7 @@ export default function LeaderboardQuestionPage() {
                     data-no-question-swipe="true"
                     onPointerDownCapture={stopCardDrag}
                     onTouchStartCapture={stopCardDrag}
-                    className={`flex w-full items-center gap-3 rounded-[1.1rem] border p-3 text-left shadow-[0_10px_24px_rgba(0,0,0,0.16)] transition active:scale-[0.99] ${
+                    className={`cv-lb-row ${index < 3 ? `cv-lb-row--top cv-lb-row--${index + 1}` : ""} flex w-full items-center gap-3 rounded-[1.1rem] border p-3 text-left shadow-[0_10px_24px_rgba(0,0,0,0.16)] transition active:scale-[0.99] ${
                       alreadyVoted ? "bg-[#241515]" : "bg-[#171717]"
                     }`}
                     style={{
@@ -317,7 +317,7 @@ export default function LeaderboardQuestionPage() {
                         vote(answer);
                       }}
                       disabled={Boolean(votingAnswerId)}
-                      className="shrink-0 rounded-full px-3 py-2 text-xs font-black transition active:scale-[0.97]"
+                      className="cv-lb-vote shrink-0 rounded-full px-3 py-2 text-xs font-black transition active:scale-[0.97]"
                       style={{
                         background: alreadyVoted ? accent.main : accent.soft,
                         color: alreadyVoted ? "#050505" : accent.main,
@@ -325,7 +325,7 @@ export default function LeaderboardQuestionPage() {
                     >
                       {alreadyVoted ? t("Voted") : t("Vote")}
                     </button>
-                    <div className="w-7 shrink-0 text-center text-[1.2rem] font-black" style={{ color: index < 3 ? accent.main : "rgba(255,255,255,0.55)" }}>
+                    <div className="cv-lb-rank w-7 shrink-0 text-center text-[1.2rem] font-black" style={{ color: index < 3 ? accent.main : "rgba(255,255,255,0.55)" }}>
                       {index + 1}
                     </div>
                     <div className="min-w-0 flex-1">

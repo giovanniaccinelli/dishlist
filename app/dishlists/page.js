@@ -661,7 +661,7 @@ export default function Dishlists() {
                   role="button"
                   tabIndex={0}
                   key={u.id}
-                  className={`no-accent-border flex w-full items-center gap-3 rounded-[1.35rem] p-3 text-left shadow-[0_14px_32px_rgba(0,0,0,0.12)] transition active:scale-[0.99] ${
+                  className={`cv-person-row no-accent-border flex w-full items-center gap-3 rounded-[1.35rem] p-3 text-left shadow-[0_14px_32px_rgba(0,0,0,0.12)] transition active:scale-[0.99] ${
                     darkMode ? "bg-[#111111] text-white" : "bg-white text-black"
                   }`}
                   onClick={() => router.push(profileHref)}

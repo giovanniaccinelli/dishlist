@@ -532,7 +532,7 @@ function DishPreview({ dish, title, t, priority = false, featuredTrophy = false,
     </div>
   );
   return (
-    <div className="w-full">
+    <div className="cv-tile w-full">
       <div className={`explore-dish-preview pressable-card relative w-full bg-white rounded-2xl overflow-hidden cursor-pointer border-2 shadow-none ${String(dish?.dishMode || "").toLowerCase() === "restaurant" ? "restaurant-accent-border" : "default-accent-border"}`}>
         <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
         <DishRatingBadge dish={dish} />

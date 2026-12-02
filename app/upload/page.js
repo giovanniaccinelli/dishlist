@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Camera, CornerUpRight, Plus, X } from "lucide-react";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { collection, getDocs } from "firebase/firestore";
 import BottomNav from "../../components/BottomNav";
 import { FullScreenLoading } from "../../components/AppLoadingState";
@@ -152,6 +153,7 @@ export default function UploadPage() {
   const [loadingUpload, setLoadingUpload] = useState(false);
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [composerStep, setComposerStep] = useState(0);
+  const claudeUIEnabled = useClaudeUIEnabled();
   const [composerDetailsOpen, setComposerDetailsOpen] = useState(true);
   const [uploadStep, setUploadStep] = useState(0);
   const [storyMode, setStoryMode] = useState(false);
@@ -1091,7 +1093,12 @@ export default function UploadPage() {
           <h1 className="text-[2.05rem] leading-[0.95] font-semibold text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.34)]">
             {language === "it" ? "Aggiungi un piatto" : "Add a dish"}
           </h1>
-          <div className="mt-3 flex justify-center gap-2">
+          {claudeUIEnabled ? (
+            <div className="cv-step-label mt-2 text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-white/50">
+              {language === "it" ? "Passo" : "Step"} {composerStep + 1}/{COMPOSER_STEPS.length} · {COMPOSER_STEPS[composerStep]}
+            </div>
+          ) : null}
+          <div className="cv-steps mt-3 flex justify-center gap-2">
             {COMPOSER_STEPS.map((step, index) => (
               <span
                 key={step}
@@ -1257,7 +1264,7 @@ export default function UploadPage() {
                       setDishMode(DISH_MODE_COOKING);
                       setRestaurant(null);
                     }}
-                    className={`h-[13rem] rounded-[1.15rem] border px-4 py-4 text-left shadow-[0_10px_24px_rgba(0,0,0,0.14)] transition active:scale-[0.985] ${
+                    className={`cv-mode-choice h-[13rem] rounded-[1.15rem] border px-4 py-4 text-left shadow-[0_10px_24px_rgba(0,0,0,0.14)] transition active:scale-[0.985] ${
                       dishMode === DISH_MODE_COOKING
                         ? "border-[#FFBF3C] bg-[#4A340B] text-[#FFF0BC]"
                         : darkMode
@@ -1277,7 +1284,7 @@ export default function UploadPage() {
                   <button
                     type="button"
                     onClick={() => setDishMode(DISH_MODE_RESTAURANT)}
-                    className={`h-[13rem] rounded-[1.15rem] border px-4 py-4 text-left shadow-[0_10px_24px_rgba(0,0,0,0.14)] transition active:scale-[0.985] ${
+                    className={`cv-mode-choice h-[13rem] rounded-[1.15rem] border px-4 py-4 text-left shadow-[0_10px_24px_rgba(0,0,0,0.14)] transition active:scale-[0.985] ${
                       dishMode === DISH_MODE_RESTAURANT
                         ? "border-[#FF6B5F] bg-[#4A1414] text-[#FFE2DE]"
                         : darkMode

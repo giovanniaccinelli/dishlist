@@ -4082,7 +4082,7 @@ export default function Profile() {
       <AnimatePresence>
         {profileOptionsOpen && (
           <motion.div
-            className={`fixed inset-0 z-[95] flex flex-col ${
+            className={`cv-settings fixed inset-0 z-[95] flex flex-col ${
               darkMode ? "bg-[#050505] text-white" : "bg-[#F8F6F0] text-black"
             }`}
             initial={{ x: "100%" }}
@@ -6303,7 +6303,7 @@ export default function Profile() {
                       <span key={`${day}-${index}`}>{day}</span>
                     ))}
                   </div>
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="cv-cal-grid grid grid-cols-7 gap-1">
                     {profileCalendarMonthCells.map((cell) => {
                       const items = storyCalendarByDay.get(cell.dayKey) || [];
                       const hasItems = loggedCalendarDayKeys.has(cell.dayKey);

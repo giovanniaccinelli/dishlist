@@ -1757,7 +1757,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             ) : null}
           </div>
           {previewHasRestaurantMap && previewRestaurantLabel ? (
-            <div className="no-accent-border max-w-[13.5rem] truncate rounded-full border border-[#E64646]/18 bg-[rgba(35,12,12,0.76)] px-3.5 py-[0.42rem] text-[12px] font-semibold leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[10px]">
+            <div className="cv-place-pill no-accent-border max-w-[13.5rem] truncate rounded-full border border-[#E64646]/18 bg-[rgba(35,12,12,0.76)] px-3.5 py-[0.42rem] text-[12px] font-semibold leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[10px]">
               {previewRestaurantLabel}
             </div>
           ) : null}
@@ -1783,11 +1783,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         ) : null}
         {actionLabel ? (
           <div className="pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5" style={{ bottom: actionBottom }}>
-            <div className="relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
+            <div className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
               <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />
               <MessageCircle size={28} strokeWidth={2.15} />
             </div>
-            <div className="relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
+            <div className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
               <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>
               <Heart size={31} strokeWidth={2.2} />
             </div>
@@ -2250,7 +2250,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   event.preventDefault();
                   if (hasRestaurantMapView) setShowRecipe(true);
                 }}
-                className="no-accent-border max-w-[13.5rem] truncate rounded-full border border-[#E64646]/18 bg-[rgba(35,12,12,0.76)] px-3.5 py-[0.42rem] text-[12px] font-semibold leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[10px] transition active:scale-[0.98]"
+                className="cv-place-pill no-accent-border max-w-[13.5rem] truncate rounded-full border border-[#E64646]/18 bg-[rgba(35,12,12,0.76)] px-3.5 py-[0.42rem] text-[12px] font-semibold leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[10px] transition active:scale-[0.98]"
                 aria-label={`Open ${currentRestaurantLabel} on card map`}
               >
                 {currentRestaurantLabel}
@@ -2866,7 +2866,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className="relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
                 aria-label="Open comments"
               >
                 <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>
@@ -2882,7 +2882,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className="relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >
@@ -3128,7 +3128,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className="relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
                 aria-label="Open comments"
               >
                 <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>
@@ -3144,7 +3144,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className="relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >

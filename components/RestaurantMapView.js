@@ -1433,7 +1433,7 @@ export default function RestaurantMapView({
   };
 
   return (
-    <div className={embedded ? `h-full w-full overflow-hidden ${className}` : `restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`}>
+    <div className={embedded ? `h-full w-full overflow-hidden ${className}` : `cv-map-frame restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`}>
       <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
         {showSearch ? (
         <div className="absolute inset-x-3 top-3 z-10">

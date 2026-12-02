@@ -674,8 +674,8 @@ html.claude-ui .cv-card-icon-btn {
   height: 2.85rem !important;
   margin: 0 0.15rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   filter: none !important;
@@ -937,4 +937,13 @@ html.claude-ui.dark .cv-settings span.h-8.bg-black\/14 {
 html.claude-ui div:has(> .feed-tab-switcher) {
   position: relative;
   z-index: 46;
+}
+
+/* Full-photo card title (Claude version). */
+html.claude-ui .cv-dish-title {
+  font-size: 2.05rem !important;
+  line-height: 1.02 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }

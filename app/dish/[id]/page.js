@@ -1201,7 +1201,7 @@ export default function DishDetail() {
 
           {showTagsStep || showExtraStep ? (
             <motion.div className="absolute inset-0 z-[19]" style={claudeUI && showTagsStep ? { transformStyle: "flat" } : { transformStyle: "preserve-3d", perspective: 1600 }} initial={showTagsStep ? false : { rotateY: 0 }} animate={{ rotateY: showExtraStep ? 180 : 0 }} transition={{ duration: 0.38, ease: [0.22, 0.72, 0.2, 1] }}>
-              <div className={`${claudeUI ? "cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`} style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}>
+              <div className={`${claudeUI ? "cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`} style={claudeUI && showTagsStep ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e", WebkitOverflowScrolling: "touch" } : { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}>
                 <div className="mb-4 pt-16">
                   {claudeUI ? (
                     <ClaudeStepTitle icon={Hash} color="#38bdf8" title={language === "it" ? "Tag" : "Tags"} subtitle={language === "it" ? "Scegline fino a 6" : "Pick up to 6"} badge={`${editTags.length}/6`} />

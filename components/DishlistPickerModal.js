@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, Plus, ShoppingCart, Star, Trash2 } from "lucide-react";
+import { Check, Lock, Plus, ShoppingCart, Star, Trash2, X } from "lucide-react";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { useLanguage } from "./LanguageProvider";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
@@ -131,6 +132,7 @@ export default function DishlistPickerModal({
   onShoppingListAdd,
 }) {
   const { darkMode, t, language } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const [sortingSearch, setSortingSearch] = useState("");
   const [shoppingListSaving, setShoppingListSaving] = useState(false);
   const [shoppingListAdded, setShoppingListAdded] = useState(false);
@@ -187,6 +189,175 @@ export default function DishlistPickerModal({
     }
     onToggle?.({ id: "shopping_list", name: t("Shopping list"), type: "special" });
   };
+
+  if (claudeUI && !isSortingCard) {
+    const previewDish = dishPreview || resolvedDishData;
+    const isRestaurantDish = String(previewDish?.dishMode || "").toLowerCase() === "restaurant";
+    const dishAccent = isRestaurantDish ? "#e64646" : "#ffb020";
+    const selectedCount = selectedIds.filter((id) => !lockedSet.has(id)).length;
+    const listCover = (dishlist) => {
+      if (dishlist.coverThumbURL || dishlist.coverCardURL || dishlist.coverURL) return dishlist.coverThumbURL || dishlist.coverCardURL || dishlist.coverURL;
+      const first = (Array.isArray(dishlist.dishes) ? dishlist.dishes : []).find((dish) => dish && hasDishMedia(dish));
+      return first ? getDishImageUrl(first, "thumb") : "";
+    };
+    const quickTile = ({ key, active, busy, onClick, icon, label }) => (
+      <button
+        key={key}
+        type="button"
+        onClick={onClick}
+        disabled={busy}
+        className="no-accent-border"
+        style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "12px 12px", borderRadius: 18, textAlign: "left", background: active ? "rgba(43,211,107,0.16)" : "#16161a", border: `1.5px solid ${active ? "#2bd36b" : "rgba(43,211,107,0.28)"}`, color: "#f5f5f7", opacity: busy ? 0.7 : 1 }}
+      >
+        <span style={{ width: 34, height: 34, borderRadius: 11, flex: "none", display: "grid", placeItems: "center", background: active ? "#2bd36b" : "rgba(43,211,107,0.14)", color: active ? "#04140a" : "#2bd36b" }}>
+          {busy ? <span className="dishlist-action-spinner h-3.5 w-3.5" /> : active ? <Check size={17} strokeWidth={2.8} /> : icon}
+        </span>
+        <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+      </button>
+    );
+    return (
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="fixed inset-0 z-[120] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.66)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", padding: "0 8px 8px" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          >
+            <motion.div
+              className="no-accent-border relative flex w-full max-w-md flex-col overflow-hidden"
+              style={{ maxHeight: "min(86dvh, 46rem)", borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 40px 90px rgba(0,0,0,0.7)", color: "#f5f5f7" }}
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 30, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div style={{ position: "absolute", inset: "0 0 auto 0", height: 160, background: `radial-gradient(90% 100% at 15% 0%, ${isRestaurantDish ? "rgba(230,70,70,0.28)" : "rgba(255,176,32,0.26)"}, transparent 70%)`, pointerEvents: "none" }} />
+              <div style={{ position: "relative", padding: "10px 16px 0" }}>
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 14px" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  {previewDish ? (
+                    <div style={{ width: 68, height: 68, borderRadius: 20, flex: "none", overflow: "hidden", position: "relative", border: `2px solid ${dishAccent}`, boxShadow: `0 0 26px ${isRestaurantDish ? "rgba(230,70,70,0.35)" : "rgba(255,176,32,0.32)"}`, background: "#000" }}>
+                      {hasDishMedia(previewDish) ? (
+                        <img src={getDishImageUrl(previewDish, "thumb")} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                      ) : (
+                        <NoPhotoDishPreview dish={previewDish} compact />
+                      )}
+                    </div>
+                  ) : null}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: "#2bd36b" }}>{eyebrow || title}</div>
+                    <div style={{ marginTop: 3, fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {previewDish?.name || dishName}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={t("Close")}
+                    className="no-accent-border"
+                    style={{ width: 38, height: 38, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", alignSelf: "flex-start" }}
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+                {storyOption || showShoppingListOption ? (
+                  <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                    {storyOption ? quickTile({ key: "story", active: storySelected, onClick: onToggleStory, icon: <StoryStatIcon size={17} />, label: t("Lo sto mangiando") }) : null}
+                    {showShoppingListOption ? quickTile({ key: "shop", active: shoppingListAdded, busy: shoppingListSaving, onClick: handleShoppingListPress, icon: <ShoppingCart size={17} strokeWidth={2.3} />, label: t("Shopping list") }) : null}
+                  </div>
+                ) : null}
+                <div style={{ marginTop: 18, marginBottom: 10, fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</div>
+              </div>
+              {saving ? <DishlistPickerLoadingState label={t("Saving...")} overlay /> : null}
+              <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", padding: "0 16px 16px", WebkitOverflowScrolling: "touch" }}>
+                {loading ? (
+                  <DishlistPickerLoadingState label={t("Loading")} darkMode />
+                ) : displayedLists.length === 0 ? (
+                  <div style={{ borderRadius: 20, padding: "28px 16px", textAlign: "center", fontSize: 14, background: "#16161a", color: "rgba(245,245,247,0.6)" }}>{t("No dishlists yet.")}</div>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+                    {displayedLists.map((dishlist) => {
+                      const selected = selectedSet.has(dishlist.id);
+                      const locked = lockedSet.has(dishlist.id);
+                      const tag = isTagDishlistId(dishlist.id) ? getTagForDishlistId(dishlist.id) : "";
+                      const TagIcon = tag ? TAG_DECOR[tag]?.icon : null;
+                      const cover = TagIcon ? "" : listCover(dishlist);
+                      return (
+                        <button
+                          key={dishlist.id}
+                          type="button"
+                          onClick={() => {
+                            if (mode === "single") {
+                              onSelect?.(dishlist);
+                              return;
+                            }
+                            if (locked) return;
+                            onToggle?.(dishlist);
+                          }}
+                          className="no-accent-border"
+                          style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, padding: 8, borderRadius: 18, textAlign: "left", minWidth: 0, background: selected ? "rgba(43,211,107,0.14)" : "#16161a", border: `1.5px solid ${selected ? "#2bd36b" : "rgba(255,255,255,0.07)"}`, boxShadow: selected ? "0 0 22px rgba(43,211,107,0.18)" : "none", color: "#f5f5f7", opacity: locked && !selected ? 0.6 : 1 }}
+                        >
+                          <span style={{ width: 46, height: 46, borderRadius: 13, flex: "none", overflow: "hidden", position: "relative", display: "grid", placeItems: "center", background: "#222227" }}>
+                            {TagIcon ? (
+                              <TagIcon className={`h-6 w-6 ${TAG_DECOR[tag]?.iconClass || ""}`} strokeWidth={2.1} />
+                            ) : cover ? (
+                              <img src={cover} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                            ) : dishlist.id === "saved" ? (
+                              <Star size={20} className="text-[#D9B550] fill-[#F3D88C]" />
+                            ) : (
+                              <span style={{ fontSize: 17, fontWeight: 800, color: "rgba(245,245,247,0.7)" }}>{getDishlistDisplayName(dishlist, t).slice(0, 1).toUpperCase()}</span>
+                            )}
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0, paddingRight: 18 }}>
+                            <span style={{ display: "block", fontSize: 14, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getDishlistDisplayName(dishlist, t)}</span>
+                            <span style={{ display: "block", marginTop: 2, fontSize: 12, color: "rgba(245,245,247,0.5)" }}>{Number(dishlist.count || 0)} {t("dishes")}</span>
+                          </span>
+                          <span style={{ position: "absolute", top: 8, right: 8, width: 20, height: 20, borderRadius: 999, display: "grid", placeItems: "center", background: selected ? "#2bd36b" : "transparent", border: selected ? "0" : "1.5px solid rgba(255,255,255,0.22)", color: "#04140a" }}>
+                            {locked ? <Lock size={11} color={selected ? "#04140a" : "#f5f5f7"} /> : selected ? <Check size={13} strokeWidth={3} /> : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              {mode === "multiple" ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px)", borderTop: "1px solid rgba(255,255,255,0.08)", background: "#0d0d10" }}>
+                  {onTogglePublicDish ? (
+                    <button
+                      type="button"
+                      onClick={onTogglePublicDish}
+                      aria-pressed={publicDish}
+                      className="no-accent-border"
+                      style={{ display: "flex", alignItems: "center", gap: 8, padding: 0, background: "transparent", border: 0, color: "#f5f5f7", fontSize: 13.5, fontWeight: 650, flex: "none" }}
+                    >
+                      <span style={{ width: 42, height: 26, borderRadius: 999, padding: 2, display: "flex", justifyContent: publicDish ? "flex-end" : "flex-start", background: publicDish ? "#2bd36b" : "rgba(120,120,128,0.32)" }}>
+                        <span style={{ width: 22, height: 22, borderRadius: 999, background: "#fff" }} />
+                      </span>
+                      {t("Public dish")}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={onConfirm}
+                    disabled={saving}
+                    className="no-accent-border"
+                    style={{ flex: 1, height: 52, borderRadius: 18, border: 0, background: "#2bd36b", color: "#04140a", fontSize: 16, fontWeight: 800, boxShadow: "0 12px 30px rgba(43,211,107,0.3)", opacity: saving ? 0.6 : 1 }}
+                  >
+                    {saving ? t("Saving...") : `${t(resolvedConfirmLabel)}${selectedCount > 0 ? ` (${selectedCount})` : ""}`}
+                  </button>
+                </div>
+              ) : null}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    );
+  }
 
   return (
     <AnimatePresence>

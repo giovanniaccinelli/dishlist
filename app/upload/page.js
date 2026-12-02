@@ -1518,7 +1518,7 @@ export default function UploadPage() {
             >
               <div
                 className={`${claudeUI ? "cv-step-panel cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`}
-                style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}
+                style={claudeUI && showTagsStep ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e", WebkitOverflowScrolling: "touch" } : { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}
               >
                 {claudeUI ? (
                   <div className="mb-4 pt-16">

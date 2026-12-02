@@ -1724,6 +1724,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 z-[12] h-32 bg-gradient-to-b from-black/50 via-black/22 via-55% to-transparent"
+            style={claudeUI ? { height: "11rem", background: "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 45%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0) 100%)" } : undefined}
           />
         ) : null}
         <div
@@ -1803,9 +1804,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[12]"
             style={{
-              height: "42%",
-              background:
-                "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
+              height: claudeUI ? "58%" : "42%",
+              background: claudeUI
+                ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
+                : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
             }}
           />
         ) : null}
@@ -1822,7 +1824,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               <p className="text-lg font-semibold leading-none">{dish.ownerName || "Unknown"}</p>
             </div>
           ) : null}
-          <div className="m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white">{activeDishName}</div>
+          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white">{activeDishName}</div>
           {dish.description || previewDishLink ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
               {dish.description ? (

@@ -901,7 +901,7 @@ function ClaudeRankedList({ row, t, tk, onExpand, onDishOpen }) {
   const medal = ["#ffcc4d", "#cfd5dd", "#d99566"];
   return (
     <section style={{ marginBottom: 28 }}>
-      <SectionHeader tk={tk} title={getClaudeRowTitle(row, t)} action={row.dishes.length > 3 ? t("See all") : null} onAction={onExpand} />
+      <SectionHeader tk={tk} title={getClaudeRowTitle(row, t)} icon={getClaudeRowIcon(row)} action={row.dishes.length > 3 ? t("See all") : null} onAction={onExpand} />
       <GroupedList tk={tk}>
         {dishes.map((dish, index) => {
           const accent = modeAccent(dish);
@@ -938,6 +938,16 @@ function ClaudeRankedList({ row, t, tk, onExpand, onDishOpen }) {
   );
 }
 
+function getClaudeRowIcon(row) {
+  if (row.key === "most-saved") return <Trophy size={20} strokeWidth={2.2} className="shrink-0 text-[#D7B443]" />;
+  if (row.key === "trending") return <Flame size={20} strokeWidth={2.2} className="shrink-0 text-[#F26A21]" />;
+  if (row.key.startsWith("restaurant-")) return null;
+  const decor = TAG_DECOR[String(row.rawTag || "").toLowerCase()];
+  if (!decor?.icon) return null;
+  const Icon = decor.icon;
+  return <Icon className={`h-[1.3rem] w-[1.3rem] shrink-0 ${decor.iconClass || ""}`} strokeWidth={2.2} />;
+}
+
 function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
   if (!row.dishes.length) return null;
   if (row.key === "most-saved") {
@@ -952,7 +962,7 @@ function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
       <SectionHeader
         tk={tk}
         title={getClaudeRowTitle(row, t)}
-        icon={isRestaurantRow && Number(row.averageRating || 0) > 0 ? <RatingStars value={row.averageRating} readOnly size="text-[0.85rem]" className="shrink-0" /> : null}
+        icon={isRestaurantRow ? (Number(row.averageRating || 0) > 0 ? <RatingStars value={row.averageRating} readOnly size="text-[0.85rem]" className="shrink-0" /> : null) : getClaudeRowIcon(row)}
         action={isRestaurantRow ? (row.placeId ? t("Map") : null) : row.dishes.length > 3 ? t("See all") : null}
         onAction={isRestaurantRow ? openRestaurant : onExpand}
       />

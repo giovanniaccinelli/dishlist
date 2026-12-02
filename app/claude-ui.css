@@ -1670,9 +1670,6 @@ html.claude-ui.claude-ui .cv-step-panel--tags {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  transform: translateZ(0);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 88%, transparent 100%);
 }
 
 html.claude-ui.claude-ui .cv-step-panel--tags > div.pt-16:first-child {

@@ -1320,9 +1320,9 @@ html.claude-ui.dark .cv-rest-card--ghost .text-black\/64 {
 /* ---------- Upload / edit composer: steps 2-6 ------------------------------ */
 
 /* Fields are tinted with the dish colour: amber for recipes, red for restaurants. */
-html.claude-ui.claude-ui.claude-ui .cv-composer input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.claude-ui.claude-ui.claude-ui .cv-composer textarea,
-html.claude-ui.claude-ui.claude-ui .cv-composer select {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer textarea,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer select {
   background: rgba(255, 176, 32, 0.08) !important;
   color: #fff !important;
   border: 1.5px solid rgba(255, 176, 32, 0.38) !important;
@@ -1330,27 +1330,27 @@ html.claude-ui.claude-ui.claude-ui .cv-composer select {
   box-shadow: inset 0 0 18px rgba(255, 176, 32, 0.06) !important;
 }
 
-html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea,
-html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant select {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant select {
   background: rgba(230, 70, 70, 0.09) !important;
   border-color: rgba(255, 90, 90, 0.42) !important;
   box-shadow: inset 0 0 18px rgba(230, 70, 70, 0.07) !important;
 }
 
-html.claude-ui.claude-ui.claude-ui .cv-composer input::placeholder,
-html.claude-ui.claude-ui.claude-ui .cv-composer textarea::placeholder {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer input::placeholder,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer textarea::placeholder {
   color: rgba(255, 255, 255, 0.45) !important;
 }
 
-html.claude-ui.claude-ui.claude-ui .cv-composer input:focus,
-html.claude-ui.claude-ui.claude-ui .cv-composer textarea:focus {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer input:focus,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer textarea:focus {
   border-color: #ffb020 !important;
   box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.16) !important;
 }
 
-html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:focus,
-html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea:focus {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:focus,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea:focus {
   border-color: #ff5a5a !important;
   box-shadow: 0 0 0 4px rgba(230, 70, 70, 0.18) !important;
 }
@@ -1601,8 +1601,8 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card.cv-rest-card.cv-rest-
 }
 
 /* Inputs that live inside their own pill (ingredient editor, search rows) stay bare. */
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]).bg-transparent,
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.x) {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]).bg-transparent,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.x) {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;

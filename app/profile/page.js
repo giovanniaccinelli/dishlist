@@ -6265,7 +6265,7 @@ export default function Profile() {
                     <select
                       value={getCalendarMonthValue(profileCalendarMonthDate)}
                       onChange={(event) => setProfileCalendarMonthDate(parseCalendarMonthValue(event.target.value))}
-                      className="no-accent-border"
+                      className="cv-cal-month no-accent-border"
                       style={{ marginTop: 4, marginLeft: -2, padding: 0, border: 0, background: "transparent", color: "inherit", fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em", textTransform: "capitalize", appearance: "none", WebkitAppearance: "none", outline: "none", maxWidth: "100%" }}
                       aria-label="Choose month"
                     >

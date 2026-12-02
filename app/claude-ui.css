@@ -1211,3 +1211,10 @@ html.claude-ui .cv-story h2.text-2xl {
   letter-spacing: -0.04em;
   line-height: 1 !important;
 }
+
+html.claude-ui.claude-ui.claude-ui .cv-calendar-sheet select.cv-cal-month {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}

@@ -117,15 +117,35 @@ export default function RestaurantPage() {
       .then((google) => {
         if (cancelled) return;
         const service = new google.maps.places.PlacesService(document.createElement("div"));
-        service.getDetails({ placeId, fields: DETAIL_FIELDS, language: it ? "it" : "en" }, (place, status) => {
+        const OK = google.maps.places.PlacesServiceStatus.OK;
+        const attempts = [
+          { placeId, fields: DETAIL_FIELDS, language: it ? "it" : "en" },
+          { placeId, fields: DETAIL_FIELDS },
+          { placeId, fields: ["name", "formatted_address", "formatted_phone_number", "website", "url", "rating", "user_ratings_total", "price_level", "opening_hours", "photos", "reviews"] },
+        ];
+        const tryAt = (index) => {
           if (cancelled) return;
-          if (status === google.maps.places.PlacesServiceStatus.OK && place) {
-            setDetails(place);
-            setDetailsState("ready");
-          } else {
+          if (index >= attempts.length) {
             setDetailsState("error");
+            return;
           }
-        });
+          try {
+            service.getDetails(attempts[index], (place, status) => {
+              if (cancelled) return;
+              if (status === OK && place) {
+                setDetails(place);
+                setDetailsState("ready");
+              } else {
+                console.warn("Place details attempt failed:", index, status);
+                tryAt(index + 1);
+              }
+            });
+          } catch (error) {
+            console.warn("Place details request threw:", error);
+            tryAt(index + 1);
+          }
+        };
+        tryAt(0);
       })
       .catch(() => {
         if (!cancelled) setDetailsState("error");
@@ -203,7 +223,7 @@ export default function RestaurantPage() {
           </div>
         ) : null}
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 50%, rgba(10,10,11,0.85) 82%, #0a0a0b 100%)" }} />
-        <div style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 14px)", left: 14, right: 14, display: "flex", justifyContent: "space-between" }}>
+        <div style={{ position: "absolute", top: "var(--app-top-nav-offset)", left: 16, right: 16, display: "flex", justifyContent: "space-between" }}>
           <button type="button" onClick={() => router.back()} aria-label={t("Back")} className="no-accent-border" style={{ width: 44, height: 44, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.45)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
             <ArrowLeft size={19} />
           </button>

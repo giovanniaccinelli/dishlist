@@ -1890,32 +1890,35 @@ html.claude-ui.claude-ui .cv-flow-sheet .mt-4.flex > button.rounded-full.border 
   min-height: 3.3rem;
 }
 
-/* Like / comment counts: inside the glass button, always to the right of the icon. */
-html.claude-ui.claude-ui .cv-card-icon-btn {
-  width: auto !important;
+/* Like / comment buttons (Claude version): circle, or pill "icon + number" when there is a count. */
+html.claude-ui .cv-count-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 2.85rem;
   min-width: 2.85rem;
-  padding: 0 0.75rem !important;
-  gap: 0.35rem;
-  flex-direction: row !important;
+  padding: 0 0.8rem;
+  margin: 0 0.15rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  box-sizing: border-box;
 }
 
-html.claude-ui.claude-ui .cv-card-icon-btn > svg {
-  order: 0;
+html.claude-ui .cv-count-btn > svg {
   flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
 }
 
-html.claude-ui.claude-ui .cv-card-icon-btn > span {
-  order: 1;
-  position: static !important;
-  transform: none !important;
-  min-height: 0 !important;
-  font-size: 0.9rem !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
+html.claude-ui .cv-count-btn > .cv-count {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: -0.01em;
   color: #fff;
-}
-
-html.claude-ui.claude-ui .cv-card-icon-btn > span:empty {
-  display: none;
 }

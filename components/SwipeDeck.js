@@ -1787,13 +1787,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         ) : null}
         {actionLabel ? (
           <div className="pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5" style={{ bottom: actionBottom }}>
-            <div className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
-              <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />
+            <div className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+              {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               <MessageCircle size={28} strokeWidth={2.15} />
             </div>
-            <div className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]">
-              <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>
+            <div className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+              {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>}
               <Heart size={31} strokeWidth={2.2} />
+              {claudeUI && Number(dish.likes || 0) > 0 ? <span className="cv-count">{Number(dish.likes || 0)}</span> : null}
             </div>
             <div className={actionClassName || "add-action-btn no-accent-border w-14 h-14 text-[36px]"}>
               {actionLabel === "+" ? <Plus size={26} strokeWidth={2.1} /> : actionLabel}
@@ -2891,11 +2892,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label="Open comments"
               >
-                <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>
+                {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
                 <MessageCircle size={28} strokeWidth={2.15} />
+                {claudeUI && (dishCommentCount > 0 ? dishCommentCount : "") !== "" ? <span className="cv-count">{dishCommentCount > 0 ? dishCommentCount : ""}</span> : null}
               </button>
               <button
                 type="button"
@@ -2907,11 +2909,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >
-                <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishLikeCount > 0 ? dishLikeCount : ""}</span>
+                {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishLikeCount > 0 ? dishLikeCount : ""}</span>}
                 <Heart
                   size={31}
                   strokeWidth={2.2}
@@ -2919,6 +2921,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   fill={dishLiked ? (currentCardIsRestaurant ? "#E64646" : "#E4B43F") : "none"}
                   color={dishLiked ? (currentCardIsRestaurant ? "#E64646" : "#E4B43F") : "currentColor"}
                 />
+                {claudeUI && (dishLikeCount > 0 ? dishLikeCount : "") !== "" ? <span className="cv-count">{dishLikeCount > 0 ? dishLikeCount : ""}</span> : null}
               </button>
               {showShoppingListAction ? (
                 <button
@@ -3153,11 +3156,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className="cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label="Open comments"
               >
-                <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>
+                {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
                 <MessageCircle size={28} strokeWidth={2.15} />
+                {claudeUI && (dishCommentCount > 0 ? dishCommentCount : "") !== "" ? <span className="cv-count">{dishCommentCount > 0 ? dishCommentCount : ""}</span> : null}
               </button>
               <button
                 type="button"
@@ -3169,11 +3173,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className="cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >
-                <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishLikeCount > 0 ? dishLikeCount : ""}</span>
+                {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishLikeCount > 0 ? dishLikeCount : ""}</span>}
                 <Heart
                   size={31}
                   strokeWidth={2.2}
@@ -3181,6 +3185,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   fill={dishLiked ? (currentCardIsRestaurant ? "#E64646" : "#E4B43F") : "none"}
                   color={dishLiked ? (currentCardIsRestaurant ? "#E64646" : "#E4B43F") : "currentColor"}
                 />
+                {claudeUI && (dishLikeCount > 0 ? dishLikeCount : "") !== "" ? <span className="cv-count">{dishLikeCount > 0 ? dishLikeCount : ""}</span> : null}
               </button>
               <button
                 data-no-drag="true"

@@ -10,6 +10,8 @@ import { useAuth } from "../../lib/auth";
 import BottomNav from "../../../components/BottomNav";
 import AuthPromptModal from "../../../components/AuthPromptModal";
 import AppBackButton from "../../../components/AppBackButton";
+import { useClaudeUIEnabled } from "../../lib/claudeUI";
+import { CV_GREEN, CV_RED, cvTokens } from "../../../components/claude/kit";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../../lib/dishImage";
 import { hasDishMedia } from "../../lib/dishContent";
 import { getDishIngredientItems, getIngredientPillStyle } from "../../lib/ingredients";
@@ -112,6 +114,7 @@ const formatActiveStatus = (user, t) => {
 };
 
 export default function DirectChat() {
+  const claudeUI = useClaudeUIEnabled();
   const { id } = useParams();
   const { user } = useAuth();
   const { darkMode, t } = useLanguage();
@@ -298,6 +301,24 @@ export default function DirectChat() {
 
   return (
     <div className={`h-[100dvh] overflow-hidden overscroll-none bg-transparent relative flex flex-col ${darkMode ? "text-white" : "text-black"}`}>
+      {claudeUI ? (() => {
+        const tk = cvTokens(darkMode);
+        return (
+          <div className="app-top-nav" style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px 12px 12px", borderBottom: `1px solid ${tk.hairline}`, flex: "none" }}>
+            <AppBackButton fallback="/directs" />
+            <span style={{ position: "relative", flex: "none" }}>
+              <span style={{ width: 40, height: 40, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, fontSize: 15, fontWeight: 800 }}>
+                {otherUser?.photoURL ? <img src={otherUser.photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (otherDisplayName?.[0] || "U")}
+              </span>
+              {otherOnline ? <span style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 999, background: CV_GREEN, border: `2.5px solid ${tk.bg}` }} /> : null}
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 16, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{otherDisplayName}</span>
+              {otherActiveLabel ? <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: otherOnline ? CV_GREEN : tk.text3 }}>{otherActiveLabel}</span> : null}
+            </span>
+          </div>
+        );
+      })() : (
       <div className="app-top-nav flex shrink-0 items-center justify-between px-4 pb-2">
         <AppBackButton fallback="/directs" />
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2 px-3">
@@ -322,6 +343,7 @@ export default function DirectChat() {
         </div>
         <div className="w-[44px]" />
       </div>
+      )}
 
       <div ref={scrollRef} className="flex flex-1 min-h-0 flex-col overflow-y-auto px-4 pb-3">
         <div className="mx-auto mt-auto flex w-full max-w-md flex-col gap-3 pb-1">
@@ -497,6 +519,39 @@ export default function DirectChat() {
       </div>
 
       <div className="shrink-0 px-4 pb-[calc(var(--app-bottom-nav-height)+0.65rem)] pt-2">
+        {claudeUI ? (() => {
+          const tk = cvTokens(darkMode);
+          return (
+            <div style={{ maxWidth: 448, margin: "0 auto", width: "100%", display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setPickerOpen(true);
+                  setConfirmDish(null);
+                  setPickerSearch("");
+                }}
+                aria-label="Share a dish"
+                className="no-accent-border"
+                style={{ width: 46, height: 46, borderRadius: 999, border: 0, background: tk.surface2, color: "#ffb020", display: "grid", placeItems: "center", flex: "none" }}
+              >
+                <Plus size={22} />
+              </button>
+              <div style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 999, background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, display: "flex", alignItems: "center", padding: "0 6px 0 16px" }}>
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={t("Message...")}
+                  className="profile-search-input"
+                  style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16 }}
+                />
+                <button type="button" onClick={sendText} aria-label="Send" className="no-accent-border" style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: CV_RED, color: "#fff", display: "grid", placeItems: "center", flex: "none" }}>
+                  <SendHorizonal size={16} />
+                </button>
+              </div>
+            </div>
+          );
+        })() : (
         <div className={`mx-auto w-full max-w-md rounded-[24px] border p-2.5 shadow-[0_14px_34px_rgba(0,0,0,0.12)] ${
           darkMode
             ? "border-white/10 bg-[linear-gradient(180deg,rgba(28,28,26,0.98)_0%,rgba(13,13,12,0.98)_100%)]"
@@ -536,6 +591,7 @@ export default function DirectChat() {
             </button>
           </div>
         </div>
+        )}
       </div>
 
       {pickerOpen ? (

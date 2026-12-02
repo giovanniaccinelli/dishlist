@@ -53,6 +53,7 @@ import { TAG_OPTIONS, getDarkTagChipClass, getTagChipClass } from "./lib/tags";
 import { resolveRepresentativeTags } from "./lib/profileTags";
 import { useUnreadDirects } from "./lib/useUnreadDirects";
 import { useLanguage } from "../components/LanguageProvider";
+import { useClaudeUIEnabled } from "./lib/claudeUI";
 import { getSessionPageCache, setSessionPageCache } from "./lib/sessionPageCache";
 import { getDishRestaurantLocation, getRestaurantDistanceMeters } from "./lib/restaurants";
 import { usePrivateGeolocation } from "./lib/usePrivateGeolocation";
@@ -388,6 +389,7 @@ function VerticalFeedScroll({
 }
 
 export default function Feed() {
+  const claudeUI = useClaudeUIEnabled();
   const { user, loading } = useAuth();
   const { t, darkMode, language } = useLanguage();
   const userId = user?.uid || null;
@@ -2355,30 +2357,53 @@ export default function Feed() {
                       const fresh = Number(item.timeMs || 0) > Number(activitySeenAt || 0);
                       const style = ACTIVITY_STYLE[item.kind] || ACTIVITY_STYLE.post;
                       return (
-                        <Link
-                          key={item.id}
-                          href={item.href || "#"}
-                          onClick={() => setActivityOpen(false)}
-                          className="cv-activity-row flex items-start gap-3.5 rounded-[1.45rem] border px-3.5 py-4 text-left transition active:scale-[0.99]"
-                          style={{ borderColor: fresh ? style.border : "rgba(255,255,255,0.08)", background: fresh ? style.bg : "rgba(255,255,255,0.045)" }}
-                        >
-                          <div className="flex w-12 shrink-0 flex-col items-center gap-1.5">
-                            <div className="relative flex h-12 w-12 items-center justify-center rounded-full" style={{ background: style.bg, color: style.color }}>
+                        claudeUI ? (
+                          <Link
+                            key={item.id}
+                            href={item.href || "#"}
+                            onClick={() => setActivityOpen(false)}
+                            className="no-accent-border"
+                            style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 4px", color: "#f5f5f7", textDecoration: "none" }}
+                          >
+                            <span style={{ position: "relative", width: 46, height: 46, borderRadius: 999, background: style.bg, color: style.color, display: "grid", placeItems: "center", flex: "none" }}>
                               <Icon size={19} />
-                              {fresh ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#E64646]" /> : null}
+                              {fresh ? <span style={{ position: "absolute", top: 0, right: 0, width: 10, height: 10, borderRadius: 999, background: "#e64646", boxShadow: "0 0 0 2px #0b0b0c" }} /> : null}
+                            </span>
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <span style={{ display: "block", fontSize: 14.5, lineHeight: 1.35 }}>
+                                <b style={{ fontWeight: 750 }}>{item.actor}</b>
+                                <span style={{ color: "rgba(245,245,247,0.72)" }}> {item.text}</span>
+                                {item.timeMs ? <span style={{ color: "rgba(245,245,247,0.42)" }}> · {formatActivityTime(item.timeMs)}</span> : null}
+                              </span>
+                              {item.detail ? <span style={{ display: "block", marginTop: 2, fontSize: 13, color: "rgba(245,245,247,0.5)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.detail}</span> : null}
+                            </span>
+                          </Link>
+                        ) : (
+                        <Link
+                            key={item.id}
+                            href={item.href || "#"}
+                            onClick={() => setActivityOpen(false)}
+                            className="cv-activity-row flex items-start gap-3.5 rounded-[1.45rem] border px-3.5 py-4 text-left transition active:scale-[0.99]"
+                            style={{ borderColor: fresh ? style.border : "rgba(255,255,255,0.08)", background: fresh ? style.bg : "rgba(255,255,255,0.045)" }}
+                          >
+                            <div className="flex w-12 shrink-0 flex-col items-center gap-1.5">
+                              <div className="relative flex h-12 w-12 items-center justify-center rounded-full" style={{ background: style.bg, color: style.color }}>
+                                <Icon size={19} />
+                                {fresh ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#E64646]" /> : null}
+                              </div>
+                              {item.timeMs ? (
+                                <div className="max-w-[3rem] rounded-full bg-white/7 px-2 py-0.5 text-center text-[10px] font-bold leading-tight text-white/45">{formatActivityTime(item.timeMs)}</div>
+                              ) : null}
                             </div>
-                            {item.timeMs ? (
-                              <div className="max-w-[3rem] rounded-full bg-white/7 px-2 py-0.5 text-center text-[10px] font-bold leading-tight text-white/45">{formatActivityTime(item.timeMs)}</div>
-                            ) : null}
-                          </div>
-                          <div className="min-w-0 flex-1 pt-0.5">
-                            <div className="text-[1.02rem] font-black leading-snug">
-                              {item.actor}
-                              <span className="font-semibold text-white/62"> {item.text}</span>
+                            <div className="min-w-0 flex-1 pt-0.5">
+                              <div className="text-[1.02rem] font-black leading-snug">
+                                {item.actor}
+                                <span className="font-semibold text-white/62"> {item.text}</span>
+                              </div>
+                              {item.detail ? <div className="mt-1.5 text-[0.86rem] font-semibold leading-snug text-white/48">{item.detail}</div> : null}
                             </div>
-                            {item.detail ? <div className="mt-1.5 text-[0.86rem] font-semibold leading-snug text-white/48">{item.detail}</div> : null}
-                          </div>
-                        </Link>
+                          </Link>
+                        )
                       );
                     })}
                     {groupedActivityItems.length > activityVisibleCount || !activityExpandedLoaded ? (

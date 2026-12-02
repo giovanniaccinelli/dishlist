@@ -53,6 +53,8 @@ const translations = {
     "Following (button)": "Segui già",
     "Sync contacts": "Sincronizza contatti",
     "See all": "Vedi tutti",
+    Sync: "Sincronizza",
+    Results: "Risultati",
     "No photo": "Nessuna foto",
     Map: "Mappa",
     "Syncing...": "Sincronizzazione...",

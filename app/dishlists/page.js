@@ -27,6 +27,8 @@ import { deleteFollowActivity, getActiveStoriesForUser, getAllDishesFromFirestor
 import { useUnreadDirects } from "../lib/useUnreadDirects";
 import { CalendarDays, ChevronDown, ContactRound, Plus, Search, Send, UserCheck, UserPlus } from "lucide-react";
 import { useLanguage } from "../../components/LanguageProvider";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { CV_GREEN, CV_RING, CircleButton, Divider, GroupedList, SectionHeader, cvTokens } from "../../components/claude/kit";
 import { getGlobalTagShares, resolveRepresentativeTags } from "../lib/profileTags";
 import { getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
 import { getDarkTagChipClass, getTagChipClass } from "../lib/tags";
@@ -115,6 +117,7 @@ const mergeStoryStateByUser = (incomingList = [], existingList = []) => {
 };
 
 export default function Dishlists() {
+  const claudeUI = useClaudeUIEnabled();
   const { user, loading } = useAuth();
   const { t, darkMode } = useLanguage();
   const { hasUnread: hasUnreadDirects } = useUnreadDirects(user?.uid);
@@ -525,6 +528,165 @@ export default function Dishlists() {
 
   return (
     <div className="bottom-nav-spacer h-[100dvh] overflow-y-auto overscroll-none bg-transparent px-4 pt-1 text-black relative">
+      {claudeUI ? (() => {
+        const tk = cvTokens(darkMode);
+        const avatar = (photo, name, size, ring) => {
+          const tone = getAvatarTone(name || "");
+          return (
+            <span style={{ width: size, height: size, borderRadius: 999, padding: ring ? 2.5 : 0, background: ring || "transparent", flex: "none", display: "block" }}>
+              <span style={{ width: "100%", height: "100%", borderRadius: 999, border: ring ? `2.5px solid ${tk.bg}` : 0, boxSizing: "border-box", overflow: "hidden", display: "grid", placeItems: "center", background: photo ? tk.surface2 : tone.bg, color: tone.text, fontSize: size * 0.38, fontWeight: 800 }}>
+                {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (name?.[0] || "U").toUpperCase()}
+              </span>
+            </span>
+          );
+        };
+        return (
+          <>
+            <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, letterSpacing: "-0.04em", color: tk.text }}>{t("People")}</h1>
+              <CircleButton tk={tk} label="Open directs" href={user ? "/directs" : "/?auth=1"} as={Link} highlighted={hasUnreadDirects}>
+                <Send size={19} />
+              </CircleButton>
+            </div>
+            <label style={{ height: 48, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", alignItems: "center", gap: 10, padding: "0 16px" }}>
+              <Search size={18} color={tk.text3} />
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder={t("Search users...")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="profile-search-input"
+                style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16, fontWeight: 500 }}
+              />
+            </label>
+
+            {(visibleStoryGroups.length > 0 || user) ? (
+              <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 14, overflowX: "auto", margin: "18px -16px 0 -16px", padding: "0 16px 2px 16px" }}>
+                {user ? (
+                  <button type="button" onClick={() => setStoryActionOpen(true)} className="no-accent-border" style={{ border: 0, background: "transparent", padding: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 66, flex: "none" }}>
+                    <span style={{ width: 62, height: 62, borderRadius: 999, border: `2px dashed ${CV_GREEN}99`, display: "grid", placeItems: "center", color: CV_GREEN }}>
+                      <Plus size={24} strokeWidth={2.4} />
+                    </span>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: tk.text2, maxWidth: 66, textAlign: "center", lineHeight: 1.15 }}>{t("What are you eating?")}</span>
+                  </button>
+                ) : null}
+                {visibleStoryGroups.map((group, idx) => {
+                  const viewedAll = user?.uid ? group.stories.every((story) => (story.viewedBy || []).includes(user.uid)) : false;
+                  return (
+                    <button
+                      key={`story-${group.ownerId}`}
+                      type="button"
+                      onClick={() => {
+                        setStoryGroups(visibleStoryGroups);
+                        setStoryGroupIndex(idx);
+                        setStoriesOpen(true);
+                      }}
+                      className="no-accent-border"
+                      style={{ border: 0, background: "transparent", padding: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 66, flex: "none" }}
+                    >
+                      {avatar(group.ownerPhotoURL, group.ownerName, 62, viewedAll ? tk.hairlineStrong : CV_RING)}
+                      <span style={{ fontSize: 11.5, fontWeight: 600, color: viewedAll ? tk.text3 : tk.text, maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.ownerName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {user ? (
+              <div style={{ marginTop: 18, padding: 14, borderRadius: 20, background: "linear-gradient(150deg, #0d2f1d 0%, #0d1611 100%)", border: "1px solid rgba(43,211,107,0.3)", display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(43,211,107,0.2)", color: "#5be38f", display: "grid", placeItems: "center", flex: "none" }}>
+                  <ContactRound size={20} strokeWidth={2.2} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#f5f5f7" }}>{t("Sync contacts")}</div>
+                  {contactSyncMessage ? <div style={{ fontSize: 12.5, color: "rgba(200,255,220,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{contactSyncMessage}</div> : null}
+                </div>
+                <button type="button" onClick={syncContacts} disabled={contactSyncing} className="no-accent-border" style={{ height: 34, padding: "0 14px", borderRadius: 999, border: 0, background: CV_GREEN, color: "#04140a", fontSize: 13, fontWeight: 750, display: "flex", alignItems: "center", gap: 6, opacity: contactSyncing ? 0.6 : 1 }}>
+                  {contactSyncing ? <span className="dishlist-action-spinner" /> : null}
+                  {contactSyncing ? t("Syncing...") : t("Sync")}
+                </button>
+              </div>
+            ) : null}
+
+            <div style={{ marginTop: 22 }}>
+              {loadingUsers ? (
+                <PeopleGridLoading />
+              ) : search.trim() && searchLoading ? (
+                <PeopleGridLoading searching />
+              ) : filteredUsers.length === 0 ? (
+                <div style={{ padding: "40px 0", textAlign: "center", fontSize: 14, fontWeight: 600, color: tk.text3 }}>{t("No users found.")}</div>
+              ) : (
+                <>
+                  <SectionHeader tk={tk} title={search.trim() ? t("Results") : t("People")} />
+                  <GroupedList tk={tk}>
+                    {visibleUsers.map((u, index) => {
+                      const isMe = user?.uid === u.id;
+                      const profileHref = isMe ? "/profile" : `/profile/${encodeURIComponent(u.id)}`;
+                      const alreadyFollowing = u.followers?.includes(user?.uid);
+                      const representativeTags = Array.isArray(u.representativeTags) ? u.representativeTags.slice(0, 3) : [];
+                      const hasStories = (u.activeStories || []).length > 0;
+                      const viewedAllStories = user?.uid && (u.activeStories || []).every((story) => (story.viewedBy || []).includes(user.uid));
+                      return (
+                        <div key={u.id}>
+                          {index > 0 ? <Divider tk={tk} inset={76} /> : null}
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => router.push(profileHref)}
+                            onKeyDown={(e) => {
+                              if (e.key !== "Enter" && e.key !== " ") return;
+                              e.preventDefault();
+                              router.push(profileHref);
+                            }}
+                            style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", cursor: "pointer" }}
+                          >
+                            {avatar(u.photoURL, u.displayName, 50, hasStories ? (viewedAllStories ? tk.hairlineStrong : CV_RING) : null)}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 15, fontWeight: 700, color: tk.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{u.displayName || "User"}</div>
+                              {representativeTags.length ? (
+                                <div style={{ fontSize: 12.5, color: tk.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{representativeTags.map((tag) => t(tag)).join(" · ")}</div>
+                              ) : null}
+                            </div>
+                            {!isMe ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  handleFollow(u.id, alreadyFollowing);
+                                }}
+                                className="no-accent-border"
+                                style={alreadyFollowing
+                                  ? { height: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${tk.hairlineStrong}`, background: "transparent", color: tk.text2, fontSize: 13, fontWeight: 650, flex: "none" }
+                                  : { height: 34, padding: "0 16px", borderRadius: 999, border: 0, background: tk.invertBg, color: tk.invertText, fontSize: 13, fontWeight: 750, flex: "none" }}
+                              >
+                                {alreadyFollowing ? t("Following (button)") : t("Follow")}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </GroupedList>
+                  {!search.trim() && hasMoreUsers ? (
+                    <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+                      {loadingMoreUsers ? (
+                        <PeopleInlineLoading />
+                      ) : (
+                        <button type="button" onClick={loadMoreUsers} className="no-accent-border" style={{ height: 42, padding: "0 20px", borderRadius: 999, border: `1px solid ${tk.hairlineStrong}`, background: "transparent", color: tk.text, fontSize: 13.5, fontWeight: 650 }}>
+                          {t("Load more")}
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </>
+        );
+      })() : (
+        <>
       <div className="app-top-nav -mx-4 px-4 pb-1.5 mb-2 flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("People")}</h1>
         <div className="flex items-center gap-2">
@@ -764,6 +926,8 @@ export default function Dishlists() {
         </div>
       )}
 
+        </>
+      )}
       <BottomNav />
       <StoryViewerModal
         open={storiesOpen}

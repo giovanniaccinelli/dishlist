@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
-import { MessageCircle, SendHorizonal } from "lucide-react";
+import { ArrowLeft, MessageCircle, SendHorizonal } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { db } from "../lib/firebase";
 import { useAuth } from "../lib/auth";
 import { useUnreadDirects } from "../lib/useUnreadDirects";
@@ -12,6 +13,8 @@ import { ListLoading } from "../../components/AppLoadingState";
 import AuthPromptModal from "../../components/AuthPromptModal";
 import AppBackButton from "../../components/AppBackButton";
 import { useLanguage } from "../../components/LanguageProvider";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { CV_GREEN, CV_RED, CircleButton, cvTokens } from "../../components/claude/kit";
 
 const toDate = (value) => {
   if (!value) return null;
@@ -70,6 +73,8 @@ const formatActiveStatus = (user, t, language) => {
 };
 
 export default function Directs() {
+  const claudeUI = useClaudeUIEnabled();
+  const router = useRouter();
   const { user } = useAuth();
   const { darkMode, t, language } = useLanguage();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
@@ -141,6 +146,74 @@ export default function Directs() {
           {t("Sign in to view directs")}
         </button>
         <AuthPromptModal open={showAuthPrompt} onClose={() => setShowAuthPrompt(false)} />
+      </div>
+    );
+  }
+
+  if (claudeUI) {
+    const tk = cvTokens(darkMode);
+    const online = displayConvos.filter((c) => c.otherOnline);
+    const avatar = (c, size) => (
+      <span style={{ width: size, height: size, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, color: tk.text, fontSize: size * 0.37, fontWeight: 800, flex: "none" }}>
+        {c.otherUser?.photoURL ? <img src={c.otherUser.photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (c.otherName?.[0] || "U").toUpperCase()}
+      </span>
+    );
+    return (
+      <div className="bottom-nav-spacer h-[100dvh] overflow-y-auto overscroll-none bg-transparent px-4 pt-1 relative" style={{ color: tk.text }}>
+        <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <CircleButton tk={tk} label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}>
+            <ArrowLeft size={19} />
+          </CircleButton>
+          <h1 style={{ margin: 0, flex: 1, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Directs")}</h1>
+        </div>
+        {online.length ? (
+          <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 16, overflowX: "auto", margin: "0 -16px 14px -16px", padding: "0 16px" }}>
+            {online.map((c) => (
+              <Link key={`online-${c.id}`} href={`/directs/${c.id}`} className="no-accent-border" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: tk.text, textDecoration: "none", width: 60, flex: "none", position: "relative" }}>
+                {avatar(c, 56)}
+                <span style={{ position: "absolute", top: 40, left: 42, width: 14, height: 14, borderRadius: 999, background: CV_GREEN, border: `3px solid ${tk.bg}` }} />
+                <span style={{ fontSize: 11.5, fontWeight: 600, maxWidth: 60, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{String(c.otherName || "").split(" ")[0]}</span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        <main style={{ paddingBottom: 16 }}>
+          {isInitialLoading ? (
+            <ListLoading />
+          ) : displayConvos.length === 0 ? (
+            <div style={{ padding: "60px 20px", textAlign: "center" }}>
+              <div style={{ fontSize: 17, fontWeight: 700 }}>{t("No conversations yet.")}</div>
+              <div style={{ marginTop: 4, fontSize: 14, color: tk.text2 }}>{t("Start the conversation.")}</div>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", margin: "0 -4px" }}>
+              {displayConvos.map((c) => {
+                const unread = unreadConversationIds.includes(c.id);
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/directs/${c.id}`}
+                    className="no-accent-border"
+                    style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 8px", borderRadius: 18, color: tk.text, textDecoration: "none", background: unread ? "linear-gradient(90deg, rgba(230,70,70,0.14), transparent 80%)" : "transparent" }}
+                  >
+                    <span style={{ borderRadius: 999, boxShadow: unread ? `0 0 0 2px ${tk.bg}, 0 0 0 4px ${CV_RED}` : "none", position: "relative", flex: "none" }}>
+                      {avatar(c, 54)}
+                      {c.otherOnline && !unread ? <span style={{ position: "absolute", right: 0, bottom: 0, width: 13, height: 13, borderRadius: 999, background: CV_GREEN, border: `2.5px solid ${tk.bg}` }} /> : null}
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                        <span style={{ fontSize: 15.5, fontWeight: unread ? 800 : 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.otherName}</span>
+                        {c.updatedLabel ? <span style={{ fontSize: 12, fontWeight: unread ? 700 : 500, color: unread ? "#ff6b6b" : tk.text3, flex: "none" }}>{c.updatedLabel}</span> : null}
+                      </span>
+                      <span style={{ display: "block", fontSize: 14, fontWeight: unread ? 600 : 400, color: unread ? tk.text : tk.text2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.preview}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </main>
+        <BottomNav />
       </div>
     );
   }

@@ -128,3 +128,20 @@ export function GroupedList({ tk, children, style }) {
 export function Divider({ tk, inset = 0 }) {
   return <div style={{ height: 1, background: tk.hairline, marginLeft: inset }} />;
 }
+
+export function ClaudeStepTitle({ icon: Icon, color, title, subtitle, badge }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
+      <span style={{ width: 46, height: 46, borderRadius: 15, flex: "none", display: "grid", placeItems: "center", background: color, color: "#0a0a0b", boxShadow: `0 10px 28px ${color}55` }}>
+        <Icon size={22} strokeWidth={2.4} />
+      </span>
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ fontSize: 26, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.04em", color: "#fff" }}>{title}</div>
+        {subtitle ? <div style={{ marginTop: 5, fontSize: 13.5, color: "rgba(255,255,255,0.6)" }}>{subtitle}</div> : null}
+      </div>
+      {badge ? (
+        <span style={{ flex: "none", height: 28, padding: "0 11px", borderRadius: 999, background: `${color}26`, border: `1px solid ${color}66`, color, fontSize: 13, fontWeight: 800, display: "inline-flex", alignItems: "center" }}>{badge}</span>
+      ) : null}
+    </div>
+  );
+}

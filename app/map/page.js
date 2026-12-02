@@ -11,7 +11,7 @@ import { getAllDishesFromFirestore, getLeaderboardRestaurantAnswers, saveDishToU
 import { getRestaurantDishGroups } from "../lib/restaurants";
 import { getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
-import { CircleButton, cvTokens } from "../../components/claude/kit";
+import { cvTokens } from "../../components/claude/kit";
 import { useLanguage } from "../../components/LanguageProvider";
 import { usePrivateGeolocation } from "../lib/usePrivateGeolocation";
 
@@ -114,21 +114,26 @@ function MapPageContent() {
   if (claudeUI) {
     const tk = cvTokens(darkMode);
     return (
-      <div className="h-[100dvh] overflow-hidden overscroll-none bg-transparent relative" style={{ color: tk.text, display: "flex", flexDirection: "column" }}>
-        <div className="app-top-nav px-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, flex: "none" }}>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Restaurant map")}</h1>
-          <CircleButton tk={tk} label={t("Shopping list")} onClick={() => router.push(user ? "/shopping-list" : "/?auth=1")}>
-            <ShoppingCart size={19} />
-          </CircleButton>
-        </div>
+      <div className="h-[100dvh] overflow-hidden overscroll-none bg-transparent relative" style={{ color: tk.text }}>
         <RestaurantMapView
+          claudeTopAction={
+            <button
+              type="button"
+              onClick={() => router.push(user ? "/shopping-list" : "/?auth=1")}
+              aria-label={t("Shopping list")}
+              className="no-accent-border"
+              style={{ width: 50, height: 50, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(16,16,19,0.86)", border: "1px solid rgba(255,255,255,0.12)", color: "#2bd36b", boxShadow: "0 12px 30px rgba(0,0,0,0.45)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}
+            >
+              <ShoppingCart size={20} />
+            </button>
+          }
           groups={groups}
           initialSelectedPlaceId={selectedPlaceId}
           currentLocation={selectedPlaceId ? null : currentLocation}
           enableFollowingFilter
           emptyTitle="No restaurants pinned yet"
           emptyText="Restaurant dishes with a selected place will show up here."
-          className="min-h-0 w-full flex-1"
+          className="absolute inset-0"
           claudeFrame
           dishHrefBuilder={(dish) => `/dish/${dish.id}?source=public&mode=single`}
           onDishSelect={setSelectedDish}

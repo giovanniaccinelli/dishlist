@@ -1319,24 +1319,46 @@ html.claude-ui.dark .cv-rest-card--ghost .text-black\/64 {
 
 /* ---------- Upload / edit composer: steps 2-6 ------------------------------ */
 
+/* Fields are tinted with the dish colour: amber for recipes, red for restaurants. */
 html.claude-ui.claude-ui.claude-ui .cv-composer input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html.claude-ui.claude-ui.claude-ui .cv-composer textarea,
 html.claude-ui.claude-ui.claude-ui .cv-composer select {
-  background: #151518 !important;
-  color: #f5f5f7 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
+  background: rgba(255, 176, 32, 0.08) !important;
+  color: #fff !important;
+  border: 1.5px solid rgba(255, 176, 32, 0.38) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 0 18px rgba(255, 176, 32, 0.06) !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea,
+html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant select {
+  background: rgba(230, 70, 70, 0.09) !important;
+  border-color: rgba(255, 90, 90, 0.42) !important;
+  box-shadow: inset 0 0 18px rgba(230, 70, 70, 0.07) !important;
 }
 
 html.claude-ui.claude-ui.claude-ui .cv-composer input::placeholder,
 html.claude-ui.claude-ui.claude-ui .cv-composer textarea::placeholder {
-  color: rgba(245, 245, 247, 0.4) !important;
+  color: rgba(255, 255, 255, 0.45) !important;
 }
 
 html.claude-ui.claude-ui.claude-ui .cv-composer input:focus,
 html.claude-ui.claude-ui.claude-ui .cv-composer textarea:focus {
-  border-color: rgba(255, 255, 255, 0.32) !important;
+  border-color: #ffb020 !important;
+  box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.16) !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:focus,
+html.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea:focus {
+  border-color: #ff5a5a !important;
+  box-shadow: 0 0 0 4px rgba(230, 70, 70, 0.18) !important;
+}
+
+/* Tags step: chips glow in their own colour. */
+html.claude-ui.claude-ui .cv-step-panel--tags button.px-3.py-1.rounded-full {
+  padding: 0.6rem 1rem !important;
+  font-size: 0.9rem !important;
 }
 
 /* Small uppercase labels become real section titles. */
@@ -1385,7 +1407,7 @@ html.claude-ui.claude-ui .cv-composer button.px-3.py-1.rounded-full {
 }
 
 /* Tag user / link pills on the review card. */
-html.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border-\[2px\] {
+html.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border-\[2px\]:not(.cv-extra-pill) {
   border-radius: 999px !important;
   border-width: 1.5px !important;
   background: rgba(0, 0, 0, 0.45) !important;

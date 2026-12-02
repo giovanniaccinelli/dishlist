@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Camera, Check, CornerUpRight, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Camera, Check, ChefHat, CornerUpRight, Hash, Link2, MapPin, Plus, X } from "lucide-react";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { ClaudeStepTitle } from "../../components/claude/kit";
 import { collection, getDocs } from "firebase/firestore";
 import BottomNav from "../../components/BottomNav";
 import { FullScreenLoading } from "../../components/AppLoadingState";
@@ -1374,13 +1375,25 @@ export default function UploadPage() {
               animate={{ rotateY: 0, opacity: 1 }}
               transition={{ duration: 0.34, ease: "easeInOut" }}
             >
-              <div className={`absolute inset-0 overflow-y-auto p-5 pb-24 text-white ${isRestaurantUpload ? "bg-[linear-gradient(180deg,rgba(49,15,15,0.98)_0%,rgba(15,10,10,0.98)_100%)]" : "bg-[linear-gradient(180deg,rgba(74,52,11,0.98)_0%,rgba(27,20,8,0.98)_100%)]"}`}>
+              <div
+                className={`${claudeUI ? "cv-step-panel " : ""}absolute inset-0 overflow-y-auto p-5 pb-24 text-white ${isRestaurantUpload ? "bg-[linear-gradient(180deg,rgba(49,15,15,0.98)_0%,rgba(15,10,10,0.98)_100%)]" : "bg-[linear-gradient(180deg,rgba(74,52,11,0.98)_0%,rgba(27,20,8,0.98)_100%)]"}`}
+                style={claudeUI ? { background: isRestaurantUpload ? "radial-gradient(120% 55% at 15% 0%, rgba(230,70,70,0.45) 0%, rgba(230,70,70,0) 70%), #0d0a0a" : "radial-gradient(120% 55% at 15% 0%, rgba(255,176,32,0.42) 0%, rgba(255,176,32,0) 70%), #0e0c08" } : undefined}
+              >
                 <div className="space-y-3 pt-16">
+                    {claudeUI ? (
+                      <ClaudeStepTitle
+                        icon={isRestaurantUpload ? MapPin : ChefHat}
+                        color={isRestaurantUpload ? "#ff5a5a" : "#ffb020"}
+                        title={isRestaurantUpload ? (language === "it" ? "Dove?" : "Where?") : (language === "it" ? "Ricetta" : "Recipe")}
+                        subtitle={isRestaurantUpload ? (language === "it" ? "Ristorante, voto e prezzo" : "Restaurant, rating and price") : (language === "it" ? "Ingredienti e procedimento" : "Ingredients and method")}
+                      />
+                    ) : (
                     <div className="mb-2">
                       <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">
                         {isRestaurantUpload ? (language === "it" ? "Luogo" : "Place") : (language === "it" ? "Ricetta" : "Recipe")}
                       </div>
                     </div>
+                    )}
                     {isRestaurantUpload ? (
                       <>
                         <RestaurantPlacePicker value={restaurant} onChange={setRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
@@ -1504,16 +1517,28 @@ export default function UploadPage() {
               transition={{ duration: 0.38, ease: [0.22, 0.72, 0.2, 1] }}
             >
               <div
-                className="absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24"
-                style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                className={`${claudeUI ? "cv-step-panel cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`}
+                style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}
               >
+                {claudeUI ? (
+                  <div className="mb-4 pt-16">
+                    <ClaudeStepTitle
+                      icon={Hash}
+                      color="#38bdf8"
+                      title={language === "it" ? "Tag" : "Tags"}
+                      subtitle={language === "it" ? "Scegline fino a 6" : "Pick up to 6"}
+                      badge={`${dishTags.length}/6`}
+                    />
+                  </div>
+                ) : (
                 <div className="mb-4 pt-16">
                   <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">
                     {language === "it" ? "Tag" : "Tags"}
                   </div>
                 </div>
+                )}
                 {renderRestaurantCategoryField()}
-                <div className="mb-2 flex items-center justify-between">
+                <div className={`mb-2 flex items-center justify-between ${claudeUI ? "hidden" : ""}`}>
                   <p className={`text-sm font-semibold text-white ${claudeUI ? "invisible" : ""}`}>Tag</p>
                   <p className="text-xs font-medium text-white/45">{dishTags.length}/6</p>
                 </div>
@@ -1573,17 +1598,19 @@ export default function UploadPage() {
                     <button
                       type="button"
                       onClick={() => setTagUserPickerOpen(true)}
-                      className="inline-flex h-10 w-fit max-w-full items-center rounded-[1rem] border-[2px] px-4 py-2 text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.22)]"
-                      style={{ backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.18)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                      className={`${claudeUI ? "cv-extra-pill " : ""}inline-flex h-10 w-fit max-w-full items-center rounded-[1rem] border-[2px] px-4 py-2 text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.22)]`}
+                      style={claudeUI ? { gap: 8, height: 44, borderRadius: 999, backgroundColor: "rgba(139,92,246,0.22)", borderColor: "rgba(167,139,250,0.75)", boxShadow: "0 0 22px rgba(139,92,246,0.3)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" } : { backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.18)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
                     >
+                      {claudeUI ? <AtSign size={16} strokeWidth={2.6} style={{ color: "#c4b5fd" }} /> : null}
                       {storyTaggedUser ? `@${storyTaggedUser.replace(/^@+/, "")}` : language === "it" ? "Tagga utente" : "Tag user"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowLinkField((prev) => !prev)}
-                      className="inline-flex h-10 w-fit max-w-full items-center rounded-[1rem] border-[2px] px-4 py-2 text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.22)]"
-                      style={{ backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.18)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                      className={`${claudeUI ? "cv-extra-pill " : ""}inline-flex h-10 w-fit max-w-full items-center rounded-[1rem] border-[2px] px-4 py-2 text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.22)]`}
+                      style={claudeUI ? { gap: 8, height: 44, borderRadius: 999, backgroundColor: "rgba(56,189,248,0.2)", borderColor: "rgba(56,189,248,0.75)", boxShadow: "0 0 22px rgba(56,189,248,0.28)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" } : { backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.18)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
                     >
+                      {claudeUI ? <Link2 size={16} strokeWidth={2.6} style={{ color: "#7dd3fc" }} /> : null}
                       {dishLink ? dishLink : language === "it" ? "Aggiungi link" : "Add link"}
                     </button>
                     {showLinkField || dishLink ? (

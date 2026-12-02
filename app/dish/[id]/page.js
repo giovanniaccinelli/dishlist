@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Camera, CornerUpRight, Crop, ListChecks, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, ChefHat, CornerUpRight, Crop, Hash, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import { ClaudeStepTitle } from "../../../components/claude/kit";
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
 import SwipeDeck from "../../../components/SwipeDeck";
@@ -1153,13 +1154,25 @@ export default function DishDetail() {
 
           {showDetailsStep ? (
             <motion.div className="absolute inset-0 z-[18]" style={{ transformStyle: "preserve-3d" }} initial={{ rotateY: 92, opacity: 0.35 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ duration: 0.34, ease: "easeInOut" }}>
-              <div className={`absolute inset-0 overflow-y-auto p-5 pb-24 text-white ${isRestaurantEdit ? "bg-[linear-gradient(180deg,rgba(49,15,15,0.98)_0%,rgba(15,10,10,0.98)_100%)]" : "bg-[linear-gradient(180deg,rgba(38,29,7,0.98)_0%,rgba(12,11,8,0.98)_100%)]"}`}>
+              <div
+                className={`absolute inset-0 overflow-y-auto p-5 pb-24 text-white ${isRestaurantEdit ? "bg-[linear-gradient(180deg,rgba(49,15,15,0.98)_0%,rgba(15,10,10,0.98)_100%)]" : "bg-[linear-gradient(180deg,rgba(38,29,7,0.98)_0%,rgba(12,11,8,0.98)_100%)]"}`}
+                style={claudeUI ? { background: isRestaurantEdit ? "radial-gradient(120% 55% at 15% 0%, rgba(230,70,70,0.45) 0%, rgba(230,70,70,0) 70%), #0d0a0a" : "radial-gradient(120% 55% at 15% 0%, rgba(255,176,32,0.42) 0%, rgba(255,176,32,0) 70%), #0e0c08" } : undefined}
+              >
                 <div className="space-y-3 pt-16">
+                  {claudeUI ? (
+                    <ClaudeStepTitle
+                      icon={isRestaurantEdit ? MapPin : ChefHat}
+                      color={isRestaurantEdit ? "#ff5a5a" : "#ffb020"}
+                      title={isRestaurantEdit ? (language === "it" ? "Dove?" : "Where?") : (language === "it" ? "Ricetta" : "Recipe")}
+                      subtitle={isRestaurantEdit ? (language === "it" ? "Ristorante, voto e prezzo" : "Restaurant, rating and price") : (language === "it" ? "Ingredienti e procedimento" : "Ingredients and method")}
+                    />
+                  ) : (
                   <div className="mb-2">
                     <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">
                       {isRestaurantEdit ? (language === "it" ? "Luogo" : "Place") : (language === "it" ? "Ricetta" : "Recipe")}
                     </div>
                   </div>
+                  )}
                   {isRestaurantEdit ? (
                     <>
                       <RestaurantPlacePicker value={editRestaurant} onChange={setEditRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
@@ -1188,12 +1201,16 @@ export default function DishDetail() {
 
           {showTagsStep || showExtraStep ? (
             <motion.div className="absolute inset-0 z-[19]" style={{ transformStyle: "preserve-3d", perspective: 1600 }} initial={showTagsStep ? false : { rotateY: 0 }} animate={{ rotateY: showExtraStep ? 180 : 0 }} transition={{ duration: 0.38, ease: [0.22, 0.72, 0.2, 1] }}>
-              <div className="absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
+              <div className={`${claudeUI ? "cv-step-panel--tags " : ""}absolute inset-0 overflow-y-auto bg-[linear-gradient(180deg,rgba(16,16,20,0.985)_0%,rgba(8,8,10,0.985)_100%)] p-5 pb-24`} style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...(claudeUI ? { background: "radial-gradient(120% 55% at 15% 0%, rgba(56,189,248,0.4) 0%, rgba(56,189,248,0) 70%), #080b0e" } : {}) }}>
                 <div className="mb-4 pt-16">
-                  <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">{language === "it" ? "Tag" : "Tags"}</div>
+                  {claudeUI ? (
+                    <ClaudeStepTitle icon={Hash} color="#38bdf8" title={language === "it" ? "Tag" : "Tags"} subtitle={language === "it" ? "Scegline fino a 6" : "Pick up to 6"} badge={`${editTags.length}/6`} />
+                  ) : (
+                    <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">{language === "it" ? "Tag" : "Tags"}</div>
+                  )}
                 </div>
                 {restaurantCategoryField}
-                <div className="mb-2 flex items-center justify-between">
+                <div className={`mb-2 flex items-center justify-between ${claudeUI ? "hidden" : ""}`}>
                   <p className="text-sm font-semibold text-white">Tag</p>
                   <p className="text-xs font-medium text-white/45">{editTags.length}/6</p>
                 </div>

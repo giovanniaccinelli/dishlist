@@ -308,7 +308,7 @@ function mapUserMatchesIdSet(mapUser, idSet) {
   return getMapUserIds(mapUser).some((id) => idSet.has(id));
 }
 
-function createFollowedAvatarOverlay({ map, position, users, onClick, lift = 44 }) {
+function createFollowedAvatarOverlay({ map, position, users, onClick, lift = 44, claudePinSize = 0 }) {
   if (typeof window === "undefined" || !window.google?.maps || !users?.length) return null;
   const overlay = new window.google.maps.OverlayView();
   let node = null;
@@ -326,8 +326,10 @@ function createFollowedAvatarOverlay({ map, position, users, onClick, lift = 44 
     node.style.border = "0";
     node.style.background = "transparent";
     node.style.cursor = "pointer";
-    node.style.transform = `translate(-50%, -100%) translateY(-${lift}px)`;
-    node.style.zIndex = "4";
+    node.style.transform = claudePinSize
+      ? `translate(${Math.round(claudePinSize * 0.18)}px, -${claudePinSize + 14}px)`
+      : `translate(-50%, -100%) translateY(-${lift}px)`;
+    node.style.zIndex = claudePinSize ? "40" : "4";
     node.addEventListener("click", onClick);
 
     users.slice(0, 3).forEach((user, index) => {
@@ -338,7 +340,11 @@ function createFollowedAvatarOverlay({ map, position, users, onClick, lift = 44 
       avatar.style.border = "0";
       avatar.style.background = "#111111";
       avatar.style.color = "white";
-      avatar.style.boxShadow = "0 5px 12px rgba(0,0,0,0.24)";
+      avatar.style.boxShadow = claudePinSize ? "0 0 0 2px #0a0a0b, 0 6px 14px rgba(0,0,0,0.45)" : "0 5px 12px rgba(0,0,0,0.24)";
+      if (claudePinSize) {
+        avatar.style.width = "22px";
+        avatar.style.height = "22px";
+      }
       avatar.style.objectFit = "cover";
       avatar.style.display = "flex";
       avatar.style.alignItems = "center";
@@ -597,6 +603,7 @@ export default function RestaurantMapView({
   currentLocation = null,
   enableFollowingFilter = false,
   claudeFrame = false,
+  claudeTopAction = null,
 }) {
   const router = useRouter();
   const claudeUI = useClaudeUIEnabled();
@@ -976,7 +983,7 @@ export default function RestaurantMapView({
           map: mapRef.current,
           position,
           users: markerUsers,
-          lift: claudeUI ? (selected ? 52 : 40) : 44,
+          claudePinSize: claudeUI ? (selected ? 52 : 40) : 0,
           onClick: () => {
             if (Date.now() < mapGestureUntilRef.current) return;
             mapGestureUntilRef.current = Date.now() + 120;
@@ -1299,6 +1306,176 @@ export default function RestaurantMapView({
     const reservationUrl = getRestaurantReservationUrl(group);
     const orderUrl = getRestaurantOrderUrl(group);
 
+    if (claudeUI) {
+      const dishItems = cardDishUsers.flatMap((dishUser) =>
+        (dishUser.dishes || []).filter((dish) => dish?.id).map((dish) => ({ dish, dishUser }))
+      );
+      const coverItem = dishItems.find((item) => hasDishMedia(item.dish));
+      const coverUrl = coverItem ? getDishImageUrl(coverItem.dish, "card") || getDishImageUrl(coverItem.dish, "thumb") : "";
+      const names = cardDishUsers.map((dishUser) => String(dishUser.name || "User").split(" ")[0]);
+      const whoLine = names.length === 0
+        ? ""
+        : names.length === 1
+          ? names[0]
+          : names.length === 2
+            ? `${names[0]} ${language === "it" ? "e" : "and"} ${names[1]}`
+            : `${names[0]} ${language === "it" ? `e altri ${names.length - 1}` : `and ${names.length - 1} others`}`;
+      const leaderboardUsers = cardUsers.filter((mapUser) => mapUser.leaderboardAnswers?.[0]);
+      const coverHeight = embedded ? 104 : 150;
+      const tileW = embedded ? 104 : 124;
+      const tileH = embedded ? 128 : 156;
+      return (
+        <motion.div
+          key={keyValue}
+          data-restaurant-active-card="true"
+          initial={{ y: useRestaurantCarousel ? 0 : 18, opacity: useRestaurantCarousel ? 1 : 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 12, opacity: useRestaurantCarousel ? 1 : 0 }}
+          transition={{ duration: 0.24, ease: "easeOut" }}
+          className={`cv-rest-card2 no-accent-border ${useRestaurantCarousel ? "relative w-full shrink-0" : "relative w-full"} z-10 mx-auto flex min-h-0 flex-col overflow-hidden`}
+          style={{
+            touchAction: "pan-y",
+            maxHeight: "100%",
+            borderRadius: embedded ? 24 : 30,
+            background: "#121215",
+            border: "1.5px solid rgba(230,70,70,0.55)",
+            boxShadow: "0 0 50px rgba(230,70,70,0.22), 0 30px 70px rgba(0,0,0,0.65)",
+            color: "#f5f5f7",
+          }}
+        >
+          <div style={{ position: "relative", height: coverHeight, flex: "none", background: coverUrl ? "#000" : "radial-gradient(120% 120% at 20% 0%, #5a1717 0%, #1a0b0b 70%)" }}>
+            {coverUrl ? <img src={coverUrl} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 35%, rgba(18,18,21,0.75) 75%, #121215 100%)" }} />
+            <button
+              type="button"
+              onClick={() => setSelectedPlaceId("__none__")}
+              aria-label="Close restaurant details"
+              className="no-accent-border"
+              style={{ position: "absolute", top: 10, right: 10, width: 34, height: 34, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.45)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+            >
+              <X size={16} />
+            </button>
+            <div style={{ position: "absolute", left: 16, right: 16, bottom: 8 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 9px", borderRadius: 999, background: "#e64646", color: "#fff", fontSize: 11, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                <MapPin size={11} strokeWidth={2.8} />
+                {t("restaurant")}
+              </span>
+              {googleMapsUrl ? (
+                <a href={googleMapsUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="no-accent-border" style={{ display: "block", marginTop: 6, fontSize: embedded ? 21 : 25, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {group.name}
+                </a>
+              ) : (
+                <div style={{ marginTop: 6, fontSize: embedded ? 21 : 25, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</div>
+              )}
+            </div>
+          </div>
+          <div style={{ padding: "6px 16px 0", flex: "none" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "rgba(245,245,247,0.62)", minWidth: 0 }}>
+              {cardRating > 0 ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#ffcc4d", fontWeight: 800 }}>★ {cardRating.toFixed(1)}</span>
+              ) : null}
+              {cardRating > 0 ? <span>·</span> : null}
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatRestaurantPlaceLine(group)}</span>
+            </div>
+            {cardDishUsers.length ? (
+              <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ display: "flex" }}>
+                  {cardDishUsers.slice(0, 4).map((dishUser, index) => (
+                    dishUser.photoURL ? (
+                      <img key={`${group.placeId}-${dishUser.id}-face`} src={dishUser.photoURL} alt="" className="no-accent-border" style={{ width: 24, height: 24, borderRadius: 999, objectFit: "cover", border: "2px solid #121215", marginLeft: index ? -8 : 0 }} />
+                    ) : (
+                      <span key={`${group.placeId}-${dishUser.id}-face`} style={{ width: 24, height: 24, borderRadius: 999, border: "2px solid #121215", marginLeft: index ? -8 : 0, background: "#2a2a2f", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 800 }}>
+                        {(dishUser.name || "U").slice(0, 1).toUpperCase()}
+                      </span>
+                    )
+                  ))}
+                </span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "rgba(245,245,247,0.78)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {whoLine} · {dishItems.length} {t(dishItems.length === 1 ? "dish" : "dishes")}
+                </span>
+              </div>
+            ) : null}
+          </div>
+          {dishItems.length ? (
+            <div
+              data-restaurant-card-scroll="true"
+              className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{ display: "flex", gap: 10, overflowX: "auto", padding: "12px 16px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16, WebkitOverflowScrolling: "touch", flex: "none" }}
+              onPointerDown={(event) => {
+                carouselTapRef.current = { x: event.clientX, y: event.clientY, moved: false };
+              }}
+              onPointerMove={(event) => {
+                const start = carouselTapRef.current;
+                if (!start || start.moved) return;
+                if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 14) start.moved = true;
+              }}
+              onClickCapture={(event) => {
+                if (!carouselTapRef.current?.moved) return;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              onPointerUp={(event) => {
+                if (carouselTapRef.current?.moved) event.stopPropagation();
+                window.setTimeout(() => {
+                  carouselTapRef.current = null;
+                }, 0);
+              }}
+            >
+              {dishItems.map(({ dish, dishUser }) => {
+                const media = hasDishMedia(dish);
+                return (
+                  <button
+                    key={`${group.placeId}-${dishUser.id}-${dish.id}-cv`}
+                    type="button"
+                    onClick={() => openDish(dish)}
+                    className="no-accent-border"
+                    style={{ position: "relative", flex: "none", width: tileW, height: tileH, borderRadius: 18, overflow: "hidden", scrollSnapAlign: "start", background: media ? "#000" : "linear-gradient(160deg,#3a1414 0%,#140909 100%)", border: "1.5px solid rgba(230,70,70,0.7)", boxShadow: "0 0 18px rgba(230,70,70,0.18)", padding: 0, textAlign: "left" }}
+                  >
+                    {media ? (
+                      <img src={getDishImageUrl(dish, "thumb")} alt={dish.name || "Dish"} className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                    ) : null}
+                    <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.85) 100%)" }} />
+                    <span style={{ position: "absolute", top: 7, left: 7 }}>
+                      {dishUser.photoURL ? (
+                        <img src={dishUser.photoURL} alt="" className="no-accent-border" style={{ width: 24, height: 24, borderRadius: 999, objectFit: "cover", border: "2px solid rgba(255,255,255,0.9)" }} />
+                      ) : (
+                        <span style={{ width: 24, height: 24, borderRadius: 999, border: "2px solid rgba(255,255,255,0.9)", background: "#111", color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 800 }}>{(dishUser.name || "U").slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    {Number(dish.rating) > 0 ? (
+                      <span style={{ position: "absolute", top: 8, right: 8, height: 20, padding: "0 6px", borderRadius: 999, background: "rgba(0,0,0,0.55)", color: "#ffcc4d", fontSize: 11, fontWeight: 800, display: "inline-flex", alignItems: "center" }}>★ {Number(dish.rating).toFixed(1)}</span>
+                    ) : null}
+                    <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, color: "#fff", fontSize: 13, fontWeight: 750, lineHeight: 1.15, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                      {dish.name || "Untitled dish"}
+                    </span>
+                  </button>
+                );
+              })}
+              {leaderboardUsers.map((mapUser) => (
+                <button
+                  key={`${group.placeId}-${mapUser.id}-lb-cv`}
+                  type="button"
+                  onClick={() => router.push(`/leaderboard/${mapUser.leaderboardAnswers[0].questionId}`)}
+                  className="no-accent-border"
+                  style={{ flex: "none", width: tileW + 30, height: tileH, borderRadius: 18, scrollSnapAlign: "start", padding: 12, textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "radial-gradient(120% 90% at 0% 0%, rgba(230,70,70,0.35), #160b0b 70%)", border: "1.5px solid rgba(230,70,70,0.55)", color: "#fff" }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.75)", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {mapUser.leaderboardAnswers[0].questionTitle || "Leaderboard"}
+                  </span>
+                  <span>
+                    <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: "#ffb4b4", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{mapUser.leaderboardAnswers[0].text || group.name}</span>
+                    <span style={{ display: "inline-block", marginTop: 6, fontSize: 11, fontWeight: 800, color: "#ffd7d7" }}>{Math.max(0, Number(mapUser.leaderboardAnswers[0].voteCount || 0))} voti</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div style={{ height: 16 }} />
+          )}
+        </motion.div>
+      );
+    }
+
     return (
     <motion.div
       key={keyValue}
@@ -1528,13 +1705,16 @@ export default function RestaurantMapView({
   };
 
   return (
-    <div className={claudeFrame ? `no-accent-border overflow-hidden ${className}` : embedded ? `h-full w-full overflow-hidden ${className}` : `cv-map-frame restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`} style={claudeFrame ? { borderRadius: "28px 28px 0 0", background: "#15181c", boxShadow: "0 -1px 0 rgba(255,255,255,0.08)" } : undefined}>
+    <div className={claudeFrame ? `no-accent-border overflow-hidden ${className}` : embedded ? `h-full w-full overflow-hidden ${className}` : `cv-map-frame restaurant-accent-border min-h-[22rem] overflow-hidden rounded-[2rem] border-2 bg-[#F4EFE6] shadow-[0_24px_50px_rgba(0,0,0,0.10)] ${className}`} style={claudeFrame ? { background: "#15181c" } : undefined}>
       <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
         {showSearch ? (
-        <div className="absolute inset-x-3 top-3 z-10">
+        <div
+          className="absolute inset-x-3 top-3 z-10"
+          style={claudeFrame ? { top: "calc(env(safe-area-inset-top, 0px) + 14px)", left: 14, right: 14, display: "flex", alignItems: "flex-start", gap: 8 } : undefined}
+        >
           <div
             className={claudeUI ? "no-accent-border overflow-hidden" : "overflow-hidden rounded-[0.95rem] border border-white/60 bg-white/82 shadow-[0_8px_18px_rgba(0,0,0,0.075)] backdrop-blur-md"}
-            style={claudeUI ? { borderRadius: 24, background: "rgba(16,16,19,0.86)", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 12px 30px rgba(0,0,0,0.45)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", color: "#f5f5f7" } : undefined}
+            style={claudeUI ? { ...(claudeFrame ? { flex: 1, minWidth: 0, minHeight: 50, display: "flex", flexDirection: "column", justifyContent: "center" } : {}), borderRadius: 25, background: "rgba(16,16,19,0.86)", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 12px 30px rgba(0,0,0,0.45)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", color: "#f5f5f7" } : undefined}
           >
             <div className="flex min-h-[2.65rem] items-center gap-2 px-3 py-1.5">
               <Search size={15} className="shrink-0 text-black/35" />
@@ -1615,9 +1795,43 @@ export default function RestaurantMapView({
               </div>
             ) : null}
           </div>
+          {claudeFrame ? claudeTopAction : null}
         </div>
         ) : null}
-        {enableFollowingFilter && !showPredictions && !loadingPredictions ? (
+        {claudeUI && enableFollowingFilter && !showPredictions && !loadingPredictions ? (
+          <div
+            className="absolute z-[11] flex items-center gap-2"
+            style={{ left: 14, right: 14, top: claudeFrame ? "calc(env(safe-area-inset-top, 0px) + 74px)" : "4.2rem" }}
+          >
+            {[
+              { key: "all", label: language === "it" ? "Tutti" : "All", active: restaurantFilter === "all", onClick: () => setRestaurantFilter("all") },
+              { key: "following", label: language === "it" ? "Seguiti" : "Following", active: restaurantFilter === "following", onClick: () => setRestaurantFilter("following") },
+            ].map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.onClick}
+                className="no-accent-border"
+                style={{ height: 36, padding: "0 15px", borderRadius: 999, fontSize: 13.5, fontWeight: chip.active ? 750 : 600, background: chip.active ? "#f5f5f7" : "rgba(16,16,19,0.86)", color: chip.active ? "#0a0a0b" : "#f5f5f7", WebkitTextFillColor: chip.active ? "#0a0a0b" : "#f5f5f7", border: chip.active ? "0" : "1px solid rgba(255,255,255,0.14)", boxShadow: "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+              >
+                {chip.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setCategoryFilterOpen(true)}
+              className="no-accent-border"
+              aria-label="Filter restaurant categories"
+              style={{ height: 36, padding: "0 14px", borderRadius: 999, fontSize: 13.5, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 6, background: restaurantCategoryFilter ? "#e64646" : "rgba(16,16,19,0.86)", color: "#fff", WebkitTextFillColor: "#fff", border: restaurantCategoryFilter ? "0" : "1px solid rgba(255,255,255,0.14)", boxShadow: "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+            >
+              <Funnel size={14} strokeWidth={2.4} />
+              {restaurantCategoryFilter
+                ? RESTAURANT_CATEGORY_OPTIONS.find((category) => category.id === restaurantCategoryFilter)?.label || "Filtro"
+                : language === "it" ? "Filtri" : "Filters"}
+            </button>
+          </div>
+        ) : null}
+        {!claudeUI && enableFollowingFilter && !showPredictions && !loadingPredictions ? (
           <div className="absolute left-3 right-3 top-[4.2rem] z-[11] flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1674,6 +1888,7 @@ export default function RestaurantMapView({
               onClick={() => setCategoryFilterOpen(false)}
             >
               <motion.div
+                style={claudeFrame ? { top: "calc(env(safe-area-inset-top, 0px) + 122px)" } : undefined}
                 className="absolute left-3 right-3 top-[6.55rem] max-h-[min(24rem,calc(100%-8rem))] overflow-y-auto rounded-[1.25rem] border border-[#2BD36B]/22 bg-[#0D0D0D] p-3 text-white shadow-[0_18px_50px_rgba(0,0,0,0.36),0_0_28px_rgba(43,211,107,0.08)]"
                 initial={{ y: -8, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -1756,6 +1971,7 @@ export default function RestaurantMapView({
             ref={sheetRef}
             data-card-toggle-surface={embedded ? "true" : undefined}
             className={`absolute inset-x-3 z-10 overflow-visible ${embedded ? "bottom-[5.6rem]" : "bottom-3"}`}
+            style={claudeFrame ? { bottom: "calc(var(--app-bottom-nav-height) + 14px)" } : undefined}
             onClick={(event) => {
               if (!embedded || typeof onMapClick !== "function") return;
               if (event.target?.closest?.("button, a, input, textarea, select, [role='button']")) return;
@@ -1766,7 +1982,9 @@ export default function RestaurantMapView({
               className={`relative mx-auto w-full overflow-visible ${
                 embedded
                   ? ""
-                  : "h-[min(28rem,calc(100dvh-var(--app-top-nav-offset)-var(--app-bottom-nav-height)-1.5rem))]"
+                  : claudeFrame
+                    ? "h-[min(27rem,calc(100dvh-var(--app-bottom-nav-height)-env(safe-area-inset-top)-9rem))]"
+                    : "h-[min(28rem,calc(100dvh-var(--app-top-nav-offset)-var(--app-bottom-nav-height)-1.5rem))]"
               }`}
             >
               {useRestaurantCarousel ? (

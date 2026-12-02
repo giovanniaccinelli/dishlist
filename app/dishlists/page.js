@@ -534,8 +534,8 @@ export default function Dishlists() {
           const tone = getAvatarTone(name || "");
           return (
             <span style={{ width: size, height: size, borderRadius: 999, padding: ring ? 2.5 : 0, background: ring || "transparent", flex: "none", display: "block" }}>
-              <span style={{ width: "100%", height: "100%", borderRadius: 999, border: ring ? `2.5px solid ${tk.bg}` : 0, boxSizing: "border-box", overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, color: tone.text || tk.text, fontSize: size * 0.38, fontWeight: 800 }}>
-                {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (name?.[0] || "U").toUpperCase()}
+              <span style={{ position: "relative", width: "100%", height: "100%", borderRadius: 999, border: ring ? `2.5px solid ${tk.bg}` : 0, boxSizing: "border-box", overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, color: tone.text || tk.text, fontSize: size * 0.38, fontWeight: 800 }}>
+                {photo ? <img src={photo} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (name?.[0] || "U").toUpperCase()}
               </span>
             </span>
           );

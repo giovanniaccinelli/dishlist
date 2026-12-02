@@ -10,7 +10,7 @@ import {
 } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart } from "lucide-react";
+import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart, ChefHat } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import StoryHistoryModal from "./StoryHistoryModal";
 import AppToast from "./AppToast";
@@ -2643,11 +2643,24 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
 
             <div
-              className={`absolute inset-0 overflow-hidden ${
+              className={`${claudeUI && !hasRestaurantMapView ? "cv-recipe-back " : ""}absolute inset-0 overflow-hidden ${
                 darkMode ? "bg-[#101010] text-white" : "bg-white text-black"
               } ${hasRestaurantMapView ? "p-0" : "p-6 pt-16"} ${visibleRecipe ? "pointer-events-auto" : "pointer-events-none"}`}
               style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden" }}
             >
+              {claudeUI && !hasRestaurantMapView ? (
+                <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                  {hasDishMedia(currentCard) ? (
+                    <img
+                      src={getDishImageUrl(currentCard, "thumb")}
+                      alt=""
+                      className="no-accent-border"
+                      style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(28px) saturate(140%)", opacity: 0.55 }}
+                    />
+                  ) : null}
+                  <div style={{ position: "absolute", inset: 0, background: "radial-gradient(110% 55% at 15% 0%, rgba(255,176,32,0.38) 0%, rgba(255,176,32,0) 65%), linear-gradient(180deg, rgba(10,10,11,0.55) 0%, rgba(10,10,11,0.88) 55%, #0a0a0b 100%)" }} />
+                </div>
+              ) : null}
               {!hasRestaurantMapView && !currentCardNoMediaSingleSide ? (
                 <button
                   type="button"
@@ -2678,9 +2691,16 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 style={{ bottom: `${recipeContentBottom}px` }}
               >
                 <div className="mb-5 shrink-0">
+                  {claudeUI ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 12px", borderRadius: 999, background: "#ffb020", color: "#1a1205", fontSize: 13, fontWeight: 800, boxShadow: "0 8px 22px rgba(255,176,32,0.35)" }}>
+                      <ChefHat size={15} strokeWidth={2.4} />
+                      {t("recipe").charAt(0).toUpperCase() + t("recipe").slice(1)}
+                    </span>
+                  ) : (
                   <div className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${darkMode ? "text-white/42" : "text-black/40"}`}>
                     Recipe
                   </div>
+                  )}
                   <h2 className="cv-dish-title mt-2 text-[2rem] leading-none font-bold tracking-tight">{currentActiveDishName}</h2>
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col gap-4">

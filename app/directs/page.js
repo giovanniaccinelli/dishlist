@@ -154,8 +154,8 @@ export default function Directs() {
     const tk = cvTokens(darkMode);
     const online = displayConvos.filter((c) => c.otherOnline);
     const avatar = (c, size) => (
-      <span style={{ width: size, height: size, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, color: tk.text, fontSize: size * 0.37, fontWeight: 800, flex: "none" }}>
-        {c.otherUser?.photoURL ? <img src={c.otherUser.photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (c.otherName?.[0] || "U").toUpperCase()}
+      <span style={{ position: "relative", width: size, height: size, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, color: tk.text, fontSize: size * 0.37, fontWeight: 800, flex: "none" }}>
+        {c.otherUser?.photoURL ? <img src={c.otherUser.photoURL} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (c.otherName?.[0] || "U").toUpperCase()}
       </span>
     );
     return (

@@ -1511,7 +1511,7 @@ export default function UploadPage() {
           {showTagsStep || showExtraStep ? (
             <motion.div
               className="absolute inset-0 z-[19]"
-              style={{ transformStyle: "preserve-3d", perspective: 1600 }}
+              style={claudeUI && showTagsStep ? { transformStyle: "flat" } : { transformStyle: "preserve-3d", perspective: 1600 }}
               initial={showTagsStep ? false : { rotateY: 0 }}
               animate={{ rotateY: showExtraStep ? 180 : 0 }}
               transition={{ duration: 0.38, ease: [0.22, 0.72, 0.2, 1] }}

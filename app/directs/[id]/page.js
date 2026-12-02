@@ -307,8 +307,8 @@ export default function DirectChat() {
           <div className="app-top-nav" style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px 12px 12px", borderBottom: `1px solid ${tk.hairline}`, flex: "none" }}>
             <AppBackButton fallback="/directs" />
             <span style={{ position: "relative", flex: "none" }}>
-              <span style={{ width: 40, height: 40, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, fontSize: 15, fontWeight: 800 }}>
-                {otherUser?.photoURL ? <img src={otherUser.photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (otherDisplayName?.[0] || "U")}
+              <span style={{ position: "relative", width: 40, height: 40, borderRadius: 999, overflow: "hidden", display: "grid", placeItems: "center", background: tk.surface3, fontSize: 15, fontWeight: 800 }}>
+                {otherUser?.photoURL ? <img src={otherUser.photoURL} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (otherDisplayName?.[0] || "U")}
               </span>
               {otherOnline ? <span style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 999, background: CV_GREEN, border: `2.5px solid ${tk.bg}` }} /> : null}
             </span>

@@ -264,8 +264,8 @@ export default function ShoppingListPage() {
         const totalCount = items.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0);
         const it = language === "it";
         const thumb = (dish, size, radius) => (
-          <span style={{ width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: `1.5px solid ${CV_AMBER}` }}>
-            {hasDishMedia(dish) ? <img src={getDishImageUrl(dish, "thumb")} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} /> : null}
+          <span style={{ position: "relative", width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: `1.5px solid ${CV_AMBER}` }}>
+            {hasDishMedia(dish) ? <img src={getDishImageUrl(dish, "thumb")} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} /> : null}
           </span>
         );
         return (

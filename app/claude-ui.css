@@ -230,10 +230,10 @@ html.claude-ui .feed-tab-switcher {
 }
 
 html.claude-ui .feed-tab-switcher > * {
-  padding: 0.3rem 0.95rem !important;
+  padding: 0.4rem 1.05rem !important;
   line-height: 1.2 !important;
   border-radius: 999px;
-  font-size: 0.8rem !important;
+  font-size: 0.84rem !important;
   font-weight: 650 !important;
   color: var(--cv-text-2) !important;
   z-index: 0;
@@ -480,7 +480,7 @@ html.claude-ui .cv-profile-avatar span {
   font-size: 2.6rem;
 }
 
-html.claude-ui .cv-profile-hero__row > div:first-child > button:last-child {
+html.claude-ui .cv-profile-hero__row > div:first-child > button:last-child:not(.cv-profile-avatar) {
   width: 2.25rem !important;
   height: 2.25rem !important;
   right: 0.15rem !important;
@@ -1695,5 +1695,73 @@ html.claude-ui.dark .bottom-nav-shell {
 }
 
 html.claude-ui .bottom-nav-spacer.swipe-deck-layer {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.1rem + 20px) !important;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.1rem + 28px) !important;
+}
+
+/* Upload / edit card always fits between the header and the dock, so the page never scrolls the card. */
+html.claude-ui.claude-ui .cv-composer .dish-card-shell {
+  height: min(39rem, calc(100dvh - var(--app-top-nav-offset) - env(safe-area-inset-bottom, 0px) - 4.1rem - 9.5rem)) !important;
+  min-height: 24rem !important;
+}
+
+html.claude-ui .screen-between-navs-center:has(.cv-composer) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+/* ---------- Back of recipe cards ------------------------------------------ */
+
+html.claude-ui.claude-ui .cv-recipe-back {
+  background: #0a0a0b !important;
+}
+
+html.claude-ui .cv-recipe-back h2.cv-dish-title {
+  margin-top: 0.75rem !important;
+  font-size: 2.3rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Ingredient / method / comment panels: frosted glass with an amber edge. */
+html.claude-ui.claude-ui.claude-ui .cv-recipe-back [data-no-drag="true"].rounded-\[1\.4rem\],
+html.claude-ui.claude-ui.claude-ui .cv-recipe-back button.rounded-\[1\.25rem\] {
+  border-radius: 22px !important;
+  border: 1px solid rgba(255, 176, 32, 0.38) !important;
+  background: rgba(18, 18, 20, 0.62) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 34px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.claude-ui .cv-recipe-back [data-no-drag="true"] h3 {
+  font-size: 1rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  color: #ffc85a !important;
+  margin-bottom: 0.55rem;
+}
+
+html.claude-ui .cv-recipe-back [data-no-drag="true"] p {
+  font-size: 0.95rem !important;
+  line-height: 1.55 !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+html.claude-ui .cv-recipe-back [data-no-drag="true"] span.min-h-8.rounded-full {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.85rem !important;
+  font-size: 0.85rem !important;
+}
+
+html.claude-ui.claude-ui .cv-recipe-back button[aria-label^="Open"][aria-label$="full screen"] {
+  border: 1px solid rgba(255, 176, 32, 0.45) !important;
+  background: rgba(255, 176, 32, 0.14) !important;
+  color: #ffc85a !important;
+}
+
+html.claude-ui div:has(> .feed-tab-switcher) {
+  margin-top: -0.35rem !important;
+  margin-bottom: 0.5rem;
 }

@@ -308,7 +308,7 @@ function mapUserMatchesIdSet(mapUser, idSet) {
   return getMapUserIds(mapUser).some((id) => idSet.has(id));
 }
 
-function createFollowedAvatarOverlay({ map, position, users, onClick }) {
+function createFollowedAvatarOverlay({ map, position, users, onClick, lift = 44 }) {
   if (typeof window === "undefined" || !window.google?.maps || !users?.length) return null;
   const overlay = new window.google.maps.OverlayView();
   let node = null;
@@ -326,7 +326,7 @@ function createFollowedAvatarOverlay({ map, position, users, onClick }) {
     node.style.border = "0";
     node.style.background = "transparent";
     node.style.cursor = "pointer";
-    node.style.transform = "translate(-50%, -100%) translateY(-44px)";
+    node.style.transform = `translate(-50%, -100%) translateY(-${lift}px)`;
     node.style.zIndex = "4";
     node.addEventListener("click", onClick);
 
@@ -389,6 +389,8 @@ function createRestaurantPinOverlay({
   title = "",
   selected = false,
   onClick,
+  claude = false,
+  photoUrl = "",
 }) {
   if (typeof window === "undefined" || !window.google?.maps) return null;
   const overlay = new window.google.maps.OverlayView();
@@ -396,6 +398,86 @@ function createRestaurantPinOverlay({
   let clickHandler = null;
 
   overlay.onAdd = function onAdd() {
+    if (claude) {
+      // Claude version: round photo pin with a coloured ring and a small tail.
+      const size = selected ? 52 : 40;
+      const ring = selected
+        ? "#ffffff"
+        : markerTone === "own"
+          ? "#2bd36b"
+          : markerTone === "followed"
+            ? "#ffb020"
+            : (tagTheme?.fill || "#e64646");
+      node = document.createElement("button");
+      node.type = "button";
+      node.setAttribute("aria-label", title || "Open restaurant");
+      if (title) node.title = title;
+      Object.assign(node.style, {
+        position: "absolute",
+        width: `${size}px`,
+        height: `${size + 8}px`,
+        padding: "0",
+        border: "0",
+        background: "transparent",
+        cursor: "pointer",
+        transform: "translate(-50%, -100%)",
+        zIndex: String(selected ? 30 : 12),
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+      });
+      const bubble = document.createElement("div");
+      Object.assign(bubble.style, {
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: "999px",
+        padding: selected ? "3px" : "2.5px",
+        background: ring,
+        boxShadow: selected
+          ? "0 0 0 6px rgba(255,255,255,0.22), 0 10px 26px rgba(0,0,0,0.55)"
+          : "0 8px 20px rgba(0,0,0,0.5)",
+        boxSizing: "border-box",
+        pointerEvents: "none",
+      });
+      const inner = document.createElement("div");
+      Object.assign(inner.style, {
+        width: "100%",
+        height: "100%",
+        borderRadius: "999px",
+        background: "#111114",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#fff",
+        overflow: "hidden",
+      });
+      if (photoUrl) {
+        inner.style.backgroundImage = `url("${photoUrl.replace(/"/g, "%22")}")`;
+      } else if (tagMarkup) {
+        inner.innerHTML = tagMarkup.replace('width="23"', 'width="18"').replace('height="23"', 'height="18"').replace("color:#111111", "color:#ffffff");
+      } else {
+        inner.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
+      }
+      bubble.appendChild(inner);
+      const tail = document.createElement("div");
+      Object.assign(tail.style, {
+        width: "0",
+        height: "0",
+        marginTop: "-2px",
+        borderLeft: "6px solid transparent",
+        borderRight: "6px solid transparent",
+        borderTop: `8px solid ${ring}`,
+        pointerEvents: "none",
+      });
+      node.appendChild(bubble);
+      node.appendChild(tail);
+      clickHandler = () => onClick?.();
+      node.addEventListener("click", clickHandler);
+      this.getPanes()?.overlayMouseTarget.appendChild(node);
+      return;
+    }
     const width = selected ? 40 : 36;
     const height = selected ? 47 : 42;
     const strokeColor =
@@ -872,6 +954,15 @@ export default function RestaurantMapView({
         tagMarkup,
         tagTheme,
         selected,
+        claude: claudeUI,
+        photoUrl: claudeUI ? (() => {
+          const all = [
+            ...(Array.isArray(group.dishes) ? group.dishes : []),
+            ...(group.users || []).flatMap((groupUser) => groupUser.dishes || []),
+          ];
+          const withMedia = all.find((dish) => dish && hasDishMedia(dish));
+          return withMedia ? getDishImageUrl(withMedia, "thumb") : "";
+        })() : "",
         onClick: () => {
           if (Date.now() < mapGestureUntilRef.current) return;
           mapGestureUntilRef.current = Date.now() + 120;
@@ -885,6 +976,7 @@ export default function RestaurantMapView({
           map: mapRef.current,
           position,
           users: markerUsers,
+          lift: claudeUI ? (selected ? 52 : 40) : 44,
           onClick: () => {
             if (Date.now() < mapGestureUntilRef.current) return;
             mapGestureUntilRef.current = Date.now() + 120;
@@ -926,7 +1018,7 @@ export default function RestaurantMapView({
 
     mapRef.current.setCenter({ lat: 45.4642, lng: 9.19 });
     mapRef.current.setZoom(5);
-  }, [currentLocation?.lat, currentLocation?.lng, displayedGroups, followingIdSet, initialSelectedPlaceId, mapState, ownIdSet, selectedPlaceId, useRestaurantCarousel]);
+  }, [claudeUI, currentLocation?.lat, currentLocation?.lng, displayedGroups, followingIdSet, initialSelectedPlaceId, mapState, ownIdSet, selectedPlaceId, useRestaurantCarousel]);
 
   useEffect(() => {
     if (!mapRef.current || mapState !== "ready") return;
@@ -1150,7 +1242,7 @@ export default function RestaurantMapView({
           cardSwipeHandledUntilRef.current = Date.now() + 160;
           settleCarouselToDirection(direction);
         }}
-        className="map-restaurant-card-solid flex w-full shrink-0 flex-col overflow-hidden rounded-[1.7rem] border-2 border-[#E64646]/65 px-4 py-4 text-left shadow-[0_12px_24px_rgba(0,0,0,0.11)] transition active:scale-[0.99]"
+        className={`${claudeUI ? "cv-rest-card cv-rest-card--ghost " : ""}map-restaurant-card-solid flex w-full shrink-0 flex-col overflow-hidden rounded-[1.7rem] border-2 border-[#E64646]/65 px-4 py-4 text-left shadow-[0_12px_24px_rgba(0,0,0,0.11)] transition active:scale-[0.99]`}
         style={{
           height: restaurantCardHeight ? `${restaurantCardHeight}px` : undefined,
           opacity: 1,
@@ -1236,7 +1328,7 @@ export default function RestaurantMapView({
           cycleRestaurant(offsetX < 0 ? 1 : -1);
         }
       }}
-      className={`map-restaurant-card-solid restaurant-accent-border ${
+      className={`${claudeUI ? "cv-rest-card " : ""}map-restaurant-card-solid restaurant-accent-border ${
         useRestaurantCarousel ? "relative w-full shrink-0" : "relative w-full"
       } z-10 mx-auto flex min-h-0 flex-col overflow-hidden border-2 shadow-[0_18px_40px_rgba(0,0,0,0.14)] ${
         embedded

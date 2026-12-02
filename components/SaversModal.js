@@ -16,7 +16,7 @@ export default function SaversModal({ open, onClose, loading, users, currentUser
           exit={{ opacity: 0 }}
         >
           <motion.div
-            className={`w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border p-5 ${
+            className={`cv-sheet w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border p-5 ${
               darkMode ? "border-white/12 bg-[#111111] text-white" : "border-black/8 bg-white text-black"
             }`}
             initial={{ scale: 0.96, opacity: 0 }}

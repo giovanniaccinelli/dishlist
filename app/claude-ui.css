@@ -1218,3 +1218,359 @@ html.claude-ui.claude-ui.claude-ui .cv-calendar-sheet select.cv-cal-month {
   box-shadow: none !important;
   padding: 0 !important;
 }
+
+/* ---------- Restaurant card (map + back of restaurant dish cards) ---------- */
+
+html.claude-ui.claude-ui .cv-rest-card.map-restaurant-card-solid {
+  background: #151518 !important;
+  background-image: radial-gradient(120% 60% at 0% 0%, rgba(230, 70, 70, 0.14), transparent 60%) !important;
+  border: 1px solid rgba(230, 70, 70, 0.38) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 0 40px rgba(230, 70, 70, 0.15), 0 24px 60px rgba(0, 0, 0, 0.6) !important;
+  color: #f5f5f7;
+}
+
+html.claude-ui:not(.dark) .cv-rest-card.map-restaurant-card-solid {
+  background: #fff !important;
+  background-image: radial-gradient(120% 60% at 0% 0%, rgba(230, 70, 70, 0.1), transparent 60%) !important;
+}
+
+html.claude-ui.dark .cv-rest-card .text-black,
+html.claude-ui.dark .cv-rest-card [class*="text-black/6"] {
+  color: #f5f5f7 !important;
+}
+
+html.claude-ui.dark .cv-rest-card [class*="text-black/3"],
+html.claude-ui.dark .cv-rest-card [class*="text-black/4"],
+html.claude-ui.dark .cv-rest-card [class*="text-black/5"] {
+  color: rgba(245, 245, 247, 0.55) !important;
+}
+
+/* Restaurant name: big and bold. */
+html.claude-ui .cv-rest-card > div:first-child > div:first-child > div:first-child a,
+html.claude-ui .cv-rest-card > div:first-child > div:first-child > div:first-child > div {
+  font-size: 1.2rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+}
+
+html.claude-ui .cv-rest-card > div:first-child > div:first-child > div:first-child svg {
+  width: 17px;
+  height: 17px;
+}
+
+html.claude-ui .cv-rest-card .mt-1.text-\[0\.82rem\] {
+  font-weight: 500 !important;
+  font-size: 0.85rem !important;
+}
+
+/* Close button: round dark glass. */
+html.claude-ui.claude-ui .cv-rest-card button[aria-label="Close restaurant details"] {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f5f5f7 !important;
+}
+
+/* Reserve / order: chunky pills. */
+html.claude-ui.claude-ui .cv-rest-card a.rounded-full {
+  height: 2.6rem !important;
+  padding: 0 1rem !important;
+  border-radius: 14px !important;
+  font-size: 0.85rem !important;
+}
+
+/* People rows. */
+html.claude-ui .cv-rest-card [data-restaurant-card-scroll] img.rounded-full,
+html.claude-ui .cv-rest-card [data-restaurant-card-scroll] .h-8.w-8.rounded-full {
+  border: 2px solid #151518 !important;
+}
+
+html.claude-ui .cv-rest-card [data-restaurant-card-scroll] span.text-\[12px\] {
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+}
+
+/* Text-only dishes: dark chips. */
+html.claude-ui.claude-ui.dark .cv-rest-card button.bg-black\/6 {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+  padding: 0.6rem 0.9rem !important;
+}
+
+/* Dish photo tiles: rounder, keep the red frame. */
+html.claude-ui.claude-ui .cv-rest-card button.restaurant-accent-border.snap-start {
+  border-radius: 20px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 0 22px rgba(230, 70, 70, 0.18) !important;
+}
+
+/* Ghost cards beside the active one in the carousel. */
+html.claude-ui.claude-ui .cv-rest-card--ghost {
+  opacity: 0.85;
+}
+
+html.claude-ui.dark .cv-rest-card--ghost .text-black\/64 {
+  color: #f5f5f7 !important;
+  font-weight: 750 !important;
+}
+
+/* ---------- Upload / edit composer: steps 2-6 ------------------------------ */
+
+html.claude-ui.claude-ui.claude-ui .cv-composer input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui .cv-composer textarea,
+html.claude-ui.claude-ui.claude-ui .cv-composer select {
+  background: #151518 !important;
+  color: #f5f5f7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer input::placeholder,
+html.claude-ui.claude-ui.claude-ui .cv-composer textarea::placeholder {
+  color: rgba(245, 245, 247, 0.4) !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer input:focus,
+html.claude-ui.claude-ui.claude-ui .cv-composer textarea:focus {
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+/* Small uppercase labels become real section titles. */
+html.claude-ui .cv-composer .text-\[11px\].font-black.uppercase {
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  text-transform: none !important;
+  color: #f5f5f7 !important;
+}
+
+/* Panels inside the card. */
+html.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border,
+html.claude-ui.claude-ui .cv-composer .rounded-\[1\.05rem\].border {
+  border-radius: 18px !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Empty media: one white primary action, one outlined. */
+html.claude-ui.claude-ui.claude-ui .cv-composer button[style*="rgba(15,52,38"],
+html.claude-ui.claude-ui.claude-ui .cv-composer button[style*="rgba(15, 52, 38"] {
+  background: #f5f5f7 !important;
+  color: #0a0a0b !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  height: 3.25rem;
+  box-shadow: 0 12px 30px rgba(255, 255, 255, 0.1) !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer button[style*="rgba(55,34,16"],
+html.claude-ui.claude-ui.claude-ui .cv-composer button[style*="rgba(55, 34, 16"] {
+  background: transparent !important;
+  color: #f5f5f7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 16px !important;
+  height: 3.25rem;
+  box-shadow: none !important;
+}
+
+/* Tag chips: bigger, easier to tap. */
+html.claude-ui.claude-ui .cv-composer button.px-3.py-1.rounded-full {
+  padding: 0.5rem 0.95rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  border-width: 1.5px !important;
+}
+
+/* Tag user / link pills on the review card. */
+html.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border-\[2px\] {
+  border-radius: 999px !important;
+  border-width: 1.5px !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Bottom controls: white "next", dark glass "back". */
+html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn {
+  background: #f5f5f7 !important;
+  color: #0a0a0b !important;
+  border: 0 !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[aria-label="Choose dishlists"],
+html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[aria-label="Save"] {
+  background: #2bd36b !important;
+  color: #04140a !important;
+  box-shadow: 0 12px 30px rgba(43, 211, 107, 0.35) !important;
+}
+
+html.claude-ui.claude-ui .cv-composer .dish-modal-back-btn {
+  background: rgba(0, 0, 0, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #f5f5f7 !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html.claude-ui.claude-ui .cv-composer .dish-modal-primary-btn {
+  background: #2bd36b !important;
+  color: #04140a !important;
+  border: 0 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 12px 30px rgba(43, 211, 107, 0.35) !important;
+}
+
+/* ---------- Inside a dishlist: photo grid ---------------------------------- */
+
+html.claude-ui .cv-dish-grid {
+  gap: 1.1rem 0.75rem !important;
+  padding: 0 0.5rem;
+}
+
+html.claude-ui.claude-ui .cv-dish-grid > div > div.rounded-2xl {
+  border-radius: 20px !important;
+  border-width: 1.5px !important;
+  background: #000 !important;
+}
+
+html.claude-ui.claude-ui.dark .cv-dish-grid > div > div.default-accent-border {
+  box-shadow: 0 0 22px rgba(228, 180, 63, 0.16), 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.claude-ui.claude-ui.dark .cv-dish-grid > div > div.restaurant-accent-border {
+  box-shadow: 0 0 22px rgba(230, 70, 70, 0.18), 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.claude-ui .cv-dish-grid img.h-40,
+html.claude-ui .cv-dish-grid div.h-40 {
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+}
+
+html.claude-ui .cv-dish-grid > button.h-40 {
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px !important;
+  border-width: 1.5px !important;
+}
+
+html.claude-ui .cv-dish-grid .mt-1\.5.px-0\.5 {
+  margin-top: 0.55rem !important;
+  padding: 0 0.2rem !important;
+}
+
+html.claude-ui .cv-dish-grid .text-\[17px\] {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+html.claude-ui .cv-dish-grid .mt-1\.5.px-0\.5 > div:last-child {
+  margin-top: 3px;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--cv-text-3) !important;
+}
+
+/* ---------- Shared sheets (save to dishlist, share, savers, followers) ----- */
+
+html.claude-ui.claude-ui.claude-ui .cv-sheet {
+  border-radius: 30px !important;
+  background: var(--cv-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6) !important;
+  color: var(--cv-text);
+}
+
+html.claude-ui .cv-sheet h3 {
+  font-size: 1.5rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui .cv-sheet .text-\[11px\].uppercase {
+  color: #2bd36b !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+}
+
+/* Person lists: one grouped list instead of separate floating cards. */
+html.claude-ui.claude-ui .cv-sheet .grid.grid-cols-1.gap-3 {
+  gap: 0 !important;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--cv-surface);
+  border: 1px solid var(--cv-hairline);
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-sheet .grid.grid-cols-1.gap-3 > * {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0.8rem 1rem !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-sheet .grid.grid-cols-1.gap-3 > * + * {
+  box-shadow: inset 0 1px 0 var(--cv-hairline) !important;
+}
+
+html.claude-ui.dark .cv-sheet .grid.grid-cols-1.gap-3 .text-black,
+html.claude-ui.dark .cv-sheet .grid.grid-cols-1.gap-3 .font-semibold {
+  color: var(--cv-text) !important;
+}
+
+html.claude-ui.dark .cv-sheet .text-black\/60,
+html.claude-ui.dark .cv-sheet .text-gray-500 {
+  color: var(--cv-text-2) !important;
+}
+
+html.claude-ui.dark .cv-sheet .bg-black\/10 {
+  background: var(--cv-surface-2) !important;
+}
+
+html.claude-ui.dark .cv-sheet .bg-\[\#f0f0ea\] {
+  background: var(--cv-surface) !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-sheet input:not([type="file"]):not([type="checkbox"]),
+html.claude-ui.claude-ui.claude-ui .cv-sheet textarea {
+  border-radius: 16px !important;
+  background: var(--cv-surface) !important;
+  border: 1px solid var(--cv-hairline-strong) !important;
+  color: var(--cv-text) !important;
+}
+
+/* Save-to-dishlist picker: dish preview with the colored frame and a glow. */
+html.claude-ui.claude-ui .cv-sheet--picker .rounded-\[1\.55rem\] {
+  border-radius: 24px !important;
+}
+
+html.claude-ui.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border {
+  border-radius: 18px !important;
+  padding: 0.85rem 1rem !important;
+  margin-bottom: 0.15rem !important;
+}
+
+html.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border .text-sm.font-semibold {
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+}
+
+html.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border > div > span:first-child {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  border-radius: 11px !important;
+}
+
+html.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border > span:last-child,
+html.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border > button:last-child {
+  width: 1.75rem !important;
+  height: 1.75rem !important;
+}

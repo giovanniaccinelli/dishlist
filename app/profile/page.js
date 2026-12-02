@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setClaudeUIEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
+import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../lib/auth";
 import { usePathname, useRouter } from "next/navigation";
@@ -3267,7 +3268,7 @@ export default function Profile() {
 
   const DishGrid = ({ title, dishes, allowDelete, source, showHeader = true, onRemovePreview }) => (
     <>
-      {showHeader && title ? (
+      {showHeader && title && !claudeUIEnabled ? (
         <div className="mt-4 mb-3 flex items-center justify-between">
           <h2 className="text-xl font-semibold">{title}</h2>
           <button
@@ -3280,7 +3281,7 @@ export default function Profile() {
           </button>
         </div>
       ) : null}
-	      <div className="grid grid-cols-2 gap-3">
+	      <div className={`${claudeUIEnabled ? "cv-dish-grid " : ""}grid grid-cols-2 gap-3`}>
           <AnimatePresence initial={false}>
             {dishes.map((dish, index) => {
               const textOnly = false;
@@ -3511,7 +3512,7 @@ export default function Profile() {
           </button>
         </div>
       </div>
-      <div className="cv-profile-hero mb-4">
+      <div className={`cv-profile-hero mb-4 ${claudeUIEnabled && !showingDishlistOverview ? "hidden" : ""}`}>
         <div className="cv-profile-hero__row flex items-start gap-4">
           <div className="relative shrink-0">
             <button
@@ -3832,8 +3833,74 @@ export default function Profile() {
                 dishlistDetailSwipeRef.current = null;
               }}
             >
+              {claudeUIEnabled ? (() => {
+                const tk = cvTokens(darkMode);
+                const circle = { width: 44, height: 44, borderRadius: 999, display: "grid", placeItems: "center", border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, flex: "none" };
+                const modes = [
+                  { value: DISH_MODE_ALL, label: "Mix" },
+                  { value: DISH_MODE_RESTAURANT, label: t("Restaurants"), accent: { color: CV_RED, soft: "#ff8a8a", tint: "rgba(230,70,70,0.12)" } },
+                  { value: DISH_MODE_COOKING, label: t("Recipes"), accent: { color: CV_AMBER, soft: "#ffc85a", tint: "rgba(255,176,32,0.12)" } },
+                ];
+                return (
+                  <div
+                    style={{ padding: "0 8px", marginBottom: 14 }}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onPointerUp={(event) => event.stopPropagation()}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <button type="button" onClick={() => selectDishlist("overview")} aria-label={t("Back")} className="no-accent-border" style={circle}>
+                        <ChevronLeft size={19} />
+                      </button>
+                      <div style={{ flex: 1 }} />
+                      {activeDishlist?.type === "custom" ? (
+                        <button type="button" onClick={() => openDishlistEditModal(activeDishlist)} aria-label="Edit dishlist" className="no-accent-border" style={circle}>
+                          <Pencil size={17} />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDishlistSearchOpen((open) => !open);
+                          if (dishlistSearchOpen) setDishlistSearch("");
+                        }}
+                        aria-label={t("Search dishes")}
+                        className="no-accent-border"
+                        style={circle}
+                      >
+                        {dishlistSearchOpen ? <X size={17} /> : <Search size={17} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openShuffleDeck(activeDishlist?.id || "all_dishes")}
+                        disabled={searchedActiveDishlistDishes.length === 0}
+                        aria-label="Shuffle"
+                        className="no-accent-border"
+                        style={{ ...circle, background: tk.invertBg, color: tk.invertText, border: 0, opacity: searchedActiveDishlistDishes.length === 0 ? 0.4 : 1 }}
+                      >
+                        <Shuffle size={17} />
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 10 }}>
+                      <h1 style={{ margin: 0, fontSize: 34, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.045em", color: tk.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {activeDishlist ? getDishlistDisplayName(activeDishlist, t) : t("All dishes")}
+                      </h1>
+                      {activeDishlist?.type !== "tag_system" ? <SystemDishlistIcon id={activeDishlist?.id} className="h-6 w-6 shrink-0" /> : null}
+                    </div>
+                    <div style={{ marginTop: 6, fontSize: 14, color: tk.text2 }}>
+                      {searchedActiveDishlistDishes.length} {t("dishes")}
+                    </div>
+                    <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
+                      {modes.map((mode) => (
+                        <Chip key={mode.value} tk={tk} active={selectedDishMode === mode.value} accent={mode.accent} onClick={() => handleDishModeSelect(mode.value)}>
+                          {mode.label}
+                        </Chip>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })() : null}
               <div
-                className="mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2"
+                className={`mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2 ${claudeUIEnabled ? "hidden" : ""}`}
               >
                 <button
                   type="button"
@@ -4994,7 +5061,7 @@ export default function Profile() {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5"
+              className="cv-sheet bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5"
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}

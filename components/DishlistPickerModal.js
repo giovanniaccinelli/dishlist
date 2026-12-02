@@ -199,7 +199,7 @@ export default function DishlistPickerModal({
           onClick={onClose}
         >
           <motion.div
-          className={`no-accent-border relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-[2rem] border px-5 pt-4 shadow-[0_24px_60px_rgba(0,0,0,0.18)] ${isSortingCard ? "pb-0" : "pb-5"} ${
+          className={`cv-sheet cv-sheet--picker no-accent-border relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-[2rem] border px-5 pt-4 shadow-[0_24px_60px_rgba(0,0,0,0.18)] ${isSortingCard ? "pb-0" : "pb-5"} ${
               isSortingCard ? "h-[min(92dvh,50rem)] max-h-[calc(100dvh-1rem)]" : isSwipeCard ? "h-[82vh]" : "h-[min(82vh,calc(100dvh-2rem))]"
             } ${
               darkMode

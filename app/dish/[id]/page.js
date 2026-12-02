@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Camera, CornerUpRight, Crop, ListChecks, MoreHor
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
 import SwipeDeck from "../../../components/SwipeDeck";
+import { useClaudeUIEnabled } from "../../lib/claudeUI";
 import BottomNav from "../../../components/BottomNav";
 import { FullScreenLoading } from "../../../components/AppLoadingState";
 import AppToast from "../../../components/AppToast";
@@ -99,6 +100,7 @@ export default function DishDetail() {
   const [loadingDish, setLoadingDish] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [editingDish, setEditingDish] = useState(null);
+  const claudeUI = useClaudeUIEnabled();
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editDishLink, setEditDishLink] = useState("");
@@ -1546,7 +1548,7 @@ export default function DishDetail() {
           onPointerMove={(e) => e.stopPropagation()}
           onPointerUp={(e) => e.stopPropagation()}
         >
-          <div className="w-full max-w-md my-auto">
+          <div className={`${claudeUI ? "cv-composer " : ""}w-full max-w-md my-auto`}>
             {renderEditGuidedComposer()}
           </div>
         </div>

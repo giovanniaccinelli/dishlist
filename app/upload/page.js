@@ -1088,7 +1088,7 @@ export default function UploadPage() {
     );
 
     return (
-      <motion.div className="w-full max-w-[29rem] mx-auto pt-2" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.div className={`${claudeUI ? "cv-composer " : ""}w-full max-w-[29rem] mx-auto pt-2`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         {claudeUI ? (
           <div style={{ marginBottom: 12, paddingTop: 4 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>

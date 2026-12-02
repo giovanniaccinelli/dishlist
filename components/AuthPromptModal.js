@@ -31,7 +31,7 @@ export default function AuthPromptModal({ open, onClose, title = "Log in require
 
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/72 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] backdrop-blur-md sm:items-center">
-      <div className="flex w-full max-w-[25rem] max-h-[min(43rem,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem))] flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0D0D0D] p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,0.58)]">
+      <div className="cv-sheet flex w-full max-w-[25rem] max-h-[min(43rem,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem))] flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0D0D0D] p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,0.58)]">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/7 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/48">

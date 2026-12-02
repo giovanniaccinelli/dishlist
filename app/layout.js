@@ -18,9 +18,6 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: CLAUDE_UI_BOOT_SCRIPT }} />
         <title>DishList</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&display=swap" />
         <meta name="description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
         <meta property="og:site_name" content="DishList" />
         <meta property="og:title" content="DishList" />

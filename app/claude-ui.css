@@ -8,14 +8,14 @@
    Direction: "night market". Keep DishList's colour language (amber recipes,
    red restaurants, green lists, neon dishlist tiles and glowing cards) and
    build a stronger stage around it:
-   - an expressive display face (Bricolage Grotesque) for titles and numbers
+   - the system display face (SF Pro) for titles and numbers
    - a slow-moving aurora in the brand colours plus film grain behind everything
    - glass for chrome (top bars, nav, sheets), so content is the colour
    - a hero profile header, list-style inbox/activity, signature gradient ring
    ========================================================================== */
 
 html.claude-ui {
-  --cv-display: "Bricolage Grotesque", "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --cv-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --cv-text-font: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
 
   --cv-red: #ff4d4d;
@@ -24,7 +24,7 @@ html.claude-ui {
   --cv-brand-ring: conic-gradient(from 200deg, #ff4d4d, #ffb42e, #2bd36b, #3fb5ff, #ff4d4d);
 
   --cv-bg: #f7f3ec;
-  --cv-surface: rgba(255, 255, 255, 0.82);
+  --cv-surface: #ffffff;
   --cv-surface-2: rgba(20, 16, 10, 0.05);
   --cv-hairline: rgba(20, 16, 10, 0.08);
   --cv-hairline-strong: rgba(20, 16, 10, 0.14);
@@ -44,7 +44,7 @@ html.claude-ui {
 
 html.claude-ui.dark {
   --cv-bg: #070708;
-  --cv-surface: rgba(28, 28, 32, 0.62);
+  --cv-surface: #16161a;
   --cv-surface-2: rgba(255, 255, 255, 0.06);
   --cv-hairline: rgba(255, 255, 255, 0.08);
   --cv-hairline-strong: rgba(255, 255, 255, 0.14);
@@ -162,8 +162,6 @@ html.claude-ui.dark :where([class*="bg-[#FFF"], [class*="bg-[#F7"], [class*="bg-
 html.claude-ui.dark :where(.bg-\[\#111111\], .bg-\[\#121212\], .bg-\[\#141414\], .bg-\[\#151515\]) {
   background: var(--cv-surface) !important;
   background-image: none !important;
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 html.claude-ui :where(button, a, .pressable-card) {
@@ -553,8 +551,6 @@ html.claude-ui .cv-profile-stats button {
 /* Dishlist tiles: keep the neon colours, add gloss and display titles. */
 html.claude-ui .cv-dishlist-tile {
   border-radius: 26px !important;
-  overflow: hidden;
-  isolation: isolate;
 }
 
 html.claude-ui .cv-dishlist-tile::after {

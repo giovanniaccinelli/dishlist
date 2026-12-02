@@ -1578,3 +1578,22 @@ html.claude-ui .cv-sheet--picker .rounded-\[1\.15rem\].border > button:last-chil
 html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.cv-rest-card.map-restaurant-card-solid {
   border: 1.5px solid rgba(230, 70, 70, 0.5) !important;
 }
+
+/* Inputs that live inside their own pill (ingredient editor, search rows) stay bare. */
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full > input,
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full input.bg-transparent {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  min-height: 0 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer .rounded-\[1rem\].border.bg-white {
+  background: #151518 !important;
+  color: #f5f5f7 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full.bg-\[\#FFF9E8\] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}

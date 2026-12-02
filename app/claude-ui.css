@@ -1618,3 +1618,37 @@ html.claude-ui.claude-ui.claude-ui .cv-composer .rounded-full.bg-\[\#FFF9E8\] {
   background: rgba(255, 255, 255, 0.06) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
+
+/* ---------- Every dialog panel inside a full-screen overlay ----------------
+   (create / rename / delete dishlist, dish actions, tag user, confirmations…) */
+
+html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > :is(div)[class*="max-w-md"][class*="rounded-["][class*="border"]:not(.dish-card-shell):not(.cv-comments) {
+  border-radius: 30px !important;
+  background: #0d0d10 !important;
+  background-image: radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 60%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-md"][class*="rounded-["] :is(h2, h3) {
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+}
+
+/* Action rows inside those dialogs: bigger, rounder, quieter borders. */
+html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-md"] .flex.flex-col.gap-2 > button[class*="rounded-[1.2rem]"] {
+  min-height: 3.4rem;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #18181c !important;
+  font-size: 0.95rem !important;
+}
+
+/* Text inputs in dialogs. */
+html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-md"] input[type="text"],
+html.claude-ui.claude-ui.claude-ui.dark :is(.fixed.inset-0) > div[class*="max-w-md"] input:not([type]) {
+  border-radius: 16px !important;
+  background: #18181c !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  min-height: 3.1rem;
+}

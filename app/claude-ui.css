@@ -1663,6 +1663,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-rest-card2.cv-rest-card2.cv-res
 
 /* Tags step: the list ends above the bottom buttons and scrolls on its own. */
 html.claude-ui.claude-ui .cv-step-panel--tags {
+  top: 4.4rem !important;
   bottom: 5.4rem !important;
   padding-bottom: 1.5rem !important;
   overflow-y: auto !important;
@@ -1670,8 +1671,12 @@ html.claude-ui.claude-ui .cv-step-panel--tags {
   overscroll-behavior: contain;
   touch-action: pan-y;
   transform: translateZ(0);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 88%, transparent 100%);
+}
+
+html.claude-ui.claude-ui .cv-step-panel--tags > div.pt-16:first-child {
+  padding-top: 0.75rem !important;
 }
 
 

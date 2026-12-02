@@ -51,6 +51,8 @@ import {
   usePersistentDishMode,
 } from "../../components/DishModeControls";
 import { useLanguage } from "../../components/LanguageProvider";
+import { useClaudeUIEnabled } from "../lib/claudeUI";
+import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHeader, cvTokens, modeAccent } from "../../components/claude/kit";
 
 const BASE_LIMIT = 20;
 const TAP_MOVE_THRESHOLD = 18;
@@ -835,6 +837,259 @@ function ExpandedCategoryModal({ row, onClose, t, darkMode = false, onDishOpen }
   );
 }
 
+
+/* ---------------------------------------------------------------------------
+   Claude version of Explore. Rendered only when the Claude version switch is
+   on; uses the same data and handlers as the original components above.
+   --------------------------------------------------------------------------- */
+
+function getClaudeRowTitle(row, t) {
+  if (row.key.startsWith("restaurant-")) return row.title;
+  if (row.key === "most-saved" || row.key === "trending") return toTitleCase(t(row.title));
+  return toTitleCase(t(String(row.rawTag || row.title || "")));
+}
+
+function ClaudeDishTile({ dish, t, tk, priority = false, onOpen, width = 168 }) {
+  const hasMedia = hasDishMedia(dish);
+  const imageUrl = hasMedia ? getDishImageUrl(dish, "thumb") : "";
+  const ownerPhoto = getDishOwnerPhoto(dish);
+  const accent = modeAccent(dish);
+  useEffect(() => {
+    warmExploreImage(imageUrl);
+  }, [imageUrl]);
+  return (
+    <div style={{ width, flex: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div
+        className="pressable-card no-accent-border"
+        style={{ position: "relative", height: width, borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, boxShadow: `0 10px 30px ${accent.glow}`, background: tk.surface2 }}
+      >
+        <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
+        <DishRatingBadge dish={dish} className="left-2.5 top-2.5" />
+        {hasMedia ? (
+          <img
+            src={imageUrl}
+            alt={dish.name}
+            loading="eager"
+            fetchPriority={priority ? "high" : "auto"}
+            decoding="async"
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            onError={(e) => {
+              e.currentTarget.src = DEFAULT_DISH_IMAGE;
+            }}
+          />
+        ) : (
+          <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", background: `radial-gradient(circle at 50% 40%, ${accent.tint}, transparent 70%)`, color: accent.soft, fontSize: 13, fontWeight: 700 }}>
+            {t("No photo")}
+          </div>
+        )}
+      </div>
+      <div style={{ minWidth: 0, padding: "0 2px" }}>
+        <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", color: tk.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{dish.name || t("Untitled dish")}</div>
+        <div style={{ marginTop: 3, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          {ownerPhoto ? (
+            <img src={ownerPhoto} alt="" style={{ width: 16, height: 16, borderRadius: 999, objectFit: "cover", flex: "none" }} />
+          ) : null}
+          <span style={{ fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getDishOwnerLabel(dish)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ClaudeRankedList({ row, t, tk, onExpand, onDishOpen }) {
+  const dishes = row.dishes.slice(0, 3);
+  const medal = ["#ffcc4d", "#cfd5dd", "#d99566"];
+  return (
+    <section style={{ marginBottom: 28 }}>
+      <SectionHeader tk={tk} title={getClaudeRowTitle(row, t)} action={row.dishes.length > 3 ? t("See all") : null} onAction={onExpand} />
+      <GroupedList tk={tk}>
+        {dishes.map((dish, index) => {
+          const accent = modeAccent(dish);
+          const imageUrl = hasDishMedia(dish) ? getDishImageUrl(dish, "thumb") : "";
+          return (
+            <div key={dish.id}>
+              {index > 0 ? <Divider tk={tk} inset={98} /> : null}
+              <button
+                type="button"
+                onClick={() => onDishOpen?.(row.dishes, index, row.key)}
+                className="no-accent-border"
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: 0, background: "transparent", textAlign: "left", color: tk.text }}
+              >
+                <span style={{ width: 22, fontSize: 18, fontWeight: 800, color: medal[index], textAlign: "center", flex: "none" }}>{index + 1}</span>
+                <span style={{ width: 52, height: 52, borderRadius: 14, overflow: "hidden", border: `1.5px solid ${accent.color}`, flex: "none", background: tk.surface2 }}>
+                  {imageUrl ? <img src={imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{dish.name || t("Untitled dish")}</span>
+                  <span style={{ display: "block", fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getDishOwnerLabel(dish)}</span>
+                </span>
+                {Number(dish.saves || 0) > 0 ? (
+                  <span style={{ fontSize: 13, fontWeight: 700, color: tk.text2, flex: "none", display: "flex", alignItems: "center", gap: 4 }}>
+                    <Users size={13} strokeWidth={2.3} />
+                    {Number(dish.saves)}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+          );
+        })}
+      </GroupedList>
+    </section>
+  );
+}
+
+function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
+  if (!row.dishes.length) return null;
+  if (row.key === "most-saved") {
+    return <ClaudeRankedList row={row} t={t} tk={tk} onExpand={onExpand} onDishOpen={onDishOpen} />;
+  }
+  const isRestaurantRow = row.key.startsWith("restaurant-");
+  const openRestaurant = () => {
+    if (row.placeId) window.location.href = `/map?placeId=${encodeURIComponent(row.placeId)}`;
+  };
+  return (
+    <section style={{ marginBottom: 28, contentVisibility: "auto", containIntrinsicSize: "240px" }}>
+      <SectionHeader
+        tk={tk}
+        title={getClaudeRowTitle(row, t)}
+        icon={isRestaurantRow && Number(row.averageRating || 0) > 0 ? <RatingStars value={row.averageRating} readOnly size="text-[0.85rem]" className="shrink-0" /> : null}
+        action={isRestaurantRow ? (row.placeId ? t("Map") : null) : row.dishes.length > 3 ? t("See all") : null}
+        onAction={isRestaurantRow ? openRestaurant : onExpand}
+      />
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "0 -16px", padding: "0 16px 6px 16px", scrollSnapType: "x mandatory" }}>
+        {row.dishes.map((dish, index) => (
+          <div key={`${row.key}-${dish.id}`} style={{ scrollSnapAlign: "start" }}>
+            <ClaudeDishTile dish={dish} t={t} tk={tk} priority={rowIndex < 2 && index < 2} onOpen={() => onDishOpen?.(row.dishes, index, row.key)} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ClaudeLeaderboardRail({ questions = [], t, tk }) {
+  if (!questions.length) return null;
+  const palette = {
+    red: { from: "#3a1414", to: "#1a0c0c", line: "rgba(230,70,70,0.4)", text: "#ff6b6b" },
+    orange: { from: "#3a1f0e", to: "#1a100a", line: "rgba(242,106,33,0.4)", text: "#ff8f4d" },
+    yellow: { from: "#33270b", to: "#1a140a", line: "rgba(255,176,32,0.4)", text: "#ffc85a" },
+    blue: { from: "#10283a", to: "#0b1620", line: "rgba(63,181,255,0.35)", text: "#5cc3ff" },
+    pink: { from: "#33103a", to: "#180a1c", line: "rgba(217,110,234,0.35)", text: "#e58cf2" },
+  };
+  return (
+    <section style={{ marginBottom: 28 }}>
+      <SectionHeader tk={tk} title="Leaderboard" />
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px 16px", scrollSnapType: "x mandatory" }}>
+        {questions.map((question, index) => {
+          const accent = index === 0 ? palette.red : palette[question.accent] || palette.red;
+          const votes = Math.max(0, Number(question.totalVotes || 0));
+          return (
+            <Link
+              key={question.id}
+              href={`/leaderboard/${question.id}`}
+              className="no-accent-border"
+              style={{ scrollSnapAlign: "start", width: 168, flex: "none", minHeight: 116, boxSizing: "border-box", borderRadius: 22, padding: 14, background: `linear-gradient(150deg, ${accent.from} 0%, ${accent.to} 100%)`, border: `1px solid ${accent.line}`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8, color: "#f5f5f7", textDecoration: "none" }}
+            >
+              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.12em", color: accent.text, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 4 }}>
+                {Number(question.recentVotes || 0) > 0 ? <Flame size={11} fill="currentColor" /> : null}
+                {question.label || t("IN TREND")}
+              </span>
+              <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2 }}>{question.title}</span>
+              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.62)", display: "flex", alignItems: "center", gap: 5 }}>
+                <MessageCircle size={12} />
+                {votes}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchChange, onOpenFilters, filtersActive, selectedDishMode, onSelectDishMode }) {
+  const modes = [
+    { value: DISH_MODE_ALL, label: "Mix" },
+    { value: DISH_MODE_RESTAURANT, label: t("Restaurants"), accent: { color: CV_RED, soft: "#ff8a8a", tint: "rgba(230,70,70,0.12)" } },
+    { value: DISH_MODE_COOKING, label: t("Recipes"), accent: { color: CV_AMBER, soft: "#ffc85a", tint: "rgba(255,176,32,0.12)" } },
+  ];
+  return (
+    <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, letterSpacing: "-0.04em", color: tk.text }}>{t("Explore")}</h1>
+        <CircleButton tk={tk} label="Open directs" href={user ? "/directs" : "/?auth=1"} as={Link} highlighted={hasUnreadDirects}>
+          <Send size={19} />
+        </CircleButton>
+      </div>
+      <div style={{ height: 50, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", alignItems: "center", gap: 10, padding: "0 7px 0 16px" }}>
+        <SearchIcon size={18} color={tk.text3} />
+        <input
+          type="text"
+          value={search}
+          onChange={onSearchChange}
+          placeholder={t("Search dishes")}
+          aria-label={t("Search dishes")}
+          className="profile-search-input"
+          style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16, fontWeight: 500 }}
+        />
+        <button
+          type="button"
+          onClick={onOpenFilters}
+          aria-label={t("Add filters")}
+          className="no-accent-border"
+          style={{ width: 36, height: 36, borderRadius: 11, border: 0, background: filtersActive ? tk.invertBg : tk.surface3, color: filtersActive ? tk.invertText : tk.text, display: "grid", placeItems: "center" }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        </button>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        {modes.map((mode) => (
+          <Chip key={mode.value} tk={tk} active={selectedDishMode === mode.value} accent={mode.accent} onClick={() => onSelectDishMode(mode.value)}>
+            {mode.label}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ClaudeSearchResults({ dishes, t, tk, onDishOpen }) {
+  if (!dishes.length) {
+    return <div style={{ padding: "48px 0", textAlign: "center", fontSize: 14, fontWeight: 600, color: tk.text3 }}>{t("No dishes found")}</div>;
+  }
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14, paddingBottom: 28 }}>
+      {dishes.map((dish, index) => (
+        <ClaudeGridTile key={`search-${dish.id}`} dish={dish} t={t} tk={tk} priority={index < 4} onOpen={() => onDishOpen?.(dishes, index, "search")} />
+      ))}
+    </div>
+  );
+}
+
+function ClaudeGridTile(props) {
+  return (
+    <div style={{ width: "100%" }}>
+      <ClaudeDishTileFluid {...props} />
+    </div>
+  );
+}
+
+function ClaudeDishTileFluid({ dish, t, tk, priority, onOpen }) {
+  const hasMedia = hasDishMedia(dish);
+  const imageUrl = hasMedia ? getDishImageUrl(dish, "thumb") : "";
+  const accent = modeAccent(dish);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="pressable-card no-accent-border" style={{ position: "relative", aspectRatio: "1 / 1", borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, boxShadow: `0 10px 30px ${accent.glow}`, background: tk.surface2 }}>
+        <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
+        <DishRatingBadge dish={dish} className="left-2.5 top-2.5" />
+        {hasMedia ? <img src={imageUrl} alt={dish.name} loading={priority ? "eager" : "lazy"} decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      </div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: tk.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "0 2px" }}>{dish.name || t("Untitled dish")}</div>
+    </div>
+  );
+}
+
 export default function Explore() {
   const router = useRouter();
   const { user } = useAuth();
@@ -853,6 +1108,7 @@ export default function Explore() {
   const [deckModal, setDeckModal] = useState(null);
   const [dishModeFilterOpen, setDishModeFilterOpen] = useState(false);
   const [selectedDishMode, setSelectedDishMode] = usePersistentDishMode("dish-mode:explore", DISH_MODE_ALL);
+  const claudeUI = useClaudeUIEnabled();
   const { location: currentLocation } = usePrivateGeolocation({
     enabled: selectedDishMode === DISH_MODE_RESTAURANT,
   });
@@ -1155,6 +1411,28 @@ export default function Explore() {
     <div
       className="bottom-nav-spacer box-border flex h-[100dvh] flex-col overflow-x-hidden overflow-y-auto overscroll-none bg-transparent px-4 pt-1 text-black relative"
     >
+      {claudeUI ? (
+        <ClaudeExploreHeader
+          t={t}
+          tk={cvTokens(darkMode)}
+          user={user}
+          hasUnreadDirects={hasUnreadDirects}
+          search={search}
+          onSearchChange={(e) => {
+            const nextValue = e.target.value;
+            setSearch(nextValue);
+            router.replace(buildExploreUrl({ search: nextValue }), { scroll: false });
+          }}
+          onOpenFilters={() => {
+            setSelectedTagsDraft(selectedTagsApplied);
+            setShowTagsPicker(true);
+          }}
+          filtersActive={selectedTagsApplied.length > 0}
+          selectedDishMode={selectedDishMode}
+          onSelectDishMode={setSelectedDishMode}
+        />
+      ) : (
+        <>
       <div className="app-top-nav -mx-4 px-4 pb-1.5 mb-2 grid grid-cols-[1fr_auto_1fr] items-center relative">
         <h1 className="justify-self-start text-2xl font-bold">{t("Explore")}</h1>
         <div className="justify-self-center">
@@ -1185,6 +1463,8 @@ export default function Explore() {
           {t("Add filters")}
         </button>
       </div>
+        </>
+      )}
       <div className={`relative ${selectedTagsApplied.length ? "mb-6" : showTagsPicker ? "mb-2" : "mb-3"}`}>
         {selectedTagsApplied.length ? (
           <div className="flex flex-wrap gap-2 items-center">
@@ -1260,7 +1540,18 @@ export default function Explore() {
       ) : (
         <div>
           {isSearching ? (
-            <SearchResultsGrid dishes={searchResultDishes} t={t} onDishOpen={openDishDeck} />
+            claudeUI ? (
+              <ClaudeSearchResults dishes={searchResultDishes} t={t} tk={cvTokens(darkMode)} onDishOpen={openDishDeck} />
+            ) : (
+              <SearchResultsGrid dishes={searchResultDishes} t={t} onDishOpen={openDishDeck} />
+            )
+          ) : claudeUI ? (
+            <>
+              <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} />
+              {categoryRows.map((row, index) => (
+                <ClaudeExploreRow key={row.key} row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />
+              ))}
+            </>
           ) : (
             <>
               <LeaderboardRail questions={visibleLeaderboardQuestions} t={t} darkMode={darkMode} />

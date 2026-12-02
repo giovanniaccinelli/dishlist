@@ -1514,7 +1514,7 @@ export default function UploadPage() {
                 </div>
                 {renderRestaurantCategoryField()}
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-white">Tag</p>
+                  <p className={`text-sm font-semibold text-white ${claudeUI ? "invisible" : ""}`}>Tag</p>
                   <p className="text-xs font-medium text-white/45">{dishTags.length}/6</p>
                 </div>
                 <div className="flex flex-wrap content-start gap-2">
@@ -1656,6 +1656,7 @@ export default function UploadPage() {
                 type="button"
                 onClick={showReviewStep ? openDishlistPicker : goToNextComposerStep}
                 disabled={loadingUpload}
+                data-cv-final={showReviewStep ? "true" : undefined}
                 className="dish-modal-next-btn flex h-14 w-14 items-center justify-center rounded-full transition"
                 aria-label={showReviewStep ? "Choose dishlists" : "Next"}
               >

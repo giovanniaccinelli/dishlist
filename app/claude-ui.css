@@ -1401,8 +1401,7 @@ html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
 }
 
-html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[aria-label="Choose dishlists"],
-html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[aria-label="Save"] {
+html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[data-cv-final="true"] {
   background: #2bd36b !important;
   color: #04140a !important;
   box-shadow: 0 12px 30px rgba(43, 211, 107, 0.35) !important;

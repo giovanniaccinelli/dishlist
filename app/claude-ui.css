@@ -152,7 +152,7 @@ html.claude-ui.claude-ui.claude-ui :where(
   div[class*="rounded"][class*="border"],
   span[class*="rounded"][class*="bg"],
   span[class*="rounded"][class*="border"]
-):not(.no-accent-border):not(.dish-card-shell):not(.dish-mode-control-btn):not(.profile-system-dishlist-card):not(.default-accent-border):not(.restaurant-accent-border):not(.pressable-card):not(.add-action-btn) {
+):not(.no-accent-border):not(.dish-card-shell):not(.dish-mode-control-btn):not(.profile-system-dishlist-card):not(.default-accent-border):not(.restaurant-accent-border):not(.pressable-card):not(.add-action-btn):not(.cv-direct-row) {
   border-width: 1px !important;
   border-color: var(--cv-hairline-strong) !important;
 }
@@ -427,7 +427,7 @@ html.claude-ui.claude-ui .explore-filter-btn {
    Inputs: glass pills
    -------------------------------------------------------------------------- */
 
-html.claude-ui.claude-ui :where(input, textarea):not([type="checkbox"]):not([type="radio"]):not(.profile-search-input) {
+html.claude-ui.claude-ui :where(input, textarea):not([type="checkbox"]):not([type="radio"]):not(.profile-search-input):not([class*="bg-transparent"]) {
   background: var(--cv-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cv-hairline-strong) !important;

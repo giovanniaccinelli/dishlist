@@ -1765,3 +1765,8 @@ html.claude-ui div:has(> .feed-tab-switcher) {
   margin-top: -0.35rem !important;
   margin-bottom: 0.5rem;
 }
+
+/* Recipe content starts below the author + counter rows. */
+html.claude-ui.claude-ui .cv-recipe-back > div.top-16 {
+  top: 7rem !important;
+}

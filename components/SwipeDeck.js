@@ -2653,10 +2653,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       src={getDishImageUrl(currentCard, "thumb")}
                       alt=""
                       className="no-accent-border"
-                      style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(28px) saturate(140%)", opacity: 0.55 }}
+                      style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(26px) saturate(150%)", opacity: 0.9 }}
                     />
                   ) : null}
-                  <div style={{ position: "absolute", inset: 0, background: "radial-gradient(110% 55% at 15% 0%, rgba(255,176,32,0.38) 0%, rgba(255,176,32,0) 65%), linear-gradient(180deg, rgba(10,10,11,0.55) 0%, rgba(10,10,11,0.88) 55%, #0a0a0b 100%)" }} />
+                  <div style={{ position: "absolute", inset: 0, background: "radial-gradient(110% 55% at 15% 0%, rgba(255,176,32,0.3) 0%, rgba(255,176,32,0) 65%), linear-gradient(180deg, rgba(10,10,11,0.35) 0%, rgba(10,10,11,0.62) 50%, rgba(10,10,11,0.85) 100%)" }} />
                 </div>
               ) : null}
               {!hasRestaurantMapView && !currentCardNoMediaSingleSide ? (

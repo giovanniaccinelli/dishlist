@@ -216,11 +216,6 @@ html.claude-ui .app-back-button svg {
 }
 
 /* Feed "Following / For you" as a glass segmented control. */
-html.claude-ui div:has(> .feed-tab-switcher) {
-  margin-top: 0.35rem !important;
-  margin-bottom: 0.45rem;
-  align-items: center !important;
-}
 
 html.claude-ui .feed-tab-switcher {
   gap: 0 !important;
@@ -692,24 +687,6 @@ html.claude-ui .cv-card-icon-btn svg {
   height: 1.3rem;
 }
 
-html.claude-ui .cv-card-icon-btn > span:first-child:not(:empty) {
-  top: -0.35rem !important;
-  left: auto !important;
-  right: -0.35rem;
-  transform: none !important;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: #fff;
-  color: #0b0b0c;
-  font-size: 0.66rem !important;
-  font-weight: 800 !important;
-  box-shadow: 0 0 0 2px #0b0b0c;
-}
-
 /* Restaurant name pill with a pin, like a real place tag. */
 html.claude-ui.claude-ui .cv-place-pill {
   padding: 0.45rem 0.85rem 0.45rem 1.75rem !important;
@@ -721,87 +698,6 @@ html.claude-ui.claude-ui .cv-place-pill {
   font-weight: 650 !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-}
-
-/* ---------- Explore tiles: photo-first, title over the image ------------ */
-
-html.claude-ui .cv-tile {
-  position: relative;
-}
-
-html.claude-ui .cv-tile .explore-dish-preview img,
-html.claude-ui .cv-tile .explore-dish-preview > div.h-36 {
-  height: auto !important;
-  aspect-ratio: 4 / 5;
-}
-
-html.claude-ui .cv-tile .explore-dish-preview::after {
-  content: "";
-  position: absolute;
-  inset: 45% 0 0 0;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.88) 100%);
-  pointer-events: none;
-  z-index: 15;
-}
-
-html.claude-ui .cv-tile > div:last-child {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 25;
-  margin: 0 !important;
-  padding: 0 0.8rem 0.75rem !important;
-  pointer-events: none;
-}
-
-html.claude-ui .cv-tile > div:last-child > div:first-child {
-  color: #fff !important;
-  font-size: 1.02rem !important;
-  font-weight: 750 !important;
-  letter-spacing: -0.02em;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
-  white-space: normal !important;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.15 !important;
-}
-
-html.claude-ui .cv-tile > div:last-child > div:last-child > div {
-  color: rgba(255, 255, 255, 0.78) !important;
-}
-
-/* Rows show 1.6 tiles so the scroll affordance is obvious. */
-html.claude-ui .explore-row .snap-start.basis-\[48\%\] {
-  flex-basis: 60% !important;
-  min-width: 60% !important;
-}
-
-html.claude-ui.dark .explore-dish-preview.default-accent-border,
-html.claude-ui.dark .explore-dish-preview.restaurant-accent-border {
-  border-width: 1.5px !important;
-}
-
-/* Leaderboard rail cards on Explore: bigger, accent glow. */
-html.claude-ui a[href^="/leaderboard/"].snap-start {
-  min-width: 44% !important;
-  flex-basis: 44% !important;
-  min-height: 8.5rem;
-  padding: 0.85rem !important;
-  border-radius: 22px !important;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%), #141417 !important;
-}
-
-html.claude-ui a[href^="/leaderboard/"].snap-start > div:nth-child(2) {
-  font-size: 0.92rem !important;
-  line-height: 1.2 !important;
-  font-weight: 700 !important;
-}
-
-html.claude-ui a[href^="/leaderboard/"].snap-start > div:first-child {
-  font-size: 0.62rem !important;
-  letter-spacing: 0.12em !important;
 }
 
 /* ---------- People -------------------------------------------------------- */
@@ -973,47 +869,6 @@ html.claude-ui .cv-settings span.h-8.w-14 > span {
 
 html.claude-ui .cv-settings span.h-8.w-14 > span.translate-x-6 {
   transform: translateX(1.25rem) !important;
-}
-
-/* ---------- Upload flow -------------------------------------------------- */
-
-html.claude-ui .cv-steps {
-  gap: 0.3rem !important;
-  padding: 0 0.25rem;
-}
-
-html.claude-ui .cv-steps > span {
-  flex: 1;
-  width: auto !important;
-  height: 4px !important;
-}
-
-html.claude-ui .cv-steps > span:not([class*="bg-["]) {
-  background-color: rgba(255, 255, 255, 0.12);
-}
-
-html.claude-ui .cv-step-label {
-  text-align: center;
-}
-
-html.claude-ui .dish-modal-next-btn {
-  width: 3.75rem !important;
-  height: 3.75rem !important;
-  background: #fff !important;
-  color: #0b0b0c !important;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(255, 255, 255, 0.06) !important;
-}
-
-html.claude-ui.claude-ui .cv-mode-choice {
-  height: 14rem !important;
-  border-radius: 26px !important;
-  border-width: 1.5px !important;
-  transition: transform 240ms var(--cv-ease), box-shadow 240ms ease;
-}
-
-html.claude-ui .cv-mode-choice > div > span:first-child {
-  height: 7rem !important;
-  border-radius: 20px !important;
 }
 
 /* ---------- Map ------------------------------------------------------------ */

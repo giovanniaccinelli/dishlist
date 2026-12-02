@@ -2174,7 +2174,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 z-[24] h-32 bg-gradient-to-b from-black/50 via-black/22 via-55% to-transparent"
-              style={{ backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+              style={claudeUI ? { height: "11rem", background: "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 45%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0) 100%)" } : { backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
             />
           ) : null}
           <div
@@ -2502,9 +2502,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     background: claudeUI
                       ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
                       : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
-                    backfaceVisibility: "hidden",
-                    transform: "translateZ(0)",
-                    willChange: "transform, opacity",
+                    ...(claudeUI ? {} : { backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }),
                   }}
                 />
               ) : null}

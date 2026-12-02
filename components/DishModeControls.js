@@ -613,9 +613,48 @@ function DishModeChoiceLine({ choice, onClick, selected = false, fixed = false }
   );
 }
 
+function ClaudeOpeningModeCards({ choices, value, onSelect, language }) {
+  const looks = {
+    [DISH_MODE_RESTAURANT]: { color: "#e64646", tint: "rgba(230,70,70,0.16)", sub: language === "it" ? "Piatti mangiati fuori" : "Dishes eaten out" },
+    [DISH_MODE_COOKING]: { color: "#ffb020", tint: "rgba(255,176,32,0.16)", sub: language === "it" ? "Piatti cucinati a casa" : "Dishes cooked at home" },
+    [DISH_MODE_ALL]: { color: "#2bd36b", tint: "rgba(43,211,107,0.16)", sub: language === "it" ? "Tutto insieme" : "Everything together" },
+  };
+  return (
+    <div style={{ color: "#f5f5f7" }}>
+      <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.05, marginBottom: 18, textAlign: "left" }}>
+        {language === "it" ? "Cosa vuoi vedere?" : "What do you want to see?"}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {choices.map((choice) => {
+          const look = looks[choice.mode];
+          const selected = value === choice.mode;
+          return (
+            <button
+              key={choice.mode}
+              type="button"
+              onClick={() => onSelect(choice.mode)}
+              className="no-accent-border"
+              style={{ display: "flex", alignItems: "center", gap: 14, padding: 16, borderRadius: 24, textAlign: "left", background: selected ? look.tint : "#141417", border: `1.5px solid ${selected ? look.color : "rgba(255,255,255,0.08)"}`, boxShadow: selected ? `0 0 34px ${look.tint}` : "none", color: "#f5f5f7" }}
+            >
+              <span style={{ width: 54, height: 54, borderRadius: 17, flex: "none", display: "grid", placeItems: "center", background: look.color, color: "#0a0a0b", boxShadow: `0 10px 26px ${look.tint}` }}>
+                {choice.icon}
+              </span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 19, fontWeight: 800, letterSpacing: "-0.02em" }}>{choice.label}</span>
+                <span style={{ display: "block", marginTop: 2, fontSize: 13.5, color: "rgba(245,245,247,0.55)" }}>{look.sub}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function DiningModeOpeningSelection({ className = "", onSelect, intro = false }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const sliceModeEnabled = useSliceModeEnabled();
+  const claudeUI = useClaudeUIEnabled();
   const [mode, setMode] = useState(DISH_MODE_RESTAURANT);
   const [introVisible, setIntroVisible] = useState(Boolean(intro));
   const [closingMode, setClosingMode] = useState(null);
@@ -658,6 +697,8 @@ export function DiningModeOpeningSelection({ className = "", onSelect, intro = f
     >
       {sliceModeEnabled ? (
         <SliceDishModeWheel choices={choices} value={mode} onSelect={choose} />
+      ) : claudeUI ? (
+        <ClaudeOpeningModeCards choices={choices} value={closingMode || null} onSelect={choose} language={language} />
       ) : (
         <div className="space-y-3">
           {choices.map((choice) => (

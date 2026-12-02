@@ -932,3 +932,9 @@ html.claude-ui.dark .cv-settings span.h-8.w-14.bg-black\/14,
 html.claude-ui.dark .cv-settings span.h-8.bg-black\/14 {
   background: rgba(255, 255, 255, 0.16) !important;
 }
+
+/* Feed tabs sit tucked under the logo (original -mt-4); keep them above the glass top bar. */
+html.claude-ui div:has(> .feed-tab-switcher) {
+  position: relative;
+  z-index: 46;
+}

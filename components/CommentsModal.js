@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Send, X } from "lucide-react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { useLanguage } from "./LanguageProvider";
 
 export default function CommentsModal({
@@ -19,7 +20,8 @@ export default function CommentsModal({
   replyTo,
   setReplyTo,
 }) {
-  const { t, darkMode } = useLanguage();
+  const { t, darkMode, language } = useLanguage();
+  const claudeUI = useClaudeUIEnabled();
   const replyName = replyTo?.userName || "User";
   const orderedComments = (() => {
     const safe = Array.isArray(comments) ? comments : [];
@@ -51,6 +53,151 @@ export default function CommentsModal({
 
   const hasText = Boolean(newComment.trim());
   const compact = orderedComments.length <= 2;
+
+  const timeAgo = (createdAt) => {
+    const seconds = Number(createdAt?.seconds || 0);
+    if (!seconds) return "";
+    const diff = Math.max(0, Date.now() / 1000 - seconds);
+    const it = language === "it";
+    if (diff < 60) return it ? "ora" : "now";
+    if (diff < 3600) return `${Math.floor(diff / 60)} min`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} ${it ? "h" : "h"}`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)} ${it ? "g" : "d"}`;
+    return new Date(seconds * 1000).toLocaleDateString(it ? "it-IT" : "en-US", { day: "numeric", month: "short" });
+  };
+
+  if (claudeUI) {
+    return (
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="fixed inset-0 z-[140] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.62)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", padding: "calc(env(safe-area-inset-top,0px) + 48px) 8px calc(env(safe-area-inset-bottom,0px) + 8px)" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          >
+            <motion.div
+              className="no-accent-border flex w-full max-w-md min-h-0 flex-col overflow-hidden"
+              style={{ height: compact ? "auto" : "78dvh", maxHeight: "100%", minHeight: compact ? 340 : undefined, borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 40px 90px rgba(0,0,0,0.7)", color: "#f5f5f7" }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 180 }}
+              dragElastic={{ top: 0.02, bottom: 0.28 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 90 || info.velocity.y > 650) onClose();
+              }}
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 30, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ flex: "none", padding: "10px 16px 12px" }}>
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 12px" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.04em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t(title)}</span>
+                    {orderedComments.length ? (
+                      <span style={{ flex: "none", height: 26, minWidth: 26, padding: "0 9px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 13, fontWeight: 800, display: "inline-grid", placeItems: "center" }}>{orderedComments.length}</span>
+                    ) : null}
+                  </div>
+                  <button type="button" onClick={onClose} aria-label="Close comments" className="no-accent-border" style={{ width: 38, height: 38, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+                    <X size={17} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 16px 14px", WebkitOverflowScrolling: "touch" }}>
+                {loading ? (
+                  <div style={{ padding: "30px 0", textAlign: "center", fontSize: 14, color: "rgba(245,245,247,0.5)" }}>{t("Loading comments...")}</div>
+                ) : comments.length === 0 ? (
+                  <div style={{ height: "100%", minHeight: 170, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center" }}>
+                    <span style={{ width: 58, height: 58, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(230,70,70,0.14)", color: "#ff6b6b" }}>
+                      <MessageCircle size={26} />
+                    </span>
+                    <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("No comments yet")}</div>
+                    <div style={{ fontSize: 14, color: "rgba(245,245,247,0.55)" }}>{t("Start the conversation.")}</div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    {orderedComments.map((c) => {
+                      const reply = Boolean(c.parentId);
+                      const size = reply ? 30 : 38;
+                      return (
+                        <div key={c.id} style={{ display: "flex", alignItems: "flex-start", gap: 10, marginLeft: reply ? 26 : 0, paddingLeft: reply ? 14 : 0, borderLeft: reply ? "2px solid rgba(255,255,255,0.1)" : "0" }}>
+                          <span style={{ position: "relative", width: size, height: size, borderRadius: 999, overflow: "hidden", flex: "none", display: "grid", placeItems: "center", background: "#2a2a2f", fontSize: 13, fontWeight: 800 }}>
+                            {c.userPhotoURL ? (
+                              <img src={c.userPhotoURL} alt="" loading="lazy" decoding="async" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                            ) : (
+                              (c.userName?.[0] || "U").toUpperCase()
+                            )}
+                          </span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "inline-block", maxWidth: "100%", padding: "9px 13px", borderRadius: "4px 18px 18px 18px", background: "#18181c", border: "1px solid rgba(255,255,255,0.06)" }}>
+                              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                                <span style={{ fontSize: 14, fontWeight: 800 }}>{c.userName || "User"}</span>
+                                <span style={{ fontSize: 12, color: "rgba(245,245,247,0.4)" }}>{timeAgo(c.createdAt)}</span>
+                              </div>
+                              <div style={{ marginTop: 3, fontSize: 15, lineHeight: 1.4, color: "rgba(245,245,247,0.9)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{c.text}</div>
+                            </div>
+                            <div style={{ display: "flex", gap: 14, marginTop: 5, paddingLeft: 4 }}>
+                              {!reply ? (
+                                <button type="button" onClick={() => setReplyTo(c)} className="no-accent-border" style={{ padding: 0, border: 0, background: "transparent", fontSize: 12.5, fontWeight: 750, color: "rgba(245,245,247,0.5)" }}>
+                                  {t("Reply")}
+                                </button>
+                              ) : null}
+                              {currentUser?.uid === c.userId ? (
+                                <button type="button" onClick={() => onDelete(c)} className="no-accent-border" style={{ padding: 0, border: 0, background: "transparent", fontSize: 12.5, fontWeight: 750, color: "#ff8a8a" }}>
+                                  {t("Delete")}
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ flex: "none", padding: "10px 12px 12px", borderTop: "1px solid rgba(255,255,255,0.08)", background: "#0d0d10" }}>
+                {replyTo ? (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8, height: 34, padding: "0 6px 0 12px", borderRadius: 999, background: "rgba(63,181,255,0.12)", fontSize: 13, color: "rgba(245,245,247,0.8)" }}>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t("Replying to")} <b>{replyName}</b></span>
+                    <button type="button" onClick={() => setReplyTo(null)} aria-label={t("Cancel")} className="no-accent-border" style={{ width: 24, height: 24, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.12)", border: 0, color: "#fff" }}>
+                      <X size={13} />
+                    </button>
+                  </div>
+                ) : null}
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+                  <textarea
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder={replyTo ? t("Write a reply...") : t("Write a comment...")}
+                    rows={1}
+                    disabled={disabled}
+                    className="cv-plain-field no-accent-border"
+                    style={{ flex: 1, minWidth: 0, minHeight: 46, maxHeight: 110, padding: "12px 16px", borderRadius: 23, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, lineHeight: 1.35, resize: "none", outline: "none", boxSizing: "border-box" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={onSubmit}
+                    disabled={disabled || !hasText}
+                    aria-label={t("Send")}
+                    className="no-accent-border"
+                    style={{ width: 46, height: 46, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", border: 0, background: hasText && !disabled ? "#e64646" : "rgba(255,255,255,0.08)", color: hasText && !disabled ? "#fff" : "rgba(255,255,255,0.35)", boxShadow: hasText && !disabled ? "0 8px 20px rgba(230,70,70,0.35)" : "none" }}
+                  >
+                    <Send size={18} />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  }
 
   return (
     <AnimatePresence>

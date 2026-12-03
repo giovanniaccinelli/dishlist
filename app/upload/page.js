@@ -1799,7 +1799,7 @@ export default function UploadPage() {
                   rows={2}
                   disabled={loadingUpload}
                   className="cv-plain-field no-accent-border"
-                  style={{ display: "block", width: "100%", padding: "6px 0", border: 0, background: "transparent", color: "rgba(255,255,255,0.85)", fontSize: 15, lineHeight: 1.4, resize: "none", outline: "none" }}
+                  style={{ display: "block", width: "100%", padding: "6px 0", border: 0, background: "transparent", color: "rgba(255,255,255,0.85)", fontSize: 16, lineHeight: 1.4, resize: "none", outline: "none" }}
                 />
               </div>
             ) : !hideBaseText && showNameInputs ? (

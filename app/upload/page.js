@@ -1147,13 +1147,46 @@ export default function UploadPage() {
                   mediaFrameGestureRef.current = null;
                 }}
                 onWheel={handleMediaFrameWheel}
-                className={`relative aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
+                className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
                   isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"
                 }`}
                 style={{ touchAction: activeMediaIsImage ? "none" : "auto" }}
               >
                 {activeMediaPreview ? (
                   renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null)
+                ) : claudeUI ? (
+                  <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center" style={{ gap: 14, padding: 22, borderRadius: "inherit", border: `1.5px dashed ${composerAccent}88`, background: `radial-gradient(90% 70% at 50% 35%, ${composerAccent}22, transparent 70%)` }}>
+                    <span style={{ width: 64, height: 64, borderRadius: 20, display: "grid", placeItems: "center", background: composerAccent, color: "#0a0a0b", boxShadow: `0 12px 30px ${composerAccent}55` }}>
+                      <Camera size={28} strokeWidth={2.3} />
+                    </span>
+                    <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: "#fff", textAlign: "center" }}>{language === "it" ? "Aggiungi una foto o un video" : "Add a photo or a video"}</div>
+                    <div style={{ display: "flex", gap: 8, width: "100%", maxWidth: 300 }}>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setNoPhotoConfirmOpen(false);
+                          openLibraryPicker();
+                        }}
+                        className="no-accent-border"
+                        style={{ flex: 1, height: 46, borderRadius: 14, border: 0, background: "#f5f5f7", color: "#0a0a0b", fontSize: 14.5, fontWeight: 800 }}
+                      >
+                        {language === "it" ? "Galleria" : "Gallery"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setNoPhotoConfirmOpen(false);
+                          openCameraPicker();
+                        }}
+                        className="no-accent-border"
+                        style={{ flex: 1, height: 46, borderRadius: 14, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", fontSize: 14.5, fontWeight: 750 }}
+                      >
+                        {language === "it" ? "Scatta" : "Camera"}
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 px-8 text-white">
                     <div
@@ -1396,8 +1429,47 @@ export default function UploadPage() {
                     )}
                     {isRestaurantUpload ? (
                       <>
-                        <RestaurantPlacePicker value={restaurant} onChange={setRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
-                        {!mediaRestaurantDetailsOpen ? (
+                        <div className={claudeUI ? "cv-edit-place" : ""}>
+                          <RestaurantPlacePicker value={restaurant} onChange={setRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
+                        </div>
+                        {!mediaRestaurantDetailsOpen && claudeUI ? (
+                          <>
+                            <div style={{ ...{ width: "100%", borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, outline: "none", boxSizing: "border-box" }, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                              <span style={{ fontSize: 15, fontWeight: 650 }}>{language === "it" ? "Voto" : "Rating"}</span>
+                              <RatingStars value={dishRating} onChange={setDishRating} size="text-[1.5rem]" />
+                            </div>
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                placeholder={language === "it" ? "Prezzo" : "Price"}
+                                value={dishPrice}
+                                onChange={(e) => setDishPrice(e.target.value)}
+                                className="cv-plain-field no-accent-border"
+                                style={{ ...{ width: "100%", borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, outline: "none", boxSizing: "border-box" }, height: 52, flex: 1, minWidth: 0, padding: "0 16px" }}
+                              />
+                              <select
+                                value={dishPriceCurrency}
+                                onChange={(e) => setDishPriceCurrency(e.target.value)}
+                                className="cv-plain-field no-accent-border"
+                                style={{ ...{ width: "100%", borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, outline: "none", boxSizing: "border-box" }, height: 52, width: 84, padding: "0 12px", fontWeight: 700 }}
+                              >
+                                {PRICE_CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.symbol}</option>)}
+                              </select>
+                            </div>
+                            {hasMediaCarousel ? (
+                              <button
+                                type="button"
+                                onClick={openMediaRestaurantDetails}
+                                className="no-accent-border"
+                                style={{ ...{ width: "100%", borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 16, outline: "none", boxSizing: "border-box" }, height: 48, padding: "0 16px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "transparent", border: "1px dashed rgba(255,255,255,0.18)", color: "rgba(245,245,247,0.75)", fontSize: 14, fontWeight: 650 }}
+                              >
+                                <span>{language === "it" ? "Voti e prezzi diversi per ogni foto" : "Different rating and price per photo"}</span>
+                                <span style={{ height: 24, minWidth: 24, padding: "0 8px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center" }}>{dishMediaPreviews.length}</span>
+                              </button>
+                            ) : null}
+                          </>
+                        ) : !mediaRestaurantDetailsOpen ? (
                           <>
                             <div className="rounded-[1rem] border border-white/10 bg-white/8 px-3 py-3">
                               <div className="mb-2 text-[11px] font-black uppercase tracking-[0.14em] text-white/42">{language === "it" ? "Valutazione" : "Rating"}</div>
@@ -1693,7 +1765,44 @@ export default function UploadPage() {
           </div>
 
           <div className="absolute left-5 right-5 z-[13] text-white" style={{ bottom: "5.8rem" }}>
-            {!hideBaseText && showNameInputs ? (
+            {!hideBaseText && showNameInputs && claudeUI ? (
+              <div className="cv-name-panel" style={{ borderRadius: 22, background: "rgba(12,12,14,0.94)", border: `1px solid ${composerAccent}55`, boxShadow: `0 0 28px ${composerAccent}22, 0 18px 40px rgba(0,0,0,0.45)`, padding: "10px 16px 6px", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: composerAccent }}>{language === "it" ? "Nome" : "Name"}</span>
+                  {hasMediaCarousel ? (
+                    <button
+                      type="button"
+                      onClick={applyActiveDishNameToAllMedia}
+                      disabled={loadingUpload || !String(activeDishNameValue || dishName).trim()}
+                      className="no-accent-border"
+                      style={{ height: 26, padding: "0 10px", borderRadius: 999, background: "rgba(255,255,255,0.1)", border: 0, color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: 750 }}
+                    >
+                      {language === "it" ? "Usa su tutte" : "Use on all"}
+                    </button>
+                  ) : null}
+                </div>
+                <input
+                  type="text"
+                  placeholder={namePlaceholder}
+                  value={activeDishNameValue}
+                  onChange={(e) => updateActiveDishName(e.target.value)}
+                  enterKeyHint="next"
+                  disabled={loadingUpload}
+                  className="cv-plain-field no-accent-border"
+                  style={{ display: "block", width: "100%", height: 40, padding: 0, border: 0, background: "transparent", color: "#fff", fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", outline: "none" }}
+                />
+                <div style={{ height: 1, background: "rgba(255,255,255,0.1)", margin: "4px 0 2px" }} />
+                <textarea
+                  placeholder={descriptionPlaceholder}
+                  value={dishDescription}
+                  onChange={(e) => setDishDescription(e.target.value)}
+                  rows={2}
+                  disabled={loadingUpload}
+                  className="cv-plain-field no-accent-border"
+                  style={{ display: "block", width: "100%", padding: "6px 0", border: 0, background: "transparent", color: "rgba(255,255,255,0.85)", fontSize: 15, lineHeight: 1.4, resize: "none", outline: "none" }}
+                />
+              </div>
+            ) : !hideBaseText && showNameInputs ? (
               <>
                 <div className="relative">
                   <input

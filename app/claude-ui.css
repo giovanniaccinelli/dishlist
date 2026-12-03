@@ -1322,9 +1322,9 @@ html.claude-ui.dark .cv-rest-card--ghost .text-black\/64 {
 /* ---------- Upload / edit composer: steps 2-6 ------------------------------ */
 
 /* Fields are tinted with the dish colour: amber for recipes, red for restaurants. */
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer textarea,
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer select {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer input:not(.cv-plain-field):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer textarea:not(.cv-plain-field),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer select:not(.cv-plain-field) {
   background: rgba(255, 176, 32, 0.08) !important;
   color: #fff !important;
   border: 1.5px solid rgba(255, 176, 32, 0.38) !important;
@@ -1332,9 +1332,9 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-c
   box-shadow: inset 0 0 18px rgba(255, 176, 32, 0.06) !important;
 }
 
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea,
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant select {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant input:not(.cv-plain-field):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant textarea:not(.cv-plain-field),
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .dish-card-shell--restaurant select:not(.cv-plain-field) {
   background: rgba(230, 70, 70, 0.09) !important;
   border-color: rgba(255, 90, 90, 0.42) !important;
   box-shadow: inset 0 0 18px rgba(230, 70, 70, 0.07) !important;
@@ -1917,7 +1917,7 @@ html.claude-ui .cv-count-btn > svg {
 
 html.claude-ui .cv-count-btn > .cv-count {
   position: absolute;
-  top: calc(100% + 3px);
+  top: calc(100% + 7px);
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.72rem;
@@ -1945,7 +1945,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-textarea tex
 }
 
 /* Restaurant search inside the form: one dark field, no box-in-a-box. */
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-place .rounded-\[1\.35rem\].border-2 {
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-place .rounded-\[1\.35rem\].border-2 {
   border-radius: 16px !important;
   border: 1px solid rgba(230, 70, 70, 0.45) !important;
   background: #16161a !important;
@@ -1957,7 +1957,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-place .round
   justify-content: center;
 }
 
-html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-form .cv-edit-place input {
+html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-place input {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -2014,7 +2014,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui :is(div)[class*="rounded-"][class*=
 }
 
 /* Standalone search inputs. */
-html.claude-ui.claude-ui.claude-ui input:is([type="search"], [placeholder^="Cerca"], [placeholder^="Search"]) {
+html.claude-ui.claude-ui.claude-ui input:is([type="search"], [placeholder^="Cerca"], [placeholder^="Search"]):not(.profile-search-input):not(.cv-plain-field):not(.cv-search-keep input) {
   min-height: 48px;
   border-radius: 16px !important;
   background: #16161a !important;
@@ -2023,4 +2023,51 @@ html.claude-ui.claude-ui.claude-ui input:is([type="search"], [placeholder^="Cerc
   padding: 0 16px !important;
   color: #f5f5f7 !important;
   font-size: 16px;
+}
+
+
+/* Upload: empty photo frame shows only the dashed drop zone (no second outline). */
+html.claude-ui.claude-ui.claude-ui .cv-media-frame--empty {
+  border-color: transparent !important;
+  background: rgba(0, 0, 0, 0.35) !important;
+  box-shadow: none !important;
+}
+
+/* Plain fields keep their own inline look everywhere. */
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-plain-field:focus {
+  box-shadow: none !important;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-name-panel .cv-plain-field {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-composer .cv-plain-field:not(.cv-name-panel .cv-plain-field) {
+  background: #16161a !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+}
+
+
+/* Map search: one floating glass bar, compact. */
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-search-keep {
+  min-height: 0 !important;
+  height: 48px;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui .cv-search-keep input {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: 46px !important;
 }

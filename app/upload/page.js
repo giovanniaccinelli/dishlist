@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, AtSign, Camera, Check, ChefHat, CornerUpRight, Hash, Link2, MapPin, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Camera, Check, ChefHat, CornerUpRight, Hash, ImageOff, Images, Link2, MapPin, Plus, X } from "lucide-react";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { ClaudeStepTitle } from "../../components/claude/kit";
 import { collection, getDocs } from "firebase/firestore";
@@ -1155,36 +1155,45 @@ export default function UploadPage() {
                 {activeMediaPreview ? (
                   renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null)
                 ) : claudeUI ? (
-                  <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center" style={{ gap: 14, padding: 22, borderRadius: "inherit", border: `1.5px dashed ${composerAccent}88`, background: `radial-gradient(90% 70% at 50% 35%, ${composerAccent}22, transparent 70%)` }}>
-                    <span style={{ width: 64, height: 64, borderRadius: 20, display: "grid", placeItems: "center", background: composerAccent, color: "#0a0a0b", boxShadow: `0 12px 30px ${composerAccent}55` }}>
-                      <Camera size={28} strokeWidth={2.3} />
-                    </span>
-                    <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: "#fff", textAlign: "center" }}>{language === "it" ? "Aggiungi una foto o un video" : "Add a photo or a video"}</div>
-                    <div style={{ display: "flex", gap: 8, width: "100%", maxWidth: 300 }}>
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setNoPhotoConfirmOpen(false);
-                          openLibraryPicker();
-                        }}
-                        className="no-accent-border"
-                        style={{ flex: 1, height: 46, borderRadius: 14, border: 0, background: "#f5f5f7", color: "#0a0a0b", fontSize: 14.5, fontWeight: 800 }}
-                      >
-                        {language === "it" ? "Galleria" : "Gallery"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setNoPhotoConfirmOpen(false);
-                          openCameraPicker();
-                        }}
-                        className="no-accent-border"
-                        style={{ flex: 1, height: 46, borderRadius: 14, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", fontSize: 14.5, fontWeight: 750 }}
-                      >
-                        {language === "it" ? "Scatta" : "Camera"}
-                      </button>
+                  <div className="absolute inset-0 z-[2] flex flex-col justify-center" style={{ gap: 12, padding: 16, borderRadius: "inherit", border: `1.5px dashed ${composerAccent}77`, background: `radial-gradient(90% 70% at 50% 30%, ${composerAccent}1f, transparent 70%)` }}>
+                    <div style={{ textAlign: "center", fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: "#fff" }}>{language === "it" ? "Aggiungi una foto o un video" : "Add a photo or a video"}</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                      {[
+                        { key: "lib", onClick: openLibraryPicker, icon: Images, title: language === "it" ? "Galleria" : "Gallery", sub: language === "it" ? "Fino a 5" : "Up to 5", primary: true },
+                        { key: "cam", onClick: openCameraPicker, icon: Camera, title: language === "it" ? "Scatta" : "Camera", sub: language === "it" ? "Foto o video" : "Photo or video", primary: false },
+                      ].map(({ key, onClick, icon: Icon, title, sub, primary }) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setNoPhotoConfirmOpen(false);
+                            onClick();
+                          }}
+                          className="no-accent-border"
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-start",
+                            gap: 10,
+                            padding: 14,
+                            borderRadius: 20,
+                            textAlign: "left",
+                            color: "#fff",
+                            background: primary ? `linear-gradient(150deg, ${composerAccent} 0%, ${composerAccent}bb 100%)` : "rgba(255,255,255,0.07)",
+                            border: primary ? "0" : "1px solid rgba(255,255,255,0.16)",
+                            boxShadow: primary ? `0 14px 30px ${composerAccent}44` : "none",
+                          }}
+                        >
+                          <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: primary ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.1)", color: primary ? "#0a0a0b" : "#fff" }}>
+                            <Icon size={21} strokeWidth={2.3} />
+                          </span>
+                          <span>
+                            <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: primary ? "#0a0a0b" : "#fff" }}>{title}</span>
+                            <span style={{ display: "block", marginTop: 2, fontSize: 12.5, fontWeight: 600, color: primary ? "rgba(10,10,11,0.65)" : "rgba(255,255,255,0.55)" }}>{sub}</span>
+                          </span>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 ) : (
@@ -1695,7 +1704,48 @@ export default function UploadPage() {
           ) : null}
 
           <AnimatePresence>
-            {noPhotoConfirmOpen && composerStep === 1 ? (
+            {noPhotoConfirmOpen && composerStep === 1 && claudeUI ? (
+              <motion.div
+                key="cv-no-photo"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 12 }}
+                className="no-accent-border absolute left-4 right-4 z-[34]"
+                style={{ bottom: "5.4rem", borderRadius: 24, background: "rgba(13,13,16,0.97)", border: `1px solid ${composerAccent}66`, boxShadow: `0 0 34px ${composerAccent}22, 0 24px 60px rgba(0,0,0,0.6)`, padding: 16, color: "#fff", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 44, height: 44, borderRadius: 14, flex: "none", display: "grid", placeItems: "center", background: `${composerAccent}26`, color: composerAccent }}>
+                    <ImageOff size={21} strokeWidth={2.2} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{language === "it" ? "Nessuna foto?" : "No photo?"}</div>
+                    <div style={{ marginTop: 2, fontSize: 13, color: "rgba(255,255,255,0.6)" }}>{language === "it" ? "Potrai aggiungerla anche dopo, modificando il piatto." : "You can add one later by editing the dish."}</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNoPhotoConfirmOpen(false);
+                      openLibraryPicker();
+                    }}
+                    className="no-accent-border"
+                    style={{ flex: 1.3, height: 46, borderRadius: 15, border: 0, background: "#f5f5f7", color: "#0a0a0b", fontSize: 14.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}
+                  >
+                    <Images size={17} strokeWidth={2.4} /> {language === "it" ? "Aggiungi foto" : "Add photo"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={continueWithoutPhoto}
+                    className="no-accent-border"
+                    style={{ flex: 1, height: 46, borderRadius: 15, background: "transparent", border: "1px solid rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.85)", fontSize: 14.5, fontWeight: 700 }}
+                  >
+                    {language === "it" ? "Continua così" : "Continue"}
+                  </button>
+                </div>
+              </motion.div>
+            ) : null}
+            {noPhotoConfirmOpen && composerStep === 1 && !claudeUI ? (
               <motion.div
                 initial={{ opacity: 0, y: 16, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}

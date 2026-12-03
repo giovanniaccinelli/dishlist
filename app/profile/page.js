@@ -5298,7 +5298,6 @@ export default function Profile() {
                 </div>
                 <input
                   type="text"
-                  autoFocus
                   value={newDishlistName}
                   onChange={(event) => setNewDishlistName(event.target.value)}
                   onKeyDown={(event) => {

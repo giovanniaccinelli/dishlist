@@ -61,6 +61,7 @@ const translations = {
   },
   it: {
     "Save failed": "Salvataggio non riuscito",
+    "Filters": "Filtri",
     "Added to DishList": "Aggiunto alla DishList",
     "Please sign in to save dishes.": "Accedi per salvare i piatti.",
     "Could not open current photo": "Impossibile aprire la foto",

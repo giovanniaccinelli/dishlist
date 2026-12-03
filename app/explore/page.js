@@ -1496,7 +1496,87 @@ export default function Explore() {
             ))}
           </div>
         ) : null}
-        {showTagsPicker && (
+        {showTagsPicker && claudeUI ? (
+          <div
+            className="fixed inset-0 z-[110] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.62)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", padding: "calc(env(safe-area-inset-top,0px) + 40px) 8px calc(env(safe-area-inset-bottom,0px) + 8px)" }}
+            onClick={() => {
+              setSelectedTagsDraft(selectedTagsApplied);
+              setShowTagsPicker(false);
+            }}
+          >
+            <div
+              className="no-accent-border flex w-full max-w-md flex-col overflow-hidden"
+              style={{ maxHeight: "100%", borderRadius: 30, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 40px 90px rgba(0,0,0,0.7)", color: "#f5f5f7" }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div style={{ flex: "none", padding: "10px 16px 12px" }}>
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 12px" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.045em" }}>{t("Filters")}</span>
+                    {selectedTagsDraft.length ? (
+                      <span style={{ height: 26, minWidth: 26, padding: "0 9px", borderRadius: 999, background: "#2bd36b", color: "#04140a", fontSize: 13, fontWeight: 800, display: "inline-grid", placeItems: "center" }}>{selectedTagsDraft.length}</span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTagsDraft(selectedTagsApplied);
+                      setShowTagsPicker(false);
+                    }}
+                    aria-label={t("Close")}
+                    className="no-accent-border"
+                    style={{ width: 38, height: 38, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+                <div style={{ marginTop: 4, fontSize: 13.5, color: "rgba(245,245,247,0.55)" }}>{t("Select tags")}</div>
+              </div>
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "2px 16px 16px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {TAG_OPTIONS.map((tag) => {
+                    const active = selectedTagsDraft.includes(tag);
+                    const decor = TAG_DECOR[String(tag).toLowerCase()] || null;
+                    const Icon = decor?.icon;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleTagFilter(tag)}
+                        className={`rounded-full border-2 ${getDarkTagChipClass(tag, active)}`}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 42, padding: "0 15px 0 11px", fontSize: 14.5, fontWeight: 700, boxShadow: active ? "0 0 18px rgba(255,255,255,0.08)" : "none" }}
+                      >
+                        {Icon ? <Icon className={`h-[18px] w-[18px] shrink-0 ${decor.iconClass || ""}`} strokeWidth={2.2} /> : null}
+                        {t(tag)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div style={{ flex: "none", display: "flex", gap: 10, padding: "12px 16px 14px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTagsDraft([])}
+                  className="no-accent-border"
+                  style={{ height: 52, padding: "0 20px", borderRadius: 18, background: "transparent", border: "1px solid rgba(255,255,255,0.18)", color: "#f5f5f7", fontSize: 15, fontWeight: 700 }}
+                >
+                  {t("Clear")}
+                </button>
+                <button
+                  type="button"
+                  onClick={applyTagFilters}
+                  className="no-accent-border"
+                  style={{ flex: 1, height: 52, borderRadius: 18, border: 0, background: "#2bd36b", color: "#04140a", fontSize: 16, fontWeight: 800, boxShadow: "0 12px 30px rgba(43,211,107,0.3)" }}
+                >
+                  {t("Done")}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {showTagsPicker && !claudeUI && (
           <div className="absolute z-40 mt-2 w-full bg-white border border-black/10 rounded-2xl p-3 shadow-lg">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-semibold text-black">{t("Select tags")}</p>

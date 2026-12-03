@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, AtSign, Camera, ChefHat, CornerUpRight, Crop, Hash, Link2, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Camera, ChevronLeft, ChevronRight, ChefHat, CornerUpRight, Crop, Hash, Link2, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ClaudeStepTitle } from "../../../components/claude/kit";
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
@@ -15,7 +15,7 @@ import { FullScreenLoading } from "../../../components/AppLoadingState";
 import AppToast from "../../../components/AppToast";
 import AppBackButton from "../../../components/AppBackButton";
 import ImageFramingModal from "../../../components/ImageFramingModal";
-import { getDishImageUrl, isDishVideo } from "../../lib/dishImage";
+import { getDishImageUrl, getDishMediaItems, isDishVideo } from "../../lib/dishImage";
 import {
   addDishToToTryList,
   deleteDishAndImage,
@@ -123,6 +123,11 @@ export default function DishDetail() {
   const [editImageFramingFile, setEditImageFramingFile] = useState(null);
   const [editPreview, setEditPreview] = useState("");
   const [editMediaPickerOpen, setEditMediaPickerOpen] = useState(false);
+  // Claude version: full photo list for the edit form (existing items + new files).
+  const [editMediaList, setEditMediaList] = useState([]);
+  const [editMediaDirty, setEditMediaDirty] = useState(false);
+  const editMediaAddInputRef = useRef(null);
+  const editMediaReplaceIndexRef = useRef(-1);
   const [editTagUserPickerOpen, setEditTagUserPickerOpen] = useState(false);
   const [editTaggableUsers, setEditTaggableUsers] = useState([]);
   const [editTagUserSearch, setEditTagUserSearch] = useState("");
@@ -588,6 +593,10 @@ export default function DishDetail() {
     setEditPreview(
       dishToEdit?.imageURL || dishToEdit?.imageUrl || dishToEdit?.image_url || dishToEdit?.image || ""
     );
+    setEditMediaList(
+      getDishMediaItems(dishToEdit).map((item, index) => ({ key: `existing-${index}-${item.cardURL}`, kind: "existing", item, previewUrl: item.thumbURL || item.cardURL }))
+    );
+    setEditMediaDirty(false);
     setEditStep(0);
     setEditOpen(true);
   };
@@ -686,6 +695,35 @@ export default function DishDetail() {
         }
       }
 
+      let nextMediaItems = null;
+      if (claudeUI && editMediaDirty) {
+        const built = [];
+        for (const entry of editMediaList) {
+          if (entry.kind === "existing") {
+            built.push(entry.item);
+          } else if (entry.file) {
+            const uploaded = await uploadDishImageVariants(entry.file, userId);
+            if (uploaded?.imageURL) {
+              built.push({
+                name: editName.trim(),
+                imageURL: uploaded.imageURL,
+                cardURL: uploaded.cardURL || uploaded.imageURL,
+                thumbURL: uploaded.thumbURL || uploaded.cardURL || uploaded.imageURL,
+                mediaType: uploaded.mediaType || (entry.file.type?.startsWith("video/") ? "video" : "image"),
+                mediaMimeType: uploaded.mediaMimeType || entry.file.type || "",
+              });
+            }
+          }
+        }
+        nextMediaItems = built.slice(0, 5);
+        const cover = nextMediaItems[0] || null;
+        nextImageURL = cover?.imageURL || "";
+        nextCardURL = cover?.cardURL || "";
+        nextThumbURL = cover?.thumbURL || "";
+        nextMediaType = cover?.mediaType || "image";
+        nextMediaMimeType = cover?.mediaMimeType || "";
+      }
+
       const normalizedEditPrice = Number(String(editPrice).replace(/[^\d.,]/g, "").replace(",", "."));
       const editPricePayload = Number.isFinite(normalizedEditPrice) && normalizedEditPrice > 0
         ? normalizedEditPrice
@@ -715,6 +753,7 @@ export default function DishDetail() {
         thumbURL: nextThumbURL || nextCardURL || nextImageURL || "",
         mediaType: nextMediaType,
         mediaMimeType: nextMediaMimeType,
+        ...(nextMediaItems ? { mediaItems: nextMediaItems } : {}),
       };
 
       await updateDishAndSavedCopies(editingDish.id, updates);
@@ -930,25 +969,116 @@ export default function DishDetail() {
           <div style={{ flex: 1, fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Edit dish")}</div>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 24, WebkitOverflowScrolling: "touch" }}>
-          {/* Photo */}
-          <div style={{ position: "relative", aspectRatio: "4 / 3", borderRadius: 24, overflow: "hidden", background: "#16161a", border: `1.5px solid ${accent}`, boxShadow: `0 0 30px ${accentTint}` }}>
-            {editPreview ? (
-              isVideo ? (
-                <video src={editPreview} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} autoPlay muted loop playsInline controls={false} />
-              ) : (
-                <img src={editPreview} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-              )
-            ) : (
-              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "rgba(245,245,247,0.5)" }}><Camera size={34} /></div>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditMediaPickerOpen(true)}
-              className="no-accent-border"
-              style={{ position: "absolute", right: 12, bottom: 12, height: 40, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", fontSize: 13.5, fontWeight: 700, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
-            >
-              <Camera size={16} /> {editPreview ? (language === "it" ? "Cambia foto" : "Change photo") : (language === "it" ? "Aggiungi foto" : "Add photo")}
-            </button>
+          {/* Photos */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ ...label, display: "flex", justifyContent: "space-between" }}>
+              <span>{language === "it" ? "Foto" : "Photos"}</span>
+              <span style={{ color: accent }}>{editMediaList.length}/5</span>
+            </div>
+            <input
+              ref={editMediaAddInputRef}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              className="hidden"
+              onChange={(event) => {
+                const files = Array.from(event.target.files || []);
+                event.target.value = "";
+                if (!files.length) return;
+                const replaceIndex = editMediaReplaceIndexRef.current;
+                editMediaReplaceIndexRef.current = -1;
+                const toEntry = (file) => ({ key: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, kind: "new", file, previewUrl: URL.createObjectURL(file) });
+                setEditMediaList((prev) => {
+                  if (replaceIndex >= 0 && prev[replaceIndex]) {
+                    const next = [...prev];
+                    next[replaceIndex] = toEntry(files[0]);
+                    return next;
+                  }
+                  return [...prev, ...files.map(toEntry)].slice(0, 5);
+                });
+                setEditMediaDirty(true);
+              }}
+            />
+            <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "4px 16px 6px" }}>
+              {editMediaList.map((entry, index) => {
+                const isVideoEntry = entry.kind === "new" ? entry.file?.type?.startsWith("video/") : entry.item?.mediaType === "video";
+                const move = (dir) => {
+                  setEditMediaList((prev) => {
+                    const next = [...prev];
+                    const target = index + dir;
+                    if (target < 0 || target >= next.length) return prev;
+                    [next[index], next[target]] = [next[target], next[index]];
+                    return next;
+                  });
+                  setEditMediaDirty(true);
+                };
+                const roundBtn = { width: 28, height: 28, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.6)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", padding: 0 };
+                return (
+                  <div key={entry.key} style={{ position: "relative", flex: "none", width: 132, height: 132, borderRadius: 20, overflow: "hidden", background: "#000", border: `1.5px solid ${index === 0 ? accent : "rgba(255,255,255,0.14)"}`, boxShadow: index === 0 ? `0 0 22px ${accentTint}` : "none" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editMediaReplaceIndexRef.current = index;
+                        editMediaAddInputRef.current?.click();
+                      }}
+                      aria-label={language === "it" ? "Sostituisci foto" : "Replace photo"}
+                      className="no-accent-border"
+                      style={{ position: "absolute", inset: 0, padding: 0, border: 0, background: "transparent" }}
+                    >
+                      {isVideoEntry ? (
+                        <video src={entry.previewUrl} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <img src={entry.previewUrl} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      )}
+                    </button>
+                    {index === 0 ? (
+                      <span style={{ position: "absolute", left: 8, top: 8, height: 22, padding: "0 8px", borderRadius: 999, background: accent, color: "#0a0a0b", fontSize: 11, fontWeight: 800, display: "inline-flex", alignItems: "center", pointerEvents: "none" }}>
+                        {language === "it" ? "Copertina" : "Cover"}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditMediaList((prev) => prev.filter((_, i) => i !== index));
+                        setEditMediaDirty(true);
+                      }}
+                      aria-label={language === "it" ? "Rimuovi foto" : "Remove photo"}
+                      className="no-accent-border"
+                      style={{ ...roundBtn, position: "absolute", top: 7, right: 7, background: "rgba(230,70,70,0.9)", border: 0 }}
+                    >
+                      <X size={14} strokeWidth={2.6} />
+                    </button>
+                    <div style={{ position: "absolute", left: 7, right: 7, bottom: 7, display: "flex", justifyContent: "space-between" }}>
+                      <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={language === "it" ? "Sposta a sinistra" : "Move left"} className="no-accent-border" style={{ ...roundBtn, opacity: index === 0 ? 0 : 1 }}>
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button type="button" onClick={() => move(1)} disabled={index === editMediaList.length - 1} aria-label={language === "it" ? "Sposta a destra" : "Move right"} className="no-accent-border" style={{ ...roundBtn, opacity: index === editMediaList.length - 1 ? 0 : 1 }}>
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {editMediaList.length < 5 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    editMediaReplaceIndexRef.current = -1;
+                    editMediaAddInputRef.current?.click();
+                  }}
+                  className="no-accent-border"
+                  style={{ flex: "none", width: 132, height: 132, borderRadius: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: accentTint, border: `1.5px dashed ${accent}99`, color: "#fff", fontSize: 13, fontWeight: 750 }}
+                >
+                  <span style={{ width: 40, height: 40, borderRadius: 13, display: "grid", placeItems: "center", background: accent, color: "#0a0a0b" }}>
+                    <Plus size={20} strokeWidth={2.6} />
+                  </span>
+                  {language === "it" ? "Aggiungi" : "Add"}
+                </button>
+              ) : null}
+            </div>
+            <div style={{ fontSize: 12.5, color: "rgba(245,245,247,0.45)", paddingLeft: 4 }}>
+              {language === "it" ? "Tocca una foto per sostituirla. La prima è la copertina." : "Tap a photo to replace it. The first one is the cover."}
+            </div>
           </div>
 
           {/* Name + description */}

@@ -1895,7 +1895,61 @@ export default function RestaurantMapView({
           </div>
         ) : null}
         <AnimatePresence>
-          {categoryFilterOpen ? (
+          {categoryFilterOpen && claudeUI ? (
+            <motion.div
+              key="cv-category-filter"
+              className="absolute inset-0 z-[40] flex items-end"
+              style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", padding: claudeFrame ? "0 8px calc(var(--app-bottom-nav-height) + 10px)" : "0 8px 8px" }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCategoryFilterOpen(false)}
+            >
+              <motion.div
+                className="no-accent-border w-full"
+                style={{ maxHeight: "min(30rem, 100%)", overflowY: "auto", borderRadius: 28, background: "#0d0d10", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 30px 80px rgba(0,0,0,0.7)", padding: "10px 14px 14px", color: "#f5f5f7" }}
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 30, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.2)", margin: "0 auto 12px" }} />
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 12px" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.04em" }}>{language === "it" ? "Categorie" : "Categories"}</div>
+                  <button type="button" onClick={() => setCategoryFilterOpen(false)} aria-label="Close category filters" className="no-accent-border" style={{ width: 36, height: 36, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+                    <X size={16} />
+                  </button>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+                  {[{ id: "", label: language === "it" ? "Tutte" : "All", fill: "#f5f5f7", icon: null }, ...RESTAURANT_CATEGORY_OPTIONS].map((category) => {
+                    const Icon = category.icon;
+                    const active = (restaurantCategoryFilter || "") === category.id;
+                    const color = category.fill || "#e64646";
+                    return (
+                      <button
+                        key={category.id || "all"}
+                        type="button"
+                        onClick={() => {
+                          setRestaurantCategoryFilter(category.id);
+                          setCategoryFilterOpen(false);
+                          if (category.id) setSelectedPlaceId("__none__");
+                        }}
+                        className="no-accent-border"
+                        style={{ display: "flex", alignItems: "center", gap: 10, padding: 8, borderRadius: 18, textAlign: "left", background: active ? `${color}22` : "#16161a", border: `1.5px solid ${active ? color : "rgba(255,255,255,0.07)"}`, boxShadow: active ? `0 0 20px ${color}33` : "none", color: "#f5f5f7" }}
+                      >
+                        <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", background: Icon ? color : "rgba(255,255,255,0.1)", color: "#0a0a0b" }}>
+                          {Icon ? <Icon className="h-5 w-5" /> : <span style={{ fontSize: 16, fontWeight: 900, color: "#f5f5f7" }}>✱</span>}
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{category.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            </motion.div>
+          ) : null}
+          {categoryFilterOpen && !claudeUI ? (
             <motion.div
               className="absolute inset-0 z-[40] bg-[#070907] p-3"
               initial={{ opacity: 0 }}

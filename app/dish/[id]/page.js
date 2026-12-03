@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, AtSign, Camera, ChevronLeft, ChevronRight, ChefHat, CornerUpRight, Crop, Hash, Link2, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Camera, ChefHat, CornerUpRight, Crop, Hash, Link2, ListChecks, MapPin, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ClaudeStepTitle } from "../../../components/claude/kit";
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
@@ -128,6 +128,9 @@ export default function DishDetail() {
   const [editMediaDirty, setEditMediaDirty] = useState(false);
   const editMediaAddInputRef = useRef(null);
   const editMediaReplaceIndexRef = useRef(-1);
+  const [editMediaSelected, setEditMediaSelected] = useState(0);
+  const [editMediaFraming, setEditMediaFraming] = useState(null); // { index, file }
+  const [editMediaFramingLoading, setEditMediaFramingLoading] = useState(false);
   const [editTagUserPickerOpen, setEditTagUserPickerOpen] = useState(false);
   const [editTaggableUsers, setEditTaggableUsers] = useState([]);
   const [editTagUserSearch, setEditTagUserSearch] = useState("");
@@ -594,8 +597,19 @@ export default function DishDetail() {
       dishToEdit?.imageURL || dishToEdit?.imageUrl || dishToEdit?.image_url || dishToEdit?.image || ""
     );
     setEditMediaList(
-      getDishMediaItems(dishToEdit).map((item, index) => ({ key: `existing-${index}-${item.cardURL}`, kind: "existing", item, previewUrl: item.thumbURL || item.cardURL }))
+      getDishMediaItems(dishToEdit).map((item, index) => ({
+        key: `existing-${index}-${item.cardURL}`,
+        kind: "existing",
+        item,
+        previewUrl: item.cardURL || item.thumbURL,
+        name: item.name || "",
+        rating: Number(item.rating ?? dishToEdit?.rating ?? 0),
+        price: item.price ?? item.priceAmount ?? "",
+        priceCurrency: item.priceCurrency || item.currency || dishToEdit?.priceCurrency || dishToEdit?.currency || "EUR",
+      }))
     );
+    setEditMediaSelected(0);
+    setEditMediaFraming(null);
     setEditMediaDirty(false);
     setEditStep(0);
     setEditOpen(true);
@@ -698,14 +712,26 @@ export default function DishDetail() {
       let nextMediaItems = null;
       if (claudeUI && editMediaDirty) {
         const built = [];
+        const isRestaurantSave = editDishMode === DISH_MODE_RESTAURANT;
         for (const entry of editMediaList) {
+          const rawPrice = Number(String(entry.price ?? "").replace(/[^\d.,]/g, "").replace(",", "."));
+          const entryPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
+          const perPhoto = {
+            name: String(entry.name || "").trim() || editName.trim(),
+            rating: isRestaurantSave ? Number(entry.rating || 0) : 0,
+            price: isRestaurantSave ? entryPrice : null,
+            priceAmount: isRestaurantSave ? entryPrice : null,
+            restaurantPrice: isRestaurantSave ? entryPrice : null,
+            priceCurrency: isRestaurantSave && entryPrice ? entry.priceCurrency || editPriceCurrency : "",
+            currency: isRestaurantSave && entryPrice ? entry.priceCurrency || editPriceCurrency : "",
+          };
           if (entry.kind === "existing") {
-            built.push(entry.item);
+            built.push({ ...entry.item, ...perPhoto });
           } else if (entry.file) {
             const uploaded = await uploadDishImageVariants(entry.file, userId);
             if (uploaded?.imageURL) {
               built.push({
-                name: editName.trim(),
+                ...perPhoto,
                 imageURL: uploaded.imageURL,
                 cardURL: uploaded.cardURL || uploaded.imageURL,
                 thumbURL: uploaded.thumbURL || uploaded.cardURL || uploaded.imageURL,
@@ -969,7 +995,7 @@ export default function DishDetail() {
           <div style={{ flex: 1, fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em" }}>{t("Edit dish")}</div>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 24, WebkitOverflowScrolling: "touch" }}>
-          {/* Photos */}
+          {/* Photos: each one has its own framing, name (and rating / price for restaurants) */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ ...label, display: "flex", justifyContent: "space-between" }}>
               <span>{language === "it" ? "Foto" : "Photos"}</span>
@@ -987,76 +1013,54 @@ export default function DishDetail() {
                 if (!files.length) return;
                 const replaceIndex = editMediaReplaceIndexRef.current;
                 editMediaReplaceIndexRef.current = -1;
-                const toEntry = (file) => ({ key: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, kind: "new", file, previewUrl: URL.createObjectURL(file) });
+                const toEntry = (file, base = {}) => ({
+                  name: "",
+                  rating: Number(editRating || 0),
+                  price: editPrice || "",
+                  priceCurrency: editPriceCurrency,
+                  ...base,
+                  key: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                  kind: "new",
+                  file,
+                  previewUrl: URL.createObjectURL(file),
+                });
                 setEditMediaList((prev) => {
                   if (replaceIndex >= 0 && prev[replaceIndex]) {
                     const next = [...prev];
-                    next[replaceIndex] = toEntry(files[0]);
+                    const old = prev[replaceIndex];
+                    next[replaceIndex] = toEntry(files[0], { name: old.name, rating: old.rating, price: old.price, priceCurrency: old.priceCurrency });
                     return next;
                   }
-                  return [...prev, ...files.map(toEntry)].slice(0, 5);
+                  const next = [...prev, ...files.map((file) => toEntry(file))].slice(0, 5);
+                  setEditMediaSelected(Math.min(prev.length, next.length - 1));
+                  return next;
                 });
                 setEditMediaDirty(true);
               }}
             />
-            <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "4px 16px 6px" }}>
+            <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "4px 16px 6px" }}>
               {editMediaList.map((entry, index) => {
                 const isVideoEntry = entry.kind === "new" ? entry.file?.type?.startsWith("video/") : entry.item?.mediaType === "video";
-                const move = (dir) => {
-                  setEditMediaList((prev) => {
-                    const next = [...prev];
-                    const target = index + dir;
-                    if (target < 0 || target >= next.length) return prev;
-                    [next[index], next[target]] = [next[target], next[index]];
-                    return next;
-                  });
-                  setEditMediaDirty(true);
-                };
-                const roundBtn = { width: 28, height: 28, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.6)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", padding: 0 };
+                const selected = index === editMediaSelected;
                 return (
-                  <div key={entry.key} style={{ position: "relative", flex: "none", width: 132, height: 132, borderRadius: 20, overflow: "hidden", background: "#000", border: `1.5px solid ${index === 0 ? accent : "rgba(255,255,255,0.14)"}`, boxShadow: index === 0 ? `0 0 22px ${accentTint}` : "none" }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editMediaReplaceIndexRef.current = index;
-                        editMediaAddInputRef.current?.click();
-                      }}
-                      aria-label={language === "it" ? "Sostituisci foto" : "Replace photo"}
-                      className="no-accent-border"
-                      style={{ position: "absolute", inset: 0, padding: 0, border: 0, background: "transparent" }}
-                    >
-                      {isVideoEntry ? (
-                        <video src={entry.previewUrl} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      ) : (
-                        <img src={entry.previewUrl} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      )}
-                    </button>
+                  <button
+                    key={entry.key}
+                    type="button"
+                    onClick={() => setEditMediaSelected(index)}
+                    className="no-accent-border"
+                    style={{ position: "relative", flex: "none", width: 74, height: 74, borderRadius: 16, overflow: "hidden", padding: 0, background: "#000", border: `2px solid ${selected ? accent : "rgba(255,255,255,0.12)"}`, boxShadow: selected ? `0 0 18px ${accentTint}` : "none", opacity: selected ? 1 : 0.75 }}
+                  >
+                    {isVideoEntry ? (
+                      <video src={entry.previewUrl} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <img src={entry.previewUrl} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    )}
                     {index === 0 ? (
-                      <span style={{ position: "absolute", left: 8, top: 8, height: 22, padding: "0 8px", borderRadius: 999, background: accent, color: "#0a0a0b", fontSize: 11, fontWeight: 800, display: "inline-flex", alignItems: "center", pointerEvents: "none" }}>
-                        {language === "it" ? "Copertina" : "Cover"}
+                      <span style={{ position: "absolute", left: 4, right: 4, bottom: 4, height: 16, borderRadius: 999, background: accent, color: "#0a0a0b", fontSize: 9.5, fontWeight: 800, display: "grid", placeItems: "center" }}>
+                        {language === "it" ? "COPERTINA" : "COVER"}
                       </span>
                     ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditMediaList((prev) => prev.filter((_, i) => i !== index));
-                        setEditMediaDirty(true);
-                      }}
-                      aria-label={language === "it" ? "Rimuovi foto" : "Remove photo"}
-                      className="no-accent-border"
-                      style={{ ...roundBtn, position: "absolute", top: 7, right: 7, background: "rgba(230,70,70,0.9)", border: 0 }}
-                    >
-                      <X size={14} strokeWidth={2.6} />
-                    </button>
-                    <div style={{ position: "absolute", left: 7, right: 7, bottom: 7, display: "flex", justifyContent: "space-between" }}>
-                      <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={language === "it" ? "Sposta a sinistra" : "Move left"} className="no-accent-border" style={{ ...roundBtn, opacity: index === 0 ? 0 : 1 }}>
-                        <ChevronLeft size={15} />
-                      </button>
-                      <button type="button" onClick={() => move(1)} disabled={index === editMediaList.length - 1} aria-label={language === "it" ? "Sposta a destra" : "Move right"} className="no-accent-border" style={{ ...roundBtn, opacity: index === editMediaList.length - 1 ? 0 : 1 }}>
-                        <ChevronRight size={15} />
-                      </button>
-                    </div>
-                  </div>
+                  </button>
                 );
               })}
               {editMediaList.length < 5 ? (
@@ -1066,19 +1070,148 @@ export default function DishDetail() {
                     editMediaReplaceIndexRef.current = -1;
                     editMediaAddInputRef.current?.click();
                   }}
+                  aria-label={language === "it" ? "Aggiungi foto" : "Add photo"}
                   className="no-accent-border"
-                  style={{ flex: "none", width: 132, height: 132, borderRadius: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: accentTint, border: `1.5px dashed ${accent}99`, color: "#fff", fontSize: 13, fontWeight: 750 }}
+                  style={{ flex: "none", width: 74, height: 74, borderRadius: 16, display: "grid", placeItems: "center", background: accentTint, border: `1.5px dashed ${accent}99`, color: accent }}
                 >
-                  <span style={{ width: 40, height: 40, borderRadius: 13, display: "grid", placeItems: "center", background: accent, color: "#0a0a0b" }}>
-                    <Plus size={20} strokeWidth={2.6} />
-                  </span>
-                  {language === "it" ? "Aggiungi" : "Add"}
+                  <Plus size={24} strokeWidth={2.6} />
                 </button>
               ) : null}
             </div>
-            <div style={{ fontSize: 12.5, color: "rgba(245,245,247,0.45)", paddingLeft: 4 }}>
-              {language === "it" ? "Tocca una foto per sostituirla. La prima è la copertina." : "Tap a photo to replace it. The first one is the cover."}
-            </div>
+
+            {editMediaList[editMediaSelected] ? (() => {
+              const index = editMediaSelected;
+              const entry = editMediaList[index];
+              const isVideoEntry = entry.kind === "new" ? entry.file?.type?.startsWith("video/") : entry.item?.mediaType === "video";
+              const updateEntry = (patch) => {
+                setEditMediaList((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+                setEditMediaDirty(true);
+              };
+              const openFraming = async () => {
+                if (isVideoEntry || editMediaFramingLoading) return;
+                try {
+                  setEditMediaFramingLoading(true);
+                  let file = entry.kind === "new" ? entry.file : null;
+                  if (!file) {
+                    const url = entry.item?.imageURL || entry.item?.cardURL || entry.previewUrl;
+                    const response = await fetch(`/api/image-proxy?url=${encodeURIComponent(url)}`);
+                    if (!response.ok) throw new Error("Could not load photo");
+                    const blob = await response.blob();
+                    const type = blob.type || "image/jpeg";
+                    file = new File([blob], `${(entry.name || editName || "dish").trim() || "dish"}.${type.includes("png") ? "png" : "jpg"}`, { type });
+                  }
+                  setEditMediaFraming({ index, file });
+                } catch (error) {
+                  console.error("Failed to open photo for framing:", error);
+                  setPageToastVariant("error");
+                  setPageToast("Could not open current photo");
+                  setTimeout(() => setPageToast(""), 1400);
+                } finally {
+                  setEditMediaFramingLoading(false);
+                }
+              };
+              const action = { flex: 1, height: 42, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13, fontWeight: 750, background: "#16161a", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" };
+              return (
+                <div style={{ borderRadius: 22, background: "#121215", border: "1px solid rgba(255,255,255,0.08)", padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", borderRadius: 18, overflow: "hidden", background: "#000", border: `1.5px solid ${accent}` }}>
+                    {isVideoEntry ? (
+                      <video src={entry.previewUrl} muted playsInline autoPlay loop style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <img src={entry.previewUrl} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    )}
+                    <span style={{ position: "absolute", top: 10, left: 10, height: 26, padding: "0 10px", borderRadius: 999, background: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 12, fontWeight: 750, display: "inline-flex", alignItems: "center" }}>
+                      {index + 1} / {editMediaList.length}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {!isVideoEntry ? (
+                      <button type="button" onClick={openFraming} className="no-accent-border" style={{ ...action, background: accent, border: 0, color: "#0a0a0b" }}>
+                        {editMediaFramingLoading ? <span className="dishlist-action-spinner h-4 w-4" /> : <Crop size={15} strokeWidth={2.4} />}
+                        {language === "it" ? "Inquadra" : "Frame"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editMediaReplaceIndexRef.current = index;
+                        editMediaAddInputRef.current?.click();
+                      }}
+                      className="no-accent-border"
+                      style={action}
+                    >
+                      <Camera size={15} /> {language === "it" ? "Sostituisci" : "Replace"}
+                    </button>
+                    {index > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditMediaList((prev) => {
+                            const next = [...prev];
+                            const [moved] = next.splice(index, 1);
+                            next.unshift(moved);
+                            return next;
+                          });
+                          setEditMediaSelected(0);
+                          setEditMediaDirty(true);
+                        }}
+                        className="no-accent-border"
+                        style={action}
+                      >
+                        {language === "it" ? "Copertina" : "Cover"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditMediaList((prev) => prev.filter((_, i) => i !== index));
+                        setEditMediaSelected((current) => Math.max(0, Math.min(current, editMediaList.length - 2)));
+                        setEditMediaDirty(true);
+                      }}
+                      aria-label={language === "it" ? "Rimuovi foto" : "Remove photo"}
+                      className="no-accent-border"
+                      style={{ ...action, flex: "none", width: 42, color: "#ff8a8a", background: "rgba(230,70,70,0.12)", border: "1px solid rgba(230,70,70,0.35)" }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={entry.name}
+                    onChange={(event) => updateEntry({ name: event.target.value })}
+                    placeholder={editName.trim() || (language === "it" ? "Nome di questa foto" : "Name of this photo")}
+                    className="no-accent-border"
+                    style={{ ...field, height: 50, padding: "0 16px", fontWeight: 650 }}
+                  />
+                  {isRestaurantEdit ? (
+                    <>
+                      <div style={{ ...field, padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <span style={{ fontSize: 14.5, fontWeight: 650 }}>{language === "it" ? "Voto di questa foto" : "Rating for this photo"}</span>
+                        <RatingStars value={Number(entry.rating || 0)} onChange={(value) => updateEntry({ rating: value })} size="text-[1.35rem]" />
+                      </div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={entry.price ?? ""}
+                          onChange={(event) => updateEntry({ price: event.target.value })}
+                          placeholder={language === "it" ? "Prezzo" : "Price"}
+                          className="no-accent-border"
+                          style={{ ...field, height: 50, flex: 1, minWidth: 0, padding: "0 16px" }}
+                        />
+                        <select
+                          value={entry.priceCurrency || editPriceCurrency}
+                          onChange={(event) => updateEntry({ priceCurrency: event.target.value })}
+                          className="no-accent-border"
+                          style={{ ...field, height: 50, width: 84, padding: "0 12px", fontWeight: 700 }}
+                        >
+                          {PRICE_CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.symbol}</option>)}
+                        </select>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              );
+            })() : null}
           </div>
 
           {/* Name + description */}
@@ -2163,6 +2296,26 @@ export default function DishDetail() {
           </motion.div>
         ) : null}
       </AnimatePresence>
+      <ImageFramingModal
+        open={Boolean(editMediaFraming)}
+        file={editMediaFraming?.file || null}
+        dishName={editMediaList[editMediaFraming?.index ?? -1]?.name || editName}
+        ownerName={user?.displayName || "You"}
+        onCancel={() => setEditMediaFraming(null)}
+        onConfirm={(framedFile) => {
+          const targetIndex = editMediaFraming?.index ?? -1;
+          setEditMediaFraming(null);
+          if (!framedFile || targetIndex < 0) return;
+          setEditMediaList((prev) =>
+            prev.map((item, i) =>
+              i === targetIndex
+                ? { ...item, key: `framed-${Date.now()}-${i}`, kind: "new", file: framedFile, previewUrl: URL.createObjectURL(framedFile) }
+                : item
+            )
+          );
+          setEditMediaDirty(true);
+        }}
+      />
       <ImageFramingModal
         open={Boolean(editImageFramingFile)}
         file={editImageFramingFile}

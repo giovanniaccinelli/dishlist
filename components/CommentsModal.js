@@ -3,6 +3,16 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle, Send, X } from "lucide-react";
 import { useClaudeUIEnabled } from "../app/lib/claudeUI";
+import { useEffect } from "react";
+import {
+  commentNeedsTranslation,
+  getCommentTranslation,
+  isCommentTranslationPending,
+  isCommentTranslationShown,
+  prefetchCommentTranslations,
+  toggleCommentTranslation,
+  useDishTranslationVersion,
+} from "../app/lib/dishTranslation";
 import { useLanguage } from "./LanguageProvider";
 
 export default function CommentsModal({
@@ -22,6 +32,25 @@ export default function CommentsModal({
 }) {
   const { t, darkMode, language } = useLanguage();
   const claudeUI = useClaudeUIEnabled();
+  useDishTranslationVersion();
+  const target = language === "it" ? "it" : "en";
+  useEffect(() => {
+    if (open && Array.isArray(comments) && comments.length) prefetchCommentTranslations(comments, target);
+  }, [open, comments, target]);
+  // Instagram-style: per comment, "See translation" when it's written in the other language.
+  const commentView = (c) => {
+    const needs = commentNeedsTranslation(c, target);
+    const shown = needs && isCommentTranslationShown(c, target);
+    const translated = shown ? getCommentTranslation(c, target) : "";
+    const pending = shown && !translated && isCommentTranslationPending(c, target);
+    return {
+      needs,
+      shown,
+      text: shown && translated ? translated : c.text,
+      label: !needs ? "" : !shown ? (target === "it" ? "Vedi traduzione" : "See translation") : pending || !translated ? (target === "it" ? "Traduzione…" : "Translating…") : (target === "it" ? "Mostra originale" : "Show original"),
+      translatedNote: shown && translated ? (target === "it" ? "Tradotto" : "Translated") : "",
+    };
+  };
   const replyName = replyTo?.userName || "User";
   const orderedComments = (() => {
     const safe = Array.isArray(comments) ? comments : [];
@@ -139,9 +168,15 @@ export default function CommentsModal({
                                 <span style={{ fontSize: 14, fontWeight: 800 }}>{c.userName || "User"}</span>
                                 <span style={{ fontSize: 12, color: "rgba(245,245,247,0.4)" }}>{timeAgo(c.createdAt)}</span>
                               </div>
-                              <div style={{ marginTop: 3, fontSize: 15, lineHeight: 1.4, color: "rgba(245,245,247,0.9)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{c.text}</div>
+                              <div style={{ marginTop: 3, fontSize: 15, lineHeight: 1.4, color: "rgba(245,245,247,0.9)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{commentView(c).text}</div>
+                              {commentView(c).translatedNote ? <div style={{ marginTop: 4, fontSize: 11.5, color: "rgba(63,181,255,0.85)", fontWeight: 650 }}>{commentView(c).translatedNote}</div> : null}
                             </div>
                             <div style={{ display: "flex", gap: 14, marginTop: 5, paddingLeft: 4 }}>
+                              {commentView(c).needs ? (
+                                <button type="button" onClick={() => toggleCommentTranslation(c, target)} className="no-accent-border" style={{ padding: 0, border: 0, background: "transparent", fontSize: 12.5, fontWeight: 750, color: "#6cc6ff" }}>
+                                  {commentView(c).label}
+                                </button>
+                              ) : null}
                               {!reply ? (
                                 <button type="button" onClick={() => setReplyTo(c)} className="no-accent-border" style={{ padding: 0, border: 0, background: "transparent", fontSize: 12.5, fontWeight: 750, color: "rgba(245,245,247,0.5)" }}>
                                   {t("Reply")}
@@ -276,9 +311,14 @@ export default function CommentsModal({
                           <div className="min-w-0 flex-1">
                             <div className={`whitespace-pre-wrap break-words text-sm leading-5 ${darkMode ? "text-white/82" : "text-black/78"}`}>
                               <span className={`font-semibold ${darkMode ? "text-white" : "text-black"}`}>{c.userName || "User"}</span>{" "}
-                              {c.text}
+                              {commentView(c).text}
                             </div>
                             <div className="mt-1 flex items-center gap-3">
+                              {commentView(c).needs ? (
+                                <button type="button" onClick={() => toggleCommentTranslation(c, target)} className="text-xs font-semibold text-[#3FA9F5]">
+                                  {commentView(c).label}
+                                </button>
+                              ) : null}
                               {!c.parentId ? (
                                 <button
                                   type="button"

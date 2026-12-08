@@ -154,12 +154,14 @@ export function dishNeedsTranslation(dish, target) {
 }
 
 // Queue the card's translation. priority 0 = the card on screen, higher = upcoming cards.
-export function requestDishTranslation(dish, target, priority = 0) {
+export function requestDishTranslation(dish, target, priority = 0, { quickOnly = false } = {}) {
   if (!dish || !target || !dishNeedsTranslation(dish, target)) return;
   const id = dishId(dish);
   if (!id) return;
   const groups = dishFieldGroups(dish);
-  [["quick", groups.quick, 0], ["recipe", groups.recipe, 1.5]].forEach(([part, fields, offset]) => {
+  const parts = [["quick", groups.quick, 0]];
+  if (!quickOnly) parts.push(["recipe", groups.recipe, 0.5]);
+  parts.forEach(([part, fields, offset]) => {
     if (!Object.keys(fields).length) return;
     const key = partKey(target, dish, part, fields);
     if (loadStore().has(key)) return;
@@ -227,21 +229,26 @@ function commentKey(target, comment) {
   return `${target}:c:${comment?.id}:${hashText(String(comment?.text || ""))}`;
 }
 
-export function translateComments(comments = [], target) {
-  if (!target) return;
-  const todo = comments.filter((comment) => {
-    if (!comment?.id || !String(comment?.text || "").trim()) return false;
-    const source = detectTextLanguage(comment.text);
-    if (!source || source === target) return false;
+function queueCommentBatch(list, target, priority) {
+  const todo = list.filter((comment) => {
+    if (!comment?.id || !commentNeedsTranslation(comment, target)) return false;
     const key = commentKey(target, comment);
     return !loadStore().has(key) && partState.get(key) !== "pending";
   });
-  if (!todo.length) return;
-  const batchKey = `${target}:comments:${todo.map((comment) => comment.id).join(",")}`;
+  if (!todo.length) {
+    // Already queued ones: just move them up if asked with a higher priority.
+    list.forEach((comment) => {
+      const queued = queue.find((item) => item.commentIds?.includes(String(comment?.id)));
+      if (queued) queued.priority = Math.min(queued.priority, priority);
+    });
+    queue.sort((a, b) => a.priority - b.priority);
+    return;
+  }
   todo.forEach((comment) => partState.set(commentKey(target, comment), "pending"));
   enqueue({
-    key: batchKey,
-    priority: 0.25,
+    key: `${target}:comments:${todo.map((comment) => comment.id).join(",")}`,
+    commentIds: todo.map((comment) => String(comment.id)),
+    priority,
     run: async () => {
       for (let attempt = 1; attempt <= 3; attempt += 1) {
         try {
@@ -264,8 +271,13 @@ export function translateComments(comments = [], target) {
         }
       }
       todo.forEach((comment) => partState.delete(commentKey(target, comment)));
+      emit();
     },
   });
+}
+
+export function translateComments(comments = [], target) {
+  if (target) queueCommentBatch(comments, target, 5);
 }
 
 export function applyCommentTranslations(comments = [], target) {
@@ -274,4 +286,73 @@ export function applyCommentTranslations(comments = [], target) {
     const entry = loadStore().get(commentKey(target, comment));
     return entry?.text ? { ...comment, text: entry.text, __translated: true } : comment;
   });
+}
+
+
+// ---------- per dish / per comment, Instagram-style ----------
+const shownDishes = new Set();
+const shownComments = new Set();
+
+export function isDishTranslationShown(dish, target) {
+  return shownDishes.has(`${target}:${dishId(dish)}`);
+}
+
+export function isDishTranslationReady(dish, target) {
+  const { quick } = dishFieldGroups(dish);
+  return Object.keys(quick).length ? loadStore().has(partKey(target, dish, "quick", quick)) : false;
+}
+
+// Tap on "Translate" / "Show original" for one dish.
+export function setDishTranslationShown(dish, target, shown) {
+  const key = `${target}:${dishId(dish)}`;
+  if (shown) {
+    shownDishes.add(key);
+    requestDishTranslation(dish, target, -1);
+  } else {
+    shownDishes.delete(key);
+  }
+  emit();
+}
+
+// Prepare upcoming cards in the background (name + description), one request at a time.
+export function prefetchDishTranslations(dishes = [], target) {
+  if (!target) return;
+  dishes.forEach((dish, index) => {
+    if (dish) requestDishTranslation(dish, target, 10 + index, { quickOnly: true });
+  });
+}
+
+export function commentNeedsTranslation(comment, target) {
+  const text = String(comment?.text || "").trim();
+  if (!text || !target) return false;
+  const source = detectTextLanguage(text);
+  return Boolean(source && source !== target);
+}
+
+export function isCommentTranslationShown(comment, target) {
+  return shownComments.has(`${target}:${comment?.id}`);
+}
+
+export function getCommentTranslation(comment, target) {
+  return loadStore().get(commentKey(target, comment))?.text || "";
+}
+
+export function isCommentTranslationPending(comment, target) {
+  return partState.get(commentKey(target, comment)) === "pending";
+}
+
+export function toggleCommentTranslation(comment, target) {
+  const key = `${target}:${comment?.id}`;
+  if (shownComments.has(key)) {
+    shownComments.delete(key);
+  } else {
+    shownComments.add(key);
+    queueCommentBatch([comment], target, -1);
+  }
+  emit();
+}
+
+// Prepare all foreign comments of a dish when they load.
+export function prefetchCommentTranslations(comments = [], target) {
+  if (target) queueCommentBatch(comments, target, 4);
 }

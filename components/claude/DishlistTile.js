@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { TAG_DECOR } from "../../app/lib/tagDecor";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../../app/lib/dishImage";
 import { hasDishMedia } from "../../app/lib/dishContent";
@@ -25,8 +26,27 @@ export function claudeDishlistTileStyle({ dishlist, isTagDishlist, neonDishlistS
   };
 }
 
+// Same pre-fetch + pre-decode the original dishlist preview grid does, so tiles paint instantly.
+const mosaicImageCache = new Map();
+function warmMosaicImages(urls = []) {
+  if (typeof window === "undefined") return;
+  urls.filter(Boolean).forEach((url) => {
+    if (url === DEFAULT_DISH_IMAGE || mosaicImageCache.has(url)) return;
+    const image = new Image();
+    image.decoding = "async";
+    image.src = url;
+    mosaicImageCache.set(url, image);
+    if (typeof image.decode === "function") image.decode().catch(() => {});
+  });
+}
+
 export function ClaudeDishlistMosaic({ dishlist, preview = [], darkMode = true, t = (value) => value }) {
   const cover = dishlist?.coverThumbURL || dishlist?.coverCardURL || dishlist?.coverURL || "";
+  const warmUrls = [cover, ...preview.slice(0, 3).filter((dish) => dish && hasDishMedia(dish)).map((dish) => getDishImageUrl(dish, "thumb"))].filter(Boolean);
+  const warmKey = warmUrls.join("|");
+  useEffect(() => {
+    warmMosaicImages(warmKey.split("|"));
+  }, [warmKey]);
   const emptyBg = darkMode ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
   const cell = (dish, key, style) => {
     if (!dish) return <div key={key} style={{ borderRadius: 10, background: emptyBg, ...style }} />;
@@ -45,6 +65,7 @@ export function ClaudeDishlistMosaic({ dishlist, preview = [], darkMode = true, 
         src={getDishImageUrl(dish, "thumb")}
         alt={dish.name || dishlist.name}
         loading="eager"
+        fetchPriority="high"
         decoding="async"
         className="no-accent-border"
         style={{ width: "100%", height: "100%", minHeight: 0, objectFit: "cover", borderRadius: 10, display: "block", ...style }}
@@ -57,7 +78,7 @@ export function ClaudeDishlistMosaic({ dishlist, preview = [], darkMode = true, 
   if (cover) {
     return (
       <div style={{ height: 124, borderRadius: 15, overflow: "hidden" }}>
-        <img src={cover} alt={dishlist.name || t("Dishlist cover")} loading="eager" decoding="async" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img src={cover} alt={dishlist.name || t("Dishlist cover")} loading="eager" fetchPriority="high" decoding="async" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       </div>
     );
   }

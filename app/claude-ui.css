@@ -2100,3 +2100,49 @@ html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack > .cv-count {
   letter-spacing: 0;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
 }
+
+/* Claude TikTok column order: like, comment, share, (cart), then the main "+" at the bottom. */
+html.claude-ui .cv-stack-col > * {
+  order: 8;
+}
+
+html.claude-ui .cv-stack-col > [aria-label="Like dish"],
+html.claude-ui .cv-stack-col > [aria-label="Unlike dish"],
+html.claude-ui .cv-stack-col > div.cv-count-btn:nth-child(2) {
+  order: 1;
+}
+
+html.claude-ui .cv-stack-col > [aria-label="Open comments"],
+html.claude-ui .cv-stack-col > div.cv-count-btn:nth-child(1) {
+  order: 2;
+}
+
+html.claude-ui .cv-stack-col > .cv-stack-share {
+  order: 3;
+}
+
+html.claude-ui .cv-stack-col > .add-action-btn,
+html.claude-ui .cv-stack-col > [class*="add-action-btn"] {
+  order: 9;
+}
+
+/* The main "+": solid white disc with the DishList colour ring, clearly the primary action. */
+html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn {
+  width: 3.5rem !important;
+  height: 3.5rem !important;
+  margin-top: 4px;
+  border-radius: 999px !important;
+  border: 3px solid transparent !important;
+  background: linear-gradient(#ffffff, #ffffff) padding-box, var(--cv-brand-ring) border-box !important;
+  color: #0a0a0b !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 255, 255, 0.18) !important;
+  display: grid !important;
+  place-items: center;
+}
+
+html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  stroke-width: 2.8;
+  color: #0a0a0b;
+}

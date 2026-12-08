@@ -2071,3 +2071,32 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claud
   min-height: 0 !important;
   height: 46px !important;
 }
+
+/* "Claude TikTok": side buttons are bare icons with the count underneath, like TikTok. */
+html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack {
+  width: 3rem;
+  height: auto;
+  min-height: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack > svg {
+  width: 2.05rem;
+  height: 2.05rem;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+
+html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack > .cv-count {
+  position: static;
+  transform: none;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+}

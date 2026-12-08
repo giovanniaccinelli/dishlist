@@ -755,7 +755,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const viewToggleBottom = actionBottom + 12;
   const tagsBottom = actionBottom + 64;
   const commentBottom = tagsBottom + 8;
-  const textBottom = claudeStack ? actionBottom : Math.max(88, commentBottom + 4);
+  const textBottom = Math.max(88, commentBottom + 4);
   // In the TikTok layout the text stops before the button column on the right.
   const stackTextRight = 78;
   const recipeContentBottom = Math.max(tagsBottom + 28, 132);
@@ -1226,6 +1226,64 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     resetDragPosition();
   };
 
+  // "Claude TikTok": swipe up = next card, swipe down = previous card. No actions on swipe.
+  const handleVerticalSwipeEnd = (info, dish) => {
+    const offsetY = info.offset.y;
+    const velocityY = info.velocity.y;
+    const projectedY = offsetY + velocityY * 0.28;
+    const up =
+      offsetY <= -SWIPE_EJECT_THRESHOLD ||
+      (offsetY <= -SWIPE_MIN_ACTUAL_TRAVEL && velocityY <= -SWIPE_EJECT_VELOCITY && projectedY <= -SWIPE_PROJECTED_THRESHOLD);
+    const down =
+      currentIndex > 0 &&
+      (offsetY >= SWIPE_EJECT_THRESHOLD ||
+        (offsetY >= SWIPE_MIN_ACTUAL_TRAVEL && velocityY >= SWIPE_EJECT_VELOCITY && projectedY >= SWIPE_PROJECTED_THRESHOLD));
+    const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 820;
+    if (up) {
+      setIsEjecting(true);
+      if (trackSwipes && typeof onSwiped === "function") onSwiped(dish.id);
+      const releaseY = dragY.get();
+      const startY = Number.isFinite(releaseY) ? releaseY : offsetY;
+      outgoingClearedRef.current = false;
+      setOutgoingSwipe({
+        key: `${dish?._key || dish?.id || "dish"}-${Date.now()}`,
+        card: dish,
+        startX: 0,
+        startY,
+        targetX: 0,
+        targetY: -viewportHeight * 1.05,
+        rotateStart: 0,
+        rotateEnd: 0,
+        duration: 0.36,
+        borderColor: isRestaurantDish(dish) ? "#E64646" : "#E4B43F",
+        borderClass: isRestaurantDish(dish) ? "dish-card-shell--restaurant" : "dish-card-shell--default",
+        compactBounds: compactMediaBounds,
+      });
+      setPromotedCardMotionLocked(true);
+      resetDragPosition();
+      advanceCard();
+      return;
+    }
+    if (down) {
+      setIsEjecting(true);
+      animate(dragY, viewportHeight, { type: "tween", duration: 0.24, ease: [0.32, 0.72, 0, 1] })
+        .finished.catch(() => {})
+        .finally(() => {
+          setIsEjecting(false);
+          setDeckEmpty(false);
+          setShowRecipe(false);
+          setCurrentIndex((prev) => Math.max(prev - 1, 0));
+          resetDragPosition();
+        });
+      return;
+    }
+    void Promise.all([
+      animate(dragX, 0, { type: "spring", stiffness: 380, damping: 34, mass: 0.7 }).finished,
+      animate(dragY, 0, { type: "spring", stiffness: 380, damping: 34, mass: 0.7 }).finished,
+      animate(cardRotate, 0, { type: "spring", stiffness: 380, damping: 34, mass: 0.7 }).finished,
+    ]);
+  };
+
   const goToNextCardFromArrow = async () => {
     if (disabled || isEjecting || !currentCard) return;
     setIsEjecting(true);
@@ -1436,6 +1494,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const handleSwipeEnd = async (info, dish) => {
     setIsDragging(false);
     if (disabled || isEjecting) return;
+    if (claudeStack) {
+      handleVerticalSwipeEnd(info, dish);
+      return;
+    }
     const projectedX = info.offset.x + info.velocity.x * 0.28;
     const horizontalTravel = Math.abs(projectedX);
     const actualHorizontalTravel = Math.abs(info.offset.x);
@@ -1824,12 +1886,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           ) : null}
         </div>
-        <div className={`${claudeStack ? "hidden " : ""}no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`}>
+        <div className={`no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`}>
           <Users size={13} strokeWidth={2.25} />
           <span>{Math.max(0, Number(dish.saves || 0))}</span>
         </div>
         {previewHasToggle ? (
-          <div className="pointer-events-none absolute left-5 z-[14]" style={claudeStack ? { top: 16, right: 16, left: "auto", bottom: "auto" } : { bottom: viewToggleBottom }}>
+          <div className="pointer-events-none absolute left-5 z-[14]" style={{ bottom: viewToggleBottom }}>
             <div className="no-accent-border inline-flex h-8 items-center gap-0.5 rounded-full bg-black/82 p-0.5 text-white shadow-[0_8px_22px_rgba(0,0,0,0.24)] backdrop-blur-md">
               <div
                 className="no-accent-border inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold leading-none"
@@ -1844,12 +1906,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           </div>
         ) : null}
         {actionLabel ? (
-          <div className={claudeStack ? "pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 24 } : {}) }}>
-            <div className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+          <div className={claudeStack ? "pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 18 } : {}) }}>
+            <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               <MessageCircle size={28} strokeWidth={2.15} />
             </div>
-            <div className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+            <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>}
               <Heart size={31} strokeWidth={2.2} />
               {claudeUI && Number(dish.likes || 0) > 0 ? <span className="cv-count">{Number(dish.likes || 0)}</span> : null}
@@ -2117,7 +2179,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         <motion.div
           ref={currentCardShellRef}
           key={currentCard._key}
-          drag={disabled || disableSwipeGestures || isEjecting || scrollPanelActive || visibleRestaurantMap ? false : true}
+          drag={disabled || disableSwipeGestures || isEjecting || scrollPanelActive || visibleRestaurantMap ? false : claudeStack ? "y" : true}
           dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
           dragElastic={0.74}
           dragMomentum={false}
@@ -2344,9 +2406,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     e.preventDefault();
                     setStoryHistoryOpen(true);
                   }}
-                  className={claudeStack
-                    ? "no-accent-border absolute right-4 top-[3.4rem] z-30 inline-flex h-8 items-center gap-1 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md"
-                    : darkMode
+                  className={darkMode
                     ? "no-accent-border absolute right-[5.65rem] top-4 z-30 inline-flex h-8 items-center gap-1 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md"
                     : `absolute right-[5.65rem] top-4 z-30 inline-flex h-8 items-center gap-1 rounded-full border-2 ${restaurantAccentBorder} bg-black/65 px-3 text-xs font-semibold leading-none text-white`
                   }
@@ -2366,7 +2426,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   if (typeof onSavesPress === "function") onSavesPress(originalCard(currentCard));
                 }}
-                className={claudeStack ? "hidden" : darkMode
+                className={darkMode
                   ? `no-accent-border absolute top-4 right-4 z-30 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`
                   : `absolute top-4 right-4 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border-2 ${restaurantAccentBorder} bg-black/65 px-3 text-xs font-semibold leading-none text-white`
                 }
@@ -2427,7 +2487,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             <div
               data-no-drag="true"
               className={`absolute left-5 z-40`}
-              style={claudeStack ? { top: 16, right: 16, left: "auto", bottom: "auto" } : { bottom: viewToggleBottom }}
+              style={{ bottom: viewToggleBottom }}
               onPointerDownCapture={(e) => e.stopPropagation()}
               onPointerMoveCapture={(e) => e.stopPropagation()}
               onPointerUpCapture={(e) => e.stopPropagation()}
@@ -2980,7 +3040,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           {!visibleRestaurantMap && (actionLabel || showShoppingListAction) && !hasBottomActionRow ? (
             <div
               className={claudeStack ? "absolute right-4 z-30 flex flex-col items-center" : `absolute right-6 z-30 flex items-center gap-1.5`}
-              style={{ bottom: actionBottom, ...(claudeStack ? { gap: 24 } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+              style={{ bottom: actionBottom, ...(claudeStack ? { gap: 18 } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
             >
               <button
                 type="button"
@@ -2990,7 +3050,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
+                className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label="Open comments"
               >
                 {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
@@ -3007,7 +3067,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
+                className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >
@@ -3254,7 +3314,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   openComments("dish");
                 }}
-                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
+                className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label="Open comments"
               >
                 {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
@@ -3271,7 +3331,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.stopPropagation();
                   e.preventDefault();
                 }}
-                className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
+                className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}
                 aria-label={dishLiked ? "Unlike dish" : "Like dish"}
                 aria-disabled={dishLikeSaving}
               >

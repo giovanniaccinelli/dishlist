@@ -2128,8 +2128,8 @@ html.claude-ui .cv-stack-col > [class*="add-action-btn"] {
 
 /* The main "+": solid white disc with the DishList colour ring, clearly the primary action. */
 html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn {
-  width: 2.9rem !important;
-  height: 2.9rem !important;
+  width: 3.5rem !important;
+  height: 3.5rem !important;
   margin-top: 4px;
   border-radius: 999px !important;
   border: 3px solid transparent !important;
@@ -2141,8 +2141,8 @@ html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn {
 }
 
 html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn svg {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.6rem;
+  height: 1.6rem;
   stroke-width: 2.8;
   color: #0a0a0b;
 }

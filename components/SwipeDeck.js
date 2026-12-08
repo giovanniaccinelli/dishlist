@@ -367,6 +367,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const claudeUI = useClaudeUIEnabled();
   // "Claude TikTok": vertical side buttons, mode pill top-right, text at the bottom.
   const claudeStack = useClaudeStackEnabled();
+  const stackTitleRef = useRef(null);
+  const [stackTitleExpanded, setStackTitleExpanded] = useState(false);
+  const [stackTitleClamped, setStackTitleClamped] = useState(false);
   const [cardLayout, setCardLayout] = useState(() => {
     if (typeof window === "undefined") return "square";
     return window.localStorage.getItem(CARD_LAYOUT_STORAGE_KEY) === "full" ? "full" : "square";
@@ -515,6 +518,20 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     if (!rawLink) return "";
     return /^https?:\/\//i.test(rawLink) ? rawLink : `https://${rawLink}`;
   }, [deck, currentIndex]);
+
+  useEffect(() => {
+    setStackTitleExpanded(false);
+  }, [currentIndex]);
+
+  useLayoutEffect(() => {
+    const el = stackTitleRef.current;
+    if (!claudeStack || !el || stackTitleExpanded) return undefined;
+    const measure = () => setStackTitleClamped(el.scrollHeight - el.clientHeight > 2);
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -1988,7 +2005,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               <p className="text-lg font-semibold leading-none">{dish.ownerName || "Unknown"}</p>
             </div>
           ) : null}
-          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white">{activeDishName}</div>
+          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" style={claudeStack ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" } : undefined}>{activeDishName}</div>
           {dish.description || previewDishLink ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
               {dish.description ? (
@@ -2753,10 +2770,28 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       e.preventDefault();
                       router.push(`/dishes?q=${encodeURIComponent(currentActiveDishName || "")}`);
                     }}
+                    ref={stackTitleRef}
                     className="cv-dish-title m-0 block w-full appearance-none bg-transparent p-0 text-left text-2xl font-bold leading-[2rem] text-white"
+                    style={claudeStack && !stackTitleExpanded ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" } : undefined}
                   >
                     {currentActiveDishName}
                   </button>
+                  {claudeStack && (stackTitleClamped || stackTitleExpanded) ? (
+                    <button
+                      type="button"
+                      data-no-drag="true"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        setStackTitleExpanded((v) => !v);
+                      }}
+                      className="cv-title-more -mt-1 mb-0.5 self-start bg-transparent p-0 text-[0.82rem] font-semibold text-white/85"
+                    >
+                      {stackTitleExpanded
+                        ? appLanguage === "it" ? "meno" : "less"
+                        : appLanguage === "it" ? "…altro" : "…more"}
+                    </button>
+                  ) : null}
                     {currentCard.description || normalizedDishLink ? (
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
                     {currentCard.description ? (

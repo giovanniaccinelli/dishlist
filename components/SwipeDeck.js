@@ -414,6 +414,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [comments, setComments] = useState([]);
   const [dishCommentCount, setDishCommentCount] = useState(0);
+  // Per-dish like/comment info, fetched ahead for the next card so it renders
+  // exactly like it will once it becomes the current card.
+  const [socialById, setSocialById] = useState({});
+  const socialLoadingRef = useRef(new Set());
+  const [previewTitleClampedById, setPreviewTitleClampedById] = useState({});
   const [recipeCommentCount, setRecipeCommentCount] = useState(0);
   const [recipePreviewComment, setRecipePreviewComment] = useState(null);
   const [dishLikeCount, setDishLikeCount] = useState(0);
@@ -755,11 +760,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     let timeoutId = null;
     onCardViewed?.(originalCard(currentCard));
     setComments([]);
-    setDishCommentCount(0);
+    const cachedSocial = socialById[currentCard.id];
+    setDishCommentCount(cachedSocial ? cachedSocial.comments : 0);
     setRecipeCommentCount(0);
     setRecipePreviewComment(null);
-    setDishLikeCount(Math.max(0, Number(currentCard.likes || 0)));
-    setDishLiked(false);
+    setDishLikeCount(cachedSocial ? cachedSocial.likes : Math.max(0, Number(currentCard.likes || 0)));
+    setDishLiked(cachedSocial ? cachedSocial.liked : false);
     setDishLikeSaving(false);
     setCommentsScope("dish");
     setNewComment("");
@@ -777,6 +783,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       setRecipePreviewComment(Array.isArray(firstRecipeItems) ? firstRecipeItems[0] || null : null);
       setDishLikeCount(Math.max(0, Number(likeState?.count || 0)));
       setDishLiked(Boolean(likeState?.liked));
+      setSocialById((prev) => ({
+        ...prev,
+        [currentCard.id]: {
+          comments: Array.isArray(dishItems) ? dishItems.length : 0,
+          likes: Math.max(0, Number(likeState?.count || 0)),
+          liked: Boolean(likeState?.liked),
+        },
+      }));
     };
 
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
@@ -801,6 +815,31 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       }
     };
   }, [currentCard?.id, onCardViewed]);
+
+  useEffect(() => {
+    const nextId = rawNextCard?.id;
+    if (!nextId || socialById[nextId] || socialLoadingRef.current.has(nextId)) return undefined;
+    socialLoadingRef.current.add(nextId);
+    let cancelled = false;
+    Promise.all([getCommentsForDish(nextId, 50, "dish"), getDishLikeState(nextId, currentUser?.uid || null)])
+      .then(([dishItems, likeState]) => {
+        if (cancelled) return;
+        setSocialById((prev) => (prev[nextId] ? prev : {
+          ...prev,
+          [nextId]: {
+            comments: Array.isArray(dishItems) ? dishItems.length : 0,
+            likes: Math.max(0, Number(likeState?.count || 0)),
+            liked: Boolean(likeState?.liked),
+          },
+        }));
+      })
+      .catch(() => {})
+      .finally(() => socialLoadingRef.current.delete(nextId));
+    return () => {
+      cancelled = true;
+    };
+  }, [rawNextCard?.id, currentUser?.uid, socialById]);
+
 
   const actionBottom = 24;
   const viewToggleBottom = actionBottom + 12;
@@ -1447,6 +1486,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
     setDishLiked(Boolean(result.liked));
     setDishLikeCount(Math.max(0, Number(result.count || 0)));
+    const likedId = currentCard.id;
+    setSocialById((prev) => (prev[likedId] ? { ...prev, [likedId]: { ...prev[likedId], liked: Boolean(result.liked), likes: Math.max(0, Number(result.count || 0)) } } : prev));
   };
 
   const handleSecondaryActionPress = (e) => {
@@ -1557,7 +1598,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const handleSwipeEnd = async (info, dish) => {
     setIsDragging(false);
     if (disabled || isEjecting) return;
-    if (claudeStack) {
+    // TikTok layout: the gesture is locked to one axis (dragDirectionLock);
+    // vertical = next/previous card, horizontal = the classic ×/+ swipe.
+    if (claudeStack && Math.abs(info.offset.y) >= Math.abs(info.offset.x)) {
       handleVerticalSwipeEnd(info, dish);
       return;
     }
@@ -1899,6 +1942,29 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     />
   );
 
+  const getTranslatePillStyle = (shown) => ({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    height: 28,
+    marginBottom: 8,
+    padding: "0 11px 0 9px",
+    borderRadius: 999,
+    background: shown ? "rgba(63,181,255,0.22)" : "rgba(0,0,0,0.5)",
+    border: `1px solid ${shown ? "rgba(63,181,255,0.6)" : "rgba(255,255,255,0.28)"}`,
+    color: "#fff",
+    fontSize: 12.5,
+    fontWeight: 700,
+    backdropFilter: "blur(12px)",
+    WebkitBackdropFilter: "blur(12px)",
+  });
+  const getTranslatePillLabel = (shown, ready) =>
+    !shown
+      ? appLanguage === "it" ? "Traduci in italiano" : "Translate to English"
+      : ready
+        ? appLanguage === "it" ? "Mostra originale" : "Show original"
+        : appLanguage === "it" ? "Traduzione…" : "Translating…";
+
   const renderPreviewChrome = (dish, { compact = false, topRef = null, bottomRef = null } = {}) => {
     if (!dish) return null;
     const activeDishName = getActiveMediaDisplayName(dish);
@@ -1916,6 +1982,15 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const previewHasRestaurantMap = previewIsRestaurant && Boolean(getSafeRestaurantPlaceId(dish) && previewRestaurantLabel);
     const previewHasToggle = previewHasRecipe || previewHasRestaurantMap;
     const previewBackAccent = previewHasRestaurantMap ? "#B93A32" : "#FFC247";
+    const previewRaw = originalCard(dish);
+    const previewSocial = dish?.id ? socialById[dish.id] || null : null;
+    const previewLikeCount = previewSocial ? previewSocial.likes : Math.max(0, Number(dish.likes || 0));
+    const previewLiked = Boolean(previewSocial?.liked);
+    const previewCommentCount = previewSocial ? previewSocial.comments : 0;
+    const previewNeedsTranslation = previewRaw ? dishNeedsTranslation(previewRaw, appLanguage) : false;
+    const previewTranslationShown = previewNeedsTranslation && isDishTranslationShown(previewRaw, appLanguage);
+    const previewTranslationReady = previewTranslationShown && isDishTranslationReady(previewRaw, appLanguage);
+    const previewShowsShopping = Boolean(onShoppingListAction) && !previewIsRestaurant;
     const previewSelectedTextColor = previewHasRestaurantMap ? "#FFE7C7" : "#050505";
 
     return (
@@ -1990,15 +2065,36 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
+              {claudeStack && previewCommentCount > 0 ? <span className="cv-count">{previewCommentCount}</span> : null}
             </div>
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>}
-              <Heart size={31} strokeWidth={2.2} fill={claudeStack ? "currentColor" : "none"} />
-              {claudeUI && Number(dish.likes || 0) > 0 ? <span className="cv-count">{Number(dish.likes || 0)}</span> : null}
+              {claudeStack ? (
+                <Heart
+                  size={31}
+                  strokeWidth={2.2}
+                  className={previewLiked ? "" : "text-white"}
+                  fill={previewLiked ? (previewIsRestaurant ? "#E64646" : "#E4B43F") : "currentColor"}
+                  color={previewLiked ? (previewIsRestaurant ? "#E64646" : "#E4B43F") : "currentColor"}
+                />
+              ) : (
+                <Heart size={31} strokeWidth={2.2} fill="none" />
+              )}
+              {claudeStack
+                ? previewLikeCount > 0 ? <span className="cv-count">{previewLikeCount}</span> : null
+                : claudeUI && Number(dish.likes || 0) > 0 ? <span className="cv-count">{Number(dish.likes || 0)}</span> : null}
             </div>
             {claudeStack ? (
               <div className="cv-count-btn cv-count-btn--stack cv-stack-share">
                 <ShareArrowIcon />
+              </div>
+            ) : null}
+            {claudeStack && previewShowsShopping ? (
+              <div
+                className="add-action-btn relative h-[3.75rem] w-[3.75rem] shrink-0 overflow-visible"
+                style={{ borderColor: "#2BD36B", borderWidth: "2px", color: "#2BD36B", WebkitTextFillColor: "#2BD36B", backgroundColor: "rgba(7,20,11,0.82)" }}
+              >
+                <ShoppingCart size={27} strokeWidth={2.35} color="#2BD36B" />
               </div>
             ) : null}
             <div className={actionClassName || "add-action-btn no-accent-border w-14 h-14 text-[36px]"}>
@@ -2031,9 +2127,34 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               <p className="text-lg font-semibold leading-none">{dish.ownerName || "Unknown"}</p>
             </div>
           ) : null}
-          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" >{claudeStack ? <span className="block" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}>{activeDishName}</span> : activeDishName}</div>
+          {claudeStack && previewNeedsTranslation ? (
+            <div className="no-accent-border" style={getTranslatePillStyle(previewTranslationShown)}>
+              {previewTranslationShown && !previewTranslationReady ? <span className="dishlist-action-spinner h-3 w-3" /> : <Languages size={14} strokeWidth={2.3} />}
+              {getTranslatePillLabel(previewTranslationShown, previewTranslationReady)}
+            </div>
+          ) : null}
+          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" >{claudeStack ? (
+            <span
+              className="block"
+              ref={(el) => {
+                if (!el || !dish?.id) return;
+                const clamped = el.scrollHeight - el.clientHeight > 2;
+                if (Boolean(previewTitleClampedById[dish.id]) !== clamped) {
+                  setPreviewTitleClampedById((prev) => ({ ...prev, [dish.id]: clamped }));
+                }
+              }}
+              style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}
+            >
+              {activeDishName}
+            </span>
+          ) : activeDishName}</div>
+          {claudeStack && previewTitleClampedById[dish?.id] ? (
+            <div className="cv-title-more mt-1 mb-1.5 bg-transparent p-0 text-[0.82rem] font-semibold text-white/85">
+              {appLanguage === "it" ? "…altro" : "…more"}
+            </div>
+          ) : null}
           {dish.description || previewDishLink ? (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
+            <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80${claudeStack ? " mt-1.5" : ""}`}>
               {dish.description ? (
                 <p className="min-w-0 flex-1 line-clamp-2">{dish.description}</p>
               ) : null}
@@ -2239,7 +2360,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 renderImage(outgoingSwipe.card, { preview: true })
               )}
               {renderPreviewChrome(outgoingSwipe.card, { compact: outgoingSwipeSquareLayout })}
-              {claudeStack ? null : outgoingSwipe.targetX > 0 ? (
+              {claudeStack && !outgoingSwipe.targetX ? null : outgoingSwipe.targetX > 0 ? (
                 <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#23C268]/22">
                   <div className="flex h-48 w-48 scale-110 flex-col items-center justify-center rounded-full border-4 border-[#23C268]/90 bg-black/45 px-5 text-center shadow-[0_0_42px_rgba(35,194,104,0.45)] backdrop-blur-sm">
                     {typeof onRightSwipe === "function" ? (
@@ -2267,7 +2388,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         <motion.div
           ref={currentCardShellRef}
           key={currentCard._key}
-          drag={disabled || disableSwipeGestures || isEjecting || scrollPanelActive || visibleRestaurantMap ? false : claudeStack ? "y" : true}
+          drag={disabled || disableSwipeGestures || isEjecting || scrollPanelActive || visibleRestaurantMap ? false : true}
+          dragDirectionLock={claudeStack}
           dragConstraints={claudeStack ? undefined : { left: 0, right: 0, top: 0, bottom: 0 }}
           dragElastic={0.74}
           dragMomentum={false}
@@ -2326,7 +2448,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               </motion.div>
             </motion.div>
           )}
-          {!outgoingSwipe && !claudeStack ? (
+          {!outgoingSwipe ? (
             <motion.div
               className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30"
               style={{ opacity: leftCueOpacity }}
@@ -2765,30 +2887,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                         if (rawCurrentCard) setDishTranslationShown(rawCurrentCard, appLanguage, !currentTranslationShown);
                       }}
                       className="no-accent-border"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        height: 28,
-                        marginBottom: 8,
-                        padding: "0 11px 0 9px",
-                        borderRadius: 999,
-                        background: currentTranslationShown ? "rgba(63,181,255,0.22)" : "rgba(0,0,0,0.5)",
-                        border: `1px solid ${currentTranslationShown ? "rgba(63,181,255,0.6)" : "rgba(255,255,255,0.28)"}`,
-                        color: "#fff",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        backdropFilter: "blur(12px)",
-                        WebkitBackdropFilter: "blur(12px)",
-                        pointerEvents: "auto",
-                      }}
+                      style={{ ...getTranslatePillStyle(currentTranslationShown), pointerEvents: "auto" }}
                     >
                       {currentTranslationShown && !currentTranslationReady ? <span className="dishlist-action-spinner h-3 w-3" /> : <Languages size={14} strokeWidth={2.3} />}
-                      {!currentTranslationShown
-                        ? appLanguage === "it" ? "Traduci in italiano" : "Translate to English"
-                        : currentTranslationReady
-                          ? appLanguage === "it" ? "Mostra originale" : "Show original"
-                          : appLanguage === "it" ? "Traduzione…" : "Translating…"}
+                      {getTranslatePillLabel(currentTranslationShown, currentTranslationReady)}
                     </button>
                   ) : null}
                   <button
@@ -2822,7 +2924,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                         e.preventDefault();
                         setStackTitleExpanded((v) => !v);
                       }}
-                      className="cv-title-more -mt-1 mb-0.5 self-start bg-transparent p-0 text-[0.82rem] font-semibold text-white/85"
+                      className="cv-title-more mt-1 mb-1.5 block bg-transparent p-0 text-left text-[0.82rem] font-semibold text-white/85"
                     >
                       {stackTitleExpanded
                         ? appLanguage === "it" ? "meno" : "less"
@@ -2830,7 +2932,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     </button>
                   ) : null}
                     {currentCard.description || normalizedDishLink ? (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
+                    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80${claudeStack ? " mt-1.5" : ""}`}>
                     {currentCard.description ? (
                       <p
                         ref={descriptionRef}

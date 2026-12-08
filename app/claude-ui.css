@@ -2146,3 +2146,9 @@ html.claude-ui.claude-ui.claude-ui .cv-stack-col > .add-action-btn svg {
   stroke-width: 2.8;
   color: #0a0a0b;
 }
+
+/* Claude TikTok: the share arrow's shape is lighter, so it gets a bigger box to match like / comment. */
+html.claude-ui.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack.cv-stack-share > svg {
+  width: 1.95rem;
+  height: 1.95rem;
+}

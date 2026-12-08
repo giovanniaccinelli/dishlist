@@ -296,6 +296,18 @@ function preloadDeckImage(src) {
   return promise;
 }
 
+// TikTok-style filled comment bubble with three dots.
+function CommentDotsIcon({ size = 30 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M12 2.6c5.4 0 9.6 3.75 9.6 8.6s-4.2 8.6-9.6 8.6c-1.1 0-2.17-.16-3.16-.46l-3.68 1.94c-.5.26-1.08-.16-.98-.72l.58-3.22C3.15 15.8 2.4 13.6 2.4 11.2 2.4 6.35 6.6 2.6 12 2.6z" />
+      <circle cx="7.9" cy="11.2" r="1.45" fill="#141416" />
+      <circle cx="12" cy="11.2" r="1.45" fill="#141416" />
+      <circle cx="16.1" cy="11.2" r="1.45" fill="#141416" />
+    </svg>
+  );
+}
+
 // TikTok-style filled "share" arrow.
 function ShareArrowIcon({ size = 30 }) {
   return (
@@ -1935,7 +1947,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}) }}>
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
-              <MessageCircle size={28} strokeWidth={2.15} fill={claudeStack ? "currentColor" : "none"} />
+              {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
             </div>
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>}
@@ -2182,7 +2194,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 renderImage(outgoingSwipe.card, { preview: true })
               )}
               {renderPreviewChrome(outgoingSwipe.card, { compact: outgoingSwipeSquareLayout })}
-              {outgoingSwipe.targetX > 0 ? (
+              {claudeStack ? null : outgoingSwipe.targetX > 0 ? (
                 <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#23C268]/22">
                   <div className="flex h-48 w-48 scale-110 flex-col items-center justify-center rounded-full border-4 border-[#23C268]/90 bg-black/45 px-5 text-center shadow-[0_0_42px_rgba(35,194,104,0.45)] backdrop-blur-sm">
                     {typeof onRightSwipe === "function" ? (
@@ -2269,7 +2281,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               </motion.div>
             </motion.div>
           )}
-          {!outgoingSwipe ? (
+          {!outgoingSwipe && !claudeStack ? (
             <motion.div
               className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30"
               style={{ opacity: leftCueOpacity }}
@@ -3085,7 +3097,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 aria-label="Open comments"
               >
                 {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
-                <MessageCircle size={28} strokeWidth={2.15} fill={claudeStack ? "currentColor" : "none"} />
+                {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
                 {claudeUI && (dishCommentCount > 0 ? dishCommentCount : "") !== "" ? <span className="cv-count">{dishCommentCount > 0 ? dishCommentCount : ""}</span> : null}
               </button>
               <button
@@ -3369,7 +3381,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 aria-label="Open comments"
               >
                 {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{dishCommentCount > 0 ? dishCommentCount : ""}</span>}
-                <MessageCircle size={28} strokeWidth={2.15} fill={claudeStack ? "currentColor" : "none"} />
+                {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
                 {claudeUI && (dishCommentCount > 0 ? dishCommentCount : "") !== "" ? <span className="cv-count">{dishCommentCount > 0 ? dishCommentCount : ""}</span> : null}
               </button>
               <button
@@ -3438,7 +3450,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       </div>
 
       {claudeStack ? (
-        <ShareModal open={Boolean(shareDish)} onClose={() => setShareDish(null)} dish={shareDish} currentUser={currentUser} />
+        <ShareModal open={Boolean(shareDish)} onClose={() => setShareDish(null)} dish={shareDish} currentUser={currentUser} suggestFollowing />
       ) : null}
       <CommentsModal
         open={commentsOpen}

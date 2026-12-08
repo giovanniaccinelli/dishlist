@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../app/lib/firebase";
-import { getOrCreateConversation, sendMessage } from "../app/lib/firebaseHelpers";
+import { getFollowingForUser, getOrCreateConversation, sendMessage } from "../app/lib/firebaseHelpers";
 import { useLanguage } from "./LanguageProvider";
 import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { Search, Send, X } from "lucide-react";
 import { getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
 
-export default function ShareModal({ open, onClose, dish, currentUser }) {
+export default function ShareModal({ open, onClose, dish, currentUser, suggestFollowing = false }) {
   const { t, darkMode, language } = useLanguage();
   const claudeUI = useClaudeUIEnabled();
   const [sendingTo, setSendingTo] = useState("");
@@ -19,6 +19,23 @@ export default function ShareModal({ open, onClose, dish, currentUser }) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [sending, setSending] = useState(false);
+  const [followingIds, setFollowingIds] = useState(null);
+
+  // TikTok layout: suggest the people you follow first.
+  useEffect(() => {
+    if (!open || !suggestFollowing || !currentUser?.uid) return undefined;
+    let active = true;
+    getFollowingForUser(currentUser.uid)
+      .then((ids) => {
+        if (active) setFollowingIds(new Set((Array.isArray(ids) ? ids : []).map((id) => String(id))));
+      })
+      .catch(() => {
+        if (active) setFollowingIds(new Set());
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, suggestFollowing, currentUser?.uid]);
 
   useEffect(() => {
     if (!open) return;
@@ -39,11 +56,15 @@ export default function ShareModal({ open, onClose, dish, currentUser }) {
     };
   }, [open, currentUser?.uid]);
 
+  const showingFollowing = Boolean(suggestFollowing && !search.trim() && followingIds && followingIds.size > 0);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return allUsers;
+    if (!term) {
+      if (suggestFollowing && followingIds && followingIds.size > 0) return allUsers.filter((u) => followingIds.has(String(u.id)));
+      return allUsers;
+    }
     return allUsers.filter((u) => (u.displayName || "").toLowerCase().includes(term));
-  }, [allUsers, search]);
+  }, [allUsers, search, suggestFollowing, followingIds]);
 
   const handleShare = async (target) => {
     if (!currentUser?.uid || !dish?.id) return;
@@ -128,6 +149,12 @@ export default function ShareModal({ open, onClose, dish, currentUser }) {
                 ) : filtered.length === 0 ? (
                   <div style={{ padding: "28px 16px", textAlign: "center", borderRadius: 20, background: "#16161a", color: "rgba(245,245,247,0.55)", fontSize: 14 }}>{t("No users found.")}</div>
                 ) : (
+                  <>
+                  {suggestFollowing ? (
+                    <div style={{ margin: "2px 4px 8px", fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(245,245,247,0.45)" }}>
+                      {search.trim() ? (language === "it" ? "Risultati" : "Results") : showingFollowing ? (language === "it" ? "Persone che segui" : "People you follow") : (language === "it" ? "Persone" : "People")}
+                    </div>
+                  ) : null}
                   <div style={{ borderRadius: 22, background: "#16161a", border: "1px solid rgba(255,255,255,0.07)", overflow: "hidden" }}>
                     {filtered.map((u, index) => (
                       <button
@@ -153,6 +180,7 @@ export default function ShareModal({ open, onClose, dish, currentUser }) {
                       </button>
                     ))}
                   </div>
+                  </>
                 )}
               </div>
             </motion.div>

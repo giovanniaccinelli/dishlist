@@ -1707,6 +1707,29 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 setMediaIndex(selectedIndex >= items.length - 1 ? 0 : selectedIndex + 1);
               }}
             />
+            {claudeUI ? (
+              <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-[10] flex" style={{ gap: 4 }}>
+                {items.map((item, index) => {
+                  const accent = isRestaurantDish(dish) ? "#ff5a5a" : "#ffb020";
+                  const active = index === selectedIndex;
+                  const seen = index < selectedIndex;
+                  return (
+                    <span
+                      key={`${item.cardURL || item.imageURL || index}-${index}`}
+                      className="no-accent-border"
+                      style={{
+                        flex: 1,
+                        height: 4,
+                        borderRadius: 999,
+                        background: active ? accent : seen ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.32)",
+                        boxShadow: active ? `0 0 10px ${accent}, 0 0 0 1px rgba(0,0,0,0.25)` : "0 0 0 1px rgba(0,0,0,0.22)",
+                        transition: "background 200ms ease, box-shadow 200ms ease",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
             <div className="pointer-events-none absolute left-3 right-3 top-3 z-[10] flex gap-1.5">
               {items.map((item, index) => (
                 <span
@@ -1719,6 +1742,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 />
               ))}
             </div>
+            )}
           </>
         ) : null}
       </div>

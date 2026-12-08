@@ -92,7 +92,7 @@ export async function POST(request) {
       });
     // The provider rate-limits bursts (429): wait and retry instead of failing the card.
     let response = null;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       response = await fetch(endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -101,7 +101,7 @@ export async function POST(request) {
       });
       if (response.ok || (response.status !== 429 && response.status < 500)) break;
       const retryAfter = Number(response.headers.get("retry-after"));
-      await new Promise((resolve) => setTimeout(resolve, Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 4000) : 500 * 2 ** attempt));
+      await new Promise((resolve) => setTimeout(resolve, Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 1500) : 350 * (attempt + 1)));
     }
     if (!response.ok) return NextResponse.json({ results: [], reason: "provider_error", status: response.status }, { status: 502 });
     const result = await response.json();

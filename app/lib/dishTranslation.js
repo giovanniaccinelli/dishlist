@@ -92,17 +92,35 @@ function enqueue(task) {
   queue.sort((a, b) => a.priority - b.priority);
   pump();
 }
+let urgentRunning = 0;
+function runTask(task, done) {
+  Promise.resolve()
+    .then(task.run)
+    .catch(() => {})
+    .finally(() => {
+      done();
+      pump();
+    });
+}
+// Taps (priority < 0) start right away in their own lane; background work waits for them.
 function pump() {
-  while (running < CONCURRENCY && queue.length) {
+  for (let i = 0; i < queue.length; ) {
+    if (queue[i].priority < 0) {
+      const [task] = queue.splice(i, 1);
+      urgentRunning += 1;
+      runTask(task, () => {
+        urgentRunning -= 1;
+      });
+    } else {
+      i += 1;
+    }
+  }
+  while (running < CONCURRENCY && urgentRunning === 0 && queue.length) {
     const task = queue.shift();
     running += 1;
-    Promise.resolve()
-      .then(task.run)
-      .catch(() => {})
-      .finally(() => {
-        running -= 1;
-        pump();
-      });
+    runTask(task, () => {
+      running -= 1;
+    });
   }
 }
 
@@ -165,19 +183,28 @@ export function requestDishTranslation(dish, target, priority = 0, { quickOnly =
     if (!Object.keys(fields).length) return;
     const key = partKey(target, dish, part, fields);
     if (loadStore().has(key)) return;
-    const queued = queue.find((item) => item.key === key);
+    const queued = priority >= 0 ? queue.find((item) => item.key === key) : null;
     if (queued) {
       queued.priority = Math.min(queued.priority, priority + offset);
       queue.sort((a, b) => a.priority - b.priority);
       return;
     }
-    if (partState.get(key) === "pending") return; // already running
+    const urgent = priority < 0;
+    if (!urgent && partState.get(key) === "pending") return; // already being prepared
     partState.set(key, "pending");
+    const shownKey = `${target}:${id}`;
     enqueue({
-      key,
+      key: urgent ? `${key}:urgent` : key,
       priority: priority + offset,
       run: async () => {
-        for (let attempt = 1; attempt <= 3; attempt += 1) {
+        // A tapped card keeps trying for as long as its translation is being shown.
+        const maxAttempts = urgent ? 8 : 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+          if (urgent && !shownDishes.has(shownKey)) break;
+          if (loadStore().has(key)) {
+            emit();
+            return;
+          }
           try {
             const [result] = await callTranslate(target, [{ id, fields }]);
             loadStore().set(key, result?.fields || {});
@@ -186,10 +213,11 @@ export function requestDishTranslation(dish, target, priority = 0, { quickOnly =
             emit();
             return;
           } catch {
-            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+            if (attempt < maxAttempts) await new Promise((resolve) => setTimeout(resolve, Math.min(800 * attempt, 3000)));
           }
         }
         partState.delete(key); // will be retried when the card shows up again
+        emit();
       },
     });
   });
@@ -233,7 +261,7 @@ function queueCommentBatch(list, target, priority) {
   const todo = list.filter((comment) => {
     if (!comment?.id || !commentNeedsTranslation(comment, target)) return false;
     const key = commentKey(target, comment);
-    return !loadStore().has(key) && partState.get(key) !== "pending";
+    return !loadStore().has(key) && (priority < 0 || partState.get(key) !== "pending");
   });
   if (!todo.length) {
     // Already queued ones: just move them up if asked with a higher priority.
@@ -314,11 +342,46 @@ export function setDishTranslationShown(dish, target, shown) {
   emit();
 }
 
-// Prepare upcoming cards in the background (name + description), one request at a time.
+// Prepare upcoming cards in the background: their names + descriptions together in ONE request.
 export function prefetchDishTranslations(dishes = [], target) {
   if (!target) return;
-  dishes.forEach((dish, index) => {
-    if (dish) requestDishTranslation(dish, target, 10 + index, { quickOnly: true });
+  const batch = [];
+  dishes.forEach((dish) => {
+    if (!dish || !dishNeedsTranslation(dish, target)) return;
+    const { quick } = dishFieldGroups(dish);
+    if (!Object.keys(quick).length) return;
+    const key = partKey(target, dish, "quick", quick);
+    if (loadStore().has(key) || partState.get(key) === "pending") return;
+    batch.push({ key, id: dishId(dish), fields: quick });
+  });
+  if (!batch.length) return;
+  batch.forEach((entry) => partState.set(entry.key, "pending"));
+  enqueue({
+    key: `batch:${batch.map((entry) => entry.key).join("|")}`,
+    priority: 10,
+    run: async () => {
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        try {
+          const results = await callTranslate(target, batch.map((entry) => ({ id: entry.id, fields: entry.fields })));
+          const byId = new Map(results.map((entry) => [entry.id, entry]));
+          batch.forEach((entry) => {
+            const fields = byId.get(entry.id)?.fields;
+            if (fields && Object.keys(fields).length) {
+              loadStore().set(entry.key, fields);
+              partState.set(entry.key, "done");
+            } else {
+              partState.delete(entry.key);
+            }
+          });
+          saveStore();
+          emit();
+          return;
+        } catch {
+          if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 900 * attempt));
+        }
+      }
+      batch.forEach((entry) => partState.delete(entry.key));
+    },
   });
 }
 

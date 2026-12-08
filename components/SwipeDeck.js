@@ -22,7 +22,7 @@ import { hasDishMedia, isRecipeOnlyDish } from "../app/lib/dishContent";
 import { dispatchPushEvent } from "../app/lib/pushClient";
 import { DishModeBadge, RestaurantMapIcon } from "./DishModeControls";
 import { useLanguage } from "./LanguageProvider";
-import { useClaudeUIEnabled } from "../app/lib/claudeUI";
+import { useClaudeStackEnabled, useClaudeUIEnabled } from "../app/lib/claudeUI";
 import {
   applyDishTranslation,
   dishNeedsTranslation,
@@ -343,6 +343,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const appLanguage = language === "it" ? "it" : "en";
   const translationVersion = useDishTranslationVersion();
   const claudeUI = useClaudeUIEnabled();
+  // "Claude TikTok": vertical side buttons, mode pill top-right, text at the bottom.
+  const claudeStack = useClaudeStackEnabled();
   const [cardLayout, setCardLayout] = useState(() => {
     if (typeof window === "undefined") return "square";
     return window.localStorage.getItem(CARD_LAYOUT_STORAGE_KEY) === "full" ? "full" : "square";
@@ -753,7 +755,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const viewToggleBottom = actionBottom + 12;
   const tagsBottom = actionBottom + 64;
   const commentBottom = tagsBottom + 8;
-  const textBottom = Math.max(88, commentBottom + 4);
+  const textBottom = claudeStack ? actionBottom : Math.max(88, commentBottom + 4);
+  // In the TikTok layout the text stops before the button column on the right.
+  const stackTextRight = 78;
   const recipeContentBottom = Math.max(tagsBottom + 28, 132);
   const currentCardBorderClass = isRestaurantDish(currentCard) ? "border-[#E64646]" : "border-[#E4B43F]";
   const nextCardBorderClass = isRestaurantDish(nextCard) ? "border-[#E64646]" : "border-[#E4B43F]";
@@ -983,7 +987,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     Boolean(resolvedSecondaryActionLabel) &&
     Boolean(tertiaryActionLabel) &&
     Boolean(actionLabel);
-  const shouldMovePrimaryActionTop = Boolean(movePrimaryActionToTopRight && showShoppingListAction && actionLabel && !hasBottomActionRow);
+  const shouldMovePrimaryActionTop = Boolean(!claudeStack && movePrimaryActionToTopRight && showShoppingListAction && actionLabel && !hasBottomActionRow);
   const nextCardScale = useTransform(dragX, [-120, -18, 0, 18, 120], [1, 1, 1, 1, 1]);
 
   const startCardVideo = useCallback((video) => {
@@ -1820,12 +1824,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           ) : null}
         </div>
-        <div className="no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md">
+        <div className={`${claudeStack ? "hidden " : ""}no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`}>
           <Users size={13} strokeWidth={2.25} />
           <span>{Math.max(0, Number(dish.saves || 0))}</span>
         </div>
         {previewHasToggle ? (
-          <div className="pointer-events-none absolute left-5 z-[14]" style={{ bottom: viewToggleBottom }}>
+          <div className="pointer-events-none absolute left-5 z-[14]" style={claudeStack ? { top: 16, right: 16, left: "auto", bottom: "auto" } : { bottom: viewToggleBottom }}>
             <div className="no-accent-border inline-flex h-8 items-center gap-0.5 rounded-full bg-black/82 p-0.5 text-white shadow-[0_8px_22px_rgba(0,0,0,0.24)] backdrop-blur-md">
               <div
                 className="no-accent-border inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold leading-none"
@@ -1840,7 +1844,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           </div>
         ) : null}
         {actionLabel ? (
-          <div className="pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5" style={{ bottom: actionBottom }}>
+          <div className={claudeStack ? "pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 24 } : {}) }}>
             <div className={claudeUI ? "cv-count-btn" : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               <MessageCircle size={28} strokeWidth={2.15} />
@@ -1866,7 +1870,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             }}
           />
         ) : null}
-        <div ref={bottomRef} className="pointer-events-none absolute left-5 right-5 z-[13] text-white" style={{ bottom: textBottom }}>
+        <div ref={bottomRef} className="pointer-events-none absolute left-5 right-5 z-[13] text-white" style={{ bottom: textBottom, ...(claudeStack ? { right: stackTextRight } : {}) }}>
           {!darkMode ? (
             <div className="mb-1 flex items-center gap-2">
               <div className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 ${previewAccentBorder} bg-white/20 text-xs font-bold`}>
@@ -2340,7 +2344,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     e.preventDefault();
                     setStoryHistoryOpen(true);
                   }}
-                  className={darkMode
+                  className={claudeStack
+                    ? "no-accent-border absolute right-4 top-[3.4rem] z-30 inline-flex h-8 items-center gap-1 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md"
+                    : darkMode
                     ? "no-accent-border absolute right-[5.65rem] top-4 z-30 inline-flex h-8 items-center gap-1 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md"
                     : `absolute right-[5.65rem] top-4 z-30 inline-flex h-8 items-center gap-1 rounded-full border-2 ${restaurantAccentBorder} bg-black/65 px-3 text-xs font-semibold leading-none text-white`
                   }
@@ -2360,7 +2366,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   e.preventDefault();
                   if (typeof onSavesPress === "function") onSavesPress(originalCard(currentCard));
                 }}
-                className={darkMode
+                className={claudeStack ? "hidden" : darkMode
                   ? `no-accent-border absolute top-4 right-4 z-30 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`
                   : `absolute top-4 right-4 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border-2 ${restaurantAccentBorder} bg-black/65 px-3 text-xs font-semibold leading-none text-white`
                 }
@@ -2421,7 +2427,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             <div
               data-no-drag="true"
               className={`absolute left-5 z-40`}
-              style={{ bottom: viewToggleBottom }}
+              style={claudeStack ? { top: 16, right: 16, left: "auto", bottom: "auto" } : { bottom: viewToggleBottom }}
               onPointerDownCapture={(e) => e.stopPropagation()}
               onPointerMoveCapture={(e) => e.stopPropagation()}
               onPointerUpCapture={(e) => e.stopPropagation()}
@@ -2567,7 +2573,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 <div
                   ref={bottomMetadataRef}
                   className={`absolute left-5 right-5 text-white z-20`}
-                  style={{ bottom: textBottom, backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+                  style={{ bottom: textBottom, ...(claudeStack ? { right: stackTextRight } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
                 >
                   {!darkMode ? (
                     <div className="flex items-center gap-2 mb-1">
@@ -2973,8 +2979,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
           {!visibleRestaurantMap && (actionLabel || showShoppingListAction) && !hasBottomActionRow ? (
             <div
-              className={`absolute right-6 z-30 flex items-center gap-1.5`}
-              style={{ bottom: actionBottom, backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+              className={claudeStack ? "absolute right-4 z-30 flex flex-col items-center" : `absolute right-6 z-30 flex items-center gap-1.5`}
+              style={{ bottom: actionBottom, ...(claudeStack ? { gap: 24 } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
             >
               <button
                 type="button"

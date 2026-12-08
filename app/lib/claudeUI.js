@@ -58,3 +58,43 @@ export function ClaudeUIClassSync() {
   }, [enabled]);
   return null;
 }
+
+// "Claude TikTok": the Claude version with TikTok-style card controls
+// (vertical action buttons, mode pill top-right). Needs the Claude version on.
+export const CLAUDE_STACK_STORAGE_KEY = "dishlist:claude-stack";
+export const CLAUDE_STACK_CHANGE_EVENT = "dishlist:claude-stack-change";
+
+export function isClaudeStackEnabled() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(CLAUDE_STACK_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setClaudeStackEnabled(enabled) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CLAUDE_STACK_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {}
+  if (enabled) setClaudeUIEnabled(true);
+  window.dispatchEvent(new CustomEvent(CLAUDE_STACK_CHANGE_EVENT, { detail: enabled ? "1" : "0" }));
+}
+
+// True only when both the Claude version and the TikTok layout are on.
+export function useClaudeStackEnabled() {
+  const claudeUI = useClaudeUIEnabled();
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const sync = () => setEnabled(isClaudeStackEnabled());
+    sync();
+    window.addEventListener(CLAUDE_STACK_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CLAUDE_STACK_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  return claudeUI && enabled;
+}

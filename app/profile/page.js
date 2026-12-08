@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { setClaudeUIEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
+import { setClaudeStackEnabled, setClaudeUIEnabled, useClaudeStackEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
 import DishPickerSheet from "../../components/claude/DishPickerSheet";
@@ -931,6 +931,7 @@ export default function Profile() {
   const [profileMapDish, setProfileMapDish] = useState(null);
   const [coloredCardsEnabled, setColoredCardsEnabled] = useState(false);
   const claudeUIEnabled = useClaudeUIEnabled();
+  const claudeStackEnabled = useClaudeStackEnabled();
   const [toast, setToast] = useState("");
   const [toastVariant, setToastVariant] = useState("success");
   const [deleteAccountModal, setDeleteAccountModal] = useState(false);
@@ -4423,6 +4424,25 @@ export default function Profile() {
                     claudeUIEnabled ? "bg-[#2BD36B]" : "bg-black/14"
                   }`}>
                     <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${claudeUIEnabled ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClaudeStackEnabled(!claudeStackEnabled)}
+                  className={`claude-ui-toggle no-accent-border mt-3 flex w-full items-center justify-between rounded-[1.45rem] p-4 text-left ${
+                    darkMode ? "bg-[#141414] text-white" : "bg-white text-black"
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold">Claude TikTok</div>
+                    <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
+                      {language === "it" ? "Versione Claude con i pulsanti in colonna" : "Claude version with stacked side buttons"}
+                    </div>
+                  </div>
+                  <span className={`no-accent-border flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition ${
+                    claudeStackEnabled ? "bg-[#2BD36B]" : "bg-black/14"
+                  }`}>
+                    <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${claudeStackEnabled ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
                   </span>
                 </button>
               </section>

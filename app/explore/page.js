@@ -861,7 +861,7 @@ function ClaudeDishTile({ dish, t, tk, priority = false, onOpen, width = 168 }) 
     <div style={{ width, flex: "none", display: "flex", flexDirection: "column", gap: 8 }}>
       <div
         className="pressable-card no-accent-border"
-        style={{ position: "relative", height: width, borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, boxShadow: `0 8px 18px ${accent.glow}`, background: tk.surface2 }}
+        style={{ position: "relative", height: width, borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, background: tk.surface2 }}
       >
         <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
         <DishRatingBadge dish={dish} className="left-2.5 top-2.5" />
@@ -1090,7 +1090,7 @@ function ClaudeDishTileFluid({ dish, t, tk, priority, onOpen }) {
   const accent = modeAccent(dish);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div className="pressable-card no-accent-border" style={{ position: "relative", aspectRatio: "1 / 1", borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, boxShadow: `0 8px 18px ${accent.glow}`, background: tk.surface2 }}>
+      <div className="pressable-card no-accent-border" style={{ position: "relative", aspectRatio: "1 / 1", borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, background: tk.surface2 }}>
         <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
         <DishRatingBadge dish={dish} className="left-2.5 top-2.5" />
         {hasMedia ? <img src={imageUrl} alt={dish.name} loading={priority ? "eager" : "lazy"} decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}

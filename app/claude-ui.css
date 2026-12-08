@@ -351,11 +351,11 @@ html.claude-ui .explore-dish-preview {
 }
 
 html.claude-ui.dark .explore-dish-preview.default-accent-border {
-  box-shadow: 0 8px 18px rgba(228, 180, 63, 0.16) !important;
+  box-shadow: none !important; /* shadows on photo tiles make iOS paint rows slowly */
 }
 
 html.claude-ui.dark .explore-dish-preview.restaurant-accent-border {
-  box-shadow: 0 8px 18px rgba(230, 70, 70, 0.18) !important;
+  box-shadow: none !important;
 }
 
 html.claude-ui .explore-dish-preview img {
@@ -1459,11 +1459,11 @@ html.claude-ui.claude-ui .cv-dish-grid > div > div.rounded-2xl {
 }
 
 html.claude-ui.claude-ui.dark .cv-dish-grid > div > div.default-accent-border {
-  box-shadow: 0 0 14px rgba(228, 180, 63, 0.2), 0 8px 16px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: none !important; /* perf: no shadows on photo grid tiles */
 }
 
 html.claude-ui.claude-ui.dark .cv-dish-grid > div > div.restaurant-accent-border {
-  box-shadow: 0 0 14px rgba(230, 70, 70, 0.22), 0 8px 16px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: none !important;
 }
 
 html.claude-ui .cv-dish-grid img.h-40,
@@ -1972,7 +1972,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui .cv-edit-place input {
    the field, the input inside is bare. Standalone search inputs get the same
    shape. The map keeps its floating glass search (cv-search-keep). */
 
-html.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg):has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"])) {
+html.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg ~ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"])) {
   min-height: 48px;
   border-radius: 16px !important;
   background: #16161a !important;
@@ -1985,7 +1985,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep
   gap: 10px;
 }
 
-html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) {
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep) > svg ~ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -1998,7 +1998,7 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claud
   outline: none;
 }
 
-html.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg):has(> input) > svg {
+html.claude-ui.claude-ui.claude-ui :is(div, label):not(.cv-search-keep):has(> svg ~ input) > svg {
   flex: none;
   color: rgba(245, 245, 247, 0.45) !important;
 }

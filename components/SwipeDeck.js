@@ -1302,9 +1302,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       }
       const releaseY = dragY.get();
       const startY = Number.isFinite(releaseY) ? releaseY : offsetY;
-      const flyDistance = Math.max(80, viewportHeight * 1.05 + startY);
-      // Match the finger's release speed (ease-out cubic starts at ~3x average speed).
-      const flyDuration = Math.min(0.4, Math.max(0.16, (3 * flyDistance) / Math.max(1, Math.abs(velocityY))));
+
       outgoingClearedRef.current = false;
       setOutgoingSwipe({
         key: `${dish?._key || dish?.id || "dish"}-${Date.now()}`,
@@ -1315,8 +1313,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         targetY: -viewportHeight * 1.05,
         rotateStart: 0,
         rotateEnd: 0,
-        duration: flyDuration,
-        ease: [0.33, 1, 0.68, 1],
+        duration: 0.36,
+        // Spring that starts exactly at the finger's release speed, then settles.
+        springVelocity: Math.min(-400, velocityY),
         borderColor: isRestaurantDish(dish) ? "#E64646" : "#E4B43F",
         borderClass: isRestaurantDish(dish) ? "dish-card-shell--restaurant" : "dish-card-shell--default",
         compactBounds: compactMediaBounds,
@@ -1328,9 +1327,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
     if (down) {
       setIsEjecting(true);
-      const downDistance = Math.max(80, viewportHeight - dragY.get());
-      const downDuration = Math.min(0.34, Math.max(0.14, (3 * downDistance) / Math.max(1, Math.abs(velocityY))));
-      animate(dragY, viewportHeight, { type: "tween", duration: downDuration, ease: [0.33, 1, 0.68, 1] })
+      animate(dragY, viewportHeight, { type: "spring", velocity: Math.max(400, velocityY), stiffness: 240, damping: 31, restDelta: 6, restSpeed: 120 })
         .finished.catch(() => {})
         .finally(() => {
           setIsEjecting(false);
@@ -2208,7 +2205,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               exit={{ opacity: 0 }}
               transition={{
                 x: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
-                y: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
+                y: Number.isFinite(outgoingSwipe.springVelocity)
+                  ? { type: "spring", velocity: outgoingSwipe.springVelocity, stiffness: 240, damping: 31, restDelta: 6, restSpeed: 120 }
+                  : { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
                 rotate: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
                 opacity: { duration: 0.12 },
               }}

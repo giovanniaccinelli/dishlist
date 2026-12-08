@@ -76,9 +76,12 @@ async function callTranslate(target, items, detectOnly) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target, items, detectOnly }),
   });
-  if (!response.ok) return [];
   const data = await response.json().catch(() => null);
-  return Array.isArray(data?.results) ? data.results : [];
+  // A failed request must not be mistaken for "nothing to translate".
+  if (!response.ok || !data || !Array.isArray(data.results)) {
+    throw new Error(data?.reason || `translate_failed_${response.status}`);
+  }
+  return data.results;
 }
 
 // Does this card need translating into `target`? Cached; returns null while unknown.
@@ -91,7 +94,10 @@ export async function detectDishLanguage(dish, target) {
   const id = dishKey(dish);
   if (!id || !target) return;
   const key = `${target}:${id}`;
-  if (detectCache.has(key)) return;
+  const existing = detectCache.get(key);
+  if (existing && existing.status !== "error") return;
+  const attempts = (existing?.attempts || 0) + 1;
+  if (attempts > 3) return;
   const fields = getDishTextFields(dish);
   const sample = {};
   if (fields.name) sample.name = fields.name;
@@ -100,20 +106,24 @@ export async function detectDishLanguage(dish, target) {
     detectCache.set(key, { status: "done", needs: false });
     return;
   }
-  detectCache.set(key, { status: "pending" });
+  detectCache.set(key, { status: "pending", attempts });
   try {
-    const [result] = await callTranslate(target, [{ id, fields: sample }], true);
-    detectCache.set(key, { status: "done", needs: Boolean(result?.needsTranslation) });
+    const results = await callTranslate(target, [{ id, fields: sample }], true);
+    const result = results.find((entry) => entry.id === id);
+    if (!result) throw new Error("missing_result");
+    detectCache.set(key, { status: "done", needs: Boolean(result.needsTranslation) });
+    emit();
   } catch {
-    detectCache.delete(key);
-    return;
+    detectCache.set(key, { status: "error", attempts });
+    setTimeout(() => void detectDishLanguage(dish, target), 2000 * attempts);
   }
-  emit();
 }
 
 export function getDishTranslationStatus(dish, target) {
   return dishCache.get(`${target}:${dishKey(dish)}`)?.status || "";
 }
+
+const isQuickField = (key) => key === "name" || key === "description" || key.startsWith("media");
 
 export async function translateDish(dish, target) {
   const id = dishKey(dish);
@@ -121,19 +131,47 @@ export async function translateDish(dish, target) {
   const key = `${target}:${id}`;
   const existing = dishCache.get(key);
   if (existing && existing.status !== "error") return;
+  const attempts = (existing?.attempts || 0) + 1;
+  if (attempts > 3) return;
   const fields = getDishTextFields(dish);
   if (!Object.keys(fields).length) {
     dishCache.set(key, { status: "done", fields: {} });
     return;
   }
-  dishCache.set(key, { status: "pending", fields: {} });
+  const quick = {};
+  const recipe = {};
+  Object.entries(fields).forEach(([field, value]) => {
+    (isQuickField(field) ? quick : recipe)[field] = value;
+  });
+  const merged = { ...(existing?.fields || {}) };
+  dishCache.set(key, { status: "pending", fields: merged, attempts });
   emit();
+
+  // Two smaller requests in parallel: name/description first, the recipe alongside.
+  const quickRequest = Object.keys(quick).length ? callTranslate(target, [{ id, fields: quick }], false) : Promise.resolve([]);
+  const recipeRequest = Object.keys(recipe).length ? callTranslate(target, [{ id, fields: recipe }], false) : Promise.resolve([]);
+  let failed = false;
   try {
-    const [result] = await callTranslate(target, [{ id, fields }], false);
-    dishCache.set(key, { status: "done", fields: result?.needsTranslation ? result.fields || {} : {} });
+    const [quickResult] = await quickRequest;
+    if (quickResult?.needsTranslation) Object.assign(merged, quickResult.fields || {});
+    dishCache.set(key, { status: "pending", fields: { ...merged }, attempts });
+    emit();
   } catch {
-    dishCache.set(key, { status: "error", fields: {} });
+    failed = true;
   }
+  try {
+    const [recipeResult] = await recipeRequest;
+    if (recipeResult?.needsTranslation) Object.assign(merged, recipeResult.fields || {});
+  } catch {
+    failed = true;
+  }
+  if (failed) {
+    dishCache.set(key, { status: "error", fields: { ...merged }, attempts });
+    emit();
+    setTimeout(() => void translateDish(dish, target), 2500 * attempts);
+    return;
+  }
+  dishCache.set(key, { status: "done", fields: merged, attempts });
   emit();
 }
 
@@ -142,7 +180,7 @@ export async function translateDish(dish, target) {
 export function applyDishTranslation(dish, target) {
   if (!dish || !target) return dish;
   const entry = dishCache.get(`${target}:${dishKey(dish)}`);
-  const fields = entry?.status === "done" ? entry.fields : null;
+  const fields = entry?.fields || null;
   if (!fields || !Object.keys(fields).length) return dish;
   const next = { ...dish, __original: dish.__original || dish, __translated: true };
   ["name", "description", "recipeIngredients", "recipeMethod"].forEach((key) => {
@@ -177,10 +215,11 @@ export async function translateComments(comments = [], target) {
       const entry = byId.get(String(comment.id));
       commentCache.set(`${target}:${comment.id}`, { status: "done", text: entry?.needsTranslation ? entry.fields?.text || "" : "" });
     });
+    emit();
   } catch {
+    // Forget the failed ones so the next opening of the comments retries them.
     todo.forEach((comment) => commentCache.delete(`${target}:${comment.id}`));
   }
-  emit();
 }
 
 export function applyCommentTranslations(comments = [], target) {

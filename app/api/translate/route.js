@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+// Translations of long recipes can take a while; allow more than the default limit.
+export const maxDuration = 60;
+
 // Detects whether user-written dish text (name, description, recipe, photo names,
 // comments) is in a different language than the reader's, and translates it.
 // Same provider setup as /api/ingredients/suggest (Vercel AI Gateway or OpenAI).
@@ -58,7 +61,7 @@ export async function POST(request) {
   const openAiToken = process.env.OPENAI_API_KEY;
   const useGateway = Boolean(gatewayToken);
   const token = gatewayToken || openAiToken;
-  if (!token) return NextResponse.json({ results: [], reason: "missing_ai_key" });
+  if (!token) return NextResponse.json({ results: [], reason: "missing_ai_key" }, { status: 503 });
 
   const endpoint = useGateway ? "https://ai-gateway.vercel.sh/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
   const model = process.env.TRANSLATE_AI_MODEL || process.env.INGREDIENT_AI_MODEL || (useGateway ? DEFAULT_GATEWAY_MODEL : DEFAULT_OPENAI_MODEL);
@@ -75,7 +78,7 @@ export async function POST(request) {
 
   const totalChars = items.reduce((sum, item) => sum + Object.values(item.fields).join("").length, 0);
   const abortController = new AbortController();
-  const timeout = setTimeout(() => abortController.abort(), detectOnly ? 6000 : 15000);
+  const timeout = setTimeout(() => abortController.abort(), detectOnly ? 8000 : 45000);
 
   try {
     const response = await fetch(endpoint, {
@@ -92,7 +95,7 @@ export async function POST(request) {
       }),
       signal: abortController.signal,
     });
-    if (!response.ok) return NextResponse.json({ results: [], reason: "provider_error" });
+    if (!response.ok) return NextResponse.json({ results: [], reason: "provider_error", status: response.status }, { status: 502 });
     const result = await response.json();
     const parsed = safeParseJson(result?.choices?.[0]?.message?.content || "");
     const known = new Map(items.map((item) => [item.id, item]));
@@ -112,7 +115,7 @@ export async function POST(request) {
       });
     return NextResponse.json({ results, model });
   } catch (error) {
-    return NextResponse.json({ results: [], reason: error?.name === "AbortError" ? "timeout" : "error" });
+    return NextResponse.json({ results: [], reason: error?.name === "AbortError" ? "timeout" : "error" }, { status: 504 });
   } finally {
     clearTimeout(timeout);
   }

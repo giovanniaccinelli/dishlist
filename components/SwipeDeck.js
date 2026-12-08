@@ -26,12 +26,11 @@ import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import {
   applyCommentTranslations,
   applyDishTranslation,
-  detectDishLanguage,
+  dishNeedsTranslation,
   getAutoTranslateTarget,
-  getDishNeedsTranslation,
+  requestDishTranslation,
   setAutoTranslateTarget,
   translateComments,
-  translateDish,
   useDishTranslationVersion,
 } from "../app/lib/dishTranslation";
 import { RatingStars } from "./RatingStars";
@@ -581,29 +580,22 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const rawNextCard = deck[currentIndex + 1] || null;
   const nextCard = translationActive ? applyDishTranslation(rawNextCard, appLanguage) : rawNextCard;
   const originalCard = (card) => card?.__original || card;
-  const currentCardNeedsTranslation = !translationActive && rawCurrentCard ? getDishNeedsTranslation(rawCurrentCard, appLanguage) : null;
+  // Instant local check: is this card written in the other language?
+  const currentCardNeedsTranslation = !translationActive && rawCurrentCard ? dishNeedsTranslation(rawCurrentCard, appLanguage) : false;
+  const queueUpcomingTranslations = () => {
+    [deck[currentIndex], deck[currentIndex + 1], deck[currentIndex + 2]].forEach((card, offset) => {
+      if (card) requestDishTranslation(card, appLanguage, offset);
+    });
+  };
 
-  // Every card: the AI checks its language. If it differs from the app's and you're still on
-  // this card when the answer comes back: with translation on for the session it gets translated,
-  // otherwise the "Translate" pill is offered. Swiping away first cancels it for that card.
-  const currentCardIdRef = useRef(null);
-  currentCardIdRef.current = rawCurrentCard?.id || null;
+  // With translation on for the session: the card on screen first, then the next two in the background.
   useEffect(() => {
-    if (!rawCurrentCard) return undefined;
-    const cardId = rawCurrentCard.id;
-    let cancelled = false;
-    (async () => {
-      const needs = await detectDishLanguage(rawCurrentCard, appLanguage);
-      if (cancelled || currentCardIdRef.current !== cardId || !needs) return;
-      if (getAutoTranslateTarget() === appLanguage) void translateDish(rawCurrentCard, appLanguage);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [rawCurrentCard?.id, translationActive, appLanguage]);
+    if (!translationActive || !rawCurrentCard) return;
+    queueUpcomingTranslations();
+  }, [rawCurrentCard?.id, deck[currentIndex + 1]?.id, deck[currentIndex + 2]?.id, translationActive, appLanguage]);
 
   useEffect(() => {
-    if (translationActive && comments.length) void translateComments(comments, appLanguage);
+    if (translationActive && comments.length) translateComments(comments, appLanguage);
   }, [translationActive, comments, appLanguage]);
   const currentCardStableKey = currentCard?.id || currentCard?._key || "";
   const nextCardStableKey = nextCard?.id || nextCard?._key || "";
@@ -1149,7 +1141,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     try {
       const items = await getCommentsForDish(currentCard.id, 30, scope);
       setComments(items);
-      if (getAutoTranslateTarget() === appLanguage) void translateComments(items, appLanguage);
+      if (getAutoTranslateTarget() === appLanguage) translateComments(items, appLanguage);
     } finally {
       setCommentsLoading(false);
     }
@@ -2603,8 +2595,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                           setAutoTranslateTarget("");
                         } else {
                           setAutoTranslateTarget(appLanguage);
-                          if (rawCurrentCard) void translateDish(rawCurrentCard, appLanguage);
-                          if (comments.length) void translateComments(comments, appLanguage);
+                          queueUpcomingTranslations();
+                          if (comments.length) translateComments(comments, appLanguage);
                         }
                       }}
                       className="no-accent-border"

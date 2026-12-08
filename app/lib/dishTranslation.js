@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { detectDishLanguageLocally, detectTextLanguage } from "./languageDetect";
 
-// Session-wide AI translation of user-written dish text.
-// - detect: is this card written in another language than the app's?
-// - once the user taps "translate", every following card (and its comments)
-//   is translated for the rest of the session (sessionStorage).
+// Session-wide translation of user-written dish text (Instagram-style):
+// - the language check runs locally (instant, deterministic, no network);
+// - the AI is only asked to translate, through a small queue (current card first,
+//   then the next ones in the background) so bursts never hit the provider's rate limit;
+// - finished translations are kept on the device, keyed to the exact text.
 
 const SESSION_KEY = "dishlist:auto-translate-target";
-const detectCache = new Map(); // `${target}:${dishId}` -> { status, needs }
-const dishCache = new Map(); // `${target}:${dishId}` -> { status, fields }
-const commentCache = new Map(); // `${target}:${commentId}` -> { status, text }
+const STORE_KEY = "dishlist:translations:v1";
+const STORE_LIMIT = 400;
+const CONCURRENCY = 2;
+
 const listeners = new Set();
 let version = 0;
-
 function emit() {
   version += 1;
   listeners.forEach((listener) => listener(version));
@@ -47,156 +49,162 @@ export function setAutoTranslateTarget(target) {
   emit();
 }
 
-function dishKey(dish) {
-  return String(dish?.id || dish?._key || "");
+// ---------- persistent store (device) ----------
+let store = null;
+function loadStore() {
+  if (store) return store;
+  store = new Map();
+  if (typeof window === "undefined") return store;
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(STORE_KEY) || "[]");
+    if (Array.isArray(raw)) raw.forEach(([key, value]) => store.set(key, value));
+  } catch {}
+  return store;
+}
+let saveTimer = null;
+function saveStore() {
+  if (typeof window === "undefined" || saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      const entries = Array.from(loadStore().entries()).slice(-STORE_LIMIT);
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(entries));
+    } catch {}
+  }, 400);
+}
+function hashText(text) {
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
 }
 
-export function getDishTextFields(dish) {
-  const fields = {};
-  const add = (key, value) => {
-    const text = String(value ?? "").trim();
-    if (text) fields[key] = text;
-  };
-  add("name", dish?.name);
-  add("description", dish?.description);
-  add("recipeIngredients", dish?.recipeIngredients);
-  add("recipeMethod", dish?.recipeMethod);
-  (Array.isArray(dish?.mediaItems) ? dish.mediaItems : []).slice(0, 5).forEach((item, index) => {
-    if (item?.name && String(item.name).trim() !== String(dish?.name || "").trim()) add(`media${index}`, item.name);
-  });
-  (Array.isArray(dish?.recipeIngredientItems) ? dish.recipeIngredientItems : []).slice(0, 30).forEach((item, index) => {
-    add(`ing${index}`, item?.name);
-  });
-  return fields;
+// ---------- queue ----------
+const queue = [];
+let running = 0;
+function enqueue(task) {
+  const existing = queue.find((item) => item.key === task.key);
+  if (existing) {
+    existing.priority = Math.min(existing.priority, task.priority);
+  } else {
+    queue.push(task);
+  }
+  queue.sort((a, b) => a.priority - b.priority);
+  pump();
+}
+function pump() {
+  while (running < CONCURRENCY && queue.length) {
+    const task = queue.shift();
+    running += 1;
+    Promise.resolve()
+      .then(task.run)
+      .catch(() => {})
+      .finally(() => {
+        running -= 1;
+        pump();
+      });
+  }
 }
 
-async function callTranslate(target, items, detectOnly) {
+async function callTranslate(target, items) {
   const response = await fetch("/api/translate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ target, items, detectOnly }),
+    body: JSON.stringify({ target, items }),
   });
   const data = await response.json().catch(() => null);
-  // A failed request must not be mistaken for "nothing to translate".
-  if (!response.ok || !data || !Array.isArray(data.results)) {
-    throw new Error(data?.reason || `translate_failed_${response.status}`);
-  }
+  if (!response.ok || !data || !Array.isArray(data.results)) throw new Error(data?.reason || `translate_failed_${response.status}`);
   return data.results;
 }
 
-// Does this card need translating into `target`? Cached; returns null while unknown.
-export function getDishNeedsTranslation(dish, target) {
-  const entry = detectCache.get(`${target}:${dishKey(dish)}`);
-  return entry?.status === "done" ? entry.needs : null;
+// ---------- dishes ----------
+function dishId(dish) {
+  return String(dish?.id || dish?._key || "");
 }
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Checks whether a card is written in another language than `target`.
-// Awaitable: resolves with true / false once known (null if it could not tell).
-// Concurrent calls for the same card share one request; failures retry up to 3 times.
-export function detectDishLanguage(dish, target) {
-  const id = dishKey(dish);
-  if (!id || !target) return Promise.resolve(null);
-  const key = `${target}:${id}`;
-  const existing = detectCache.get(key);
-  if (existing?.status === "done") return Promise.resolve(existing.needs);
-  if (existing?.status === "pending" && existing.promise) return existing.promise;
-
-  const fields = getDishTextFields(dish);
-  const sample = {};
-  if (fields.name) sample.name = fields.name;
-  if (fields.description) sample.description = fields.description.slice(0, 280);
-  if (!Object.keys(sample).length) {
-    detectCache.set(key, { status: "done", needs: false });
-    return Promise.resolve(false);
-  }
-
-  const promise = (async () => {
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      try {
-        const results = await callTranslate(target, [{ id, fields: sample }], true);
-        const result = results.find((entry) => entry.id === id);
-        if (!result) throw new Error("missing_result");
-        const needs = Boolean(result.needsTranslation);
-        detectCache.set(key, { status: "done", needs });
-        emit();
-        return needs;
-      } catch {
-        if (attempt < 3) await wait(1500 * attempt);
-      }
-    }
-    detectCache.delete(key); // try again the next time this card shows up
-    return null;
-  })();
-  detectCache.set(key, { status: "pending", promise });
-  return promise;
-}
-
-export function getDishTranslationStatus(dish, target) {
-  return dishCache.get(`${target}:${dishKey(dish)}`)?.status || "";
-}
-
-const isQuickField = (key) => key === "name" || key === "description" || key.startsWith("media");
-
-export async function translateDish(dish, target) {
-  const id = dishKey(dish);
-  if (!id || !target) return;
-  const key = `${target}:${id}`;
-  const existing = dishCache.get(key);
-  if (existing && existing.status !== "error") return;
-  const attempts = (existing?.attempts || 0) + 1;
-  if (attempts > 3) return;
-  const fields = getDishTextFields(dish);
-  if (!Object.keys(fields).length) {
-    dishCache.set(key, { status: "done", fields: {} });
-    return;
-  }
+function dishFieldGroups(dish) {
   const quick = {};
   const recipe = {};
-  Object.entries(fields).forEach(([field, value]) => {
-    (isQuickField(field) ? quick : recipe)[field] = value;
+  const add = (bucket, key, value) => {
+    const text = String(value ?? "").trim();
+    if (text) bucket[key] = text;
+  };
+  add(quick, "name", dish?.name);
+  add(quick, "description", dish?.description);
+  (Array.isArray(dish?.mediaItems) ? dish.mediaItems : []).slice(0, 5).forEach((item, index) => {
+    if (item?.name && String(item.name).trim() !== String(dish?.name || "").trim()) add(quick, `media${index}`, item.name);
   });
-  const merged = { ...(existing?.fields || {}) };
-  dishCache.set(key, { status: "pending", fields: merged, attempts });
-  emit();
-
-  // Two smaller requests in parallel: name/description first, the recipe alongside.
-  const quickRequest = Object.keys(quick).length ? callTranslate(target, [{ id, fields: quick }], false) : Promise.resolve([]);
-  const recipeRequest = Object.keys(recipe).length ? callTranslate(target, [{ id, fields: recipe }], false) : Promise.resolve([]);
-  let failed = false;
-  try {
-    const [quickResult] = await quickRequest;
-    if (quickResult?.needsTranslation) Object.assign(merged, quickResult.fields || {});
-    dishCache.set(key, { status: "pending", fields: { ...merged }, attempts });
-    emit();
-  } catch {
-    failed = true;
-  }
-  try {
-    const [recipeResult] = await recipeRequest;
-    if (recipeResult?.needsTranslation) Object.assign(merged, recipeResult.fields || {});
-  } catch {
-    failed = true;
-  }
-  if (failed) {
-    dishCache.set(key, { status: "error", fields: { ...merged }, attempts });
-    emit();
-    setTimeout(() => void translateDish(dish, target), 2500 * attempts);
-    return;
-  }
-  dishCache.set(key, { status: "done", fields: merged, attempts });
-  emit();
+  add(recipe, "recipeIngredients", dish?.recipeIngredients);
+  add(recipe, "recipeMethod", dish?.recipeMethod);
+  (Array.isArray(dish?.recipeIngredientItems) ? dish.recipeIngredientItems : []).slice(0, 30).forEach((item, index) => add(recipe, `ing${index}`, item?.name));
+  return { quick, recipe };
 }
 
-// Returns the dish with translated text laid over it (display only).
-// `__original` keeps the untouched dish for saving / sharing.
+const partState = new Map(); // key -> "pending" | "done"
+
+function partKey(target, dish, part, fields) {
+  return `${target}:${dishId(dish)}:${part}:${hashText(JSON.stringify(fields))}`;
+}
+
+// True when the card is clearly written in the other language (instant, local).
+export function dishNeedsTranslation(dish, target) {
+  if (!dish || !target) return false;
+  const source = detectDishLanguageLocally(dish);
+  return Boolean(source && source !== target);
+}
+
+// Queue the card's translation. priority 0 = the card on screen, higher = upcoming cards.
+export function requestDishTranslation(dish, target, priority = 0) {
+  if (!dish || !target || !dishNeedsTranslation(dish, target)) return;
+  const id = dishId(dish);
+  if (!id) return;
+  const groups = dishFieldGroups(dish);
+  [["quick", groups.quick, 0], ["recipe", groups.recipe, 0.5]].forEach(([part, fields, offset]) => {
+    if (!Object.keys(fields).length) return;
+    const key = partKey(target, dish, part, fields);
+    if (loadStore().has(key)) return;
+    const queued = queue.find((item) => item.key === key);
+    if (queued) {
+      queued.priority = Math.min(queued.priority, priority + offset);
+      queue.sort((a, b) => a.priority - b.priority);
+      return;
+    }
+    if (partState.get(key) === "pending") return; // already running
+    partState.set(key, "pending");
+    enqueue({
+      key,
+      priority: priority + offset,
+      run: async () => {
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            const [result] = await callTranslate(target, [{ id, fields }]);
+            loadStore().set(key, result?.fields || {});
+            partState.set(key, "done");
+            saveStore();
+            emit();
+            return;
+          } catch {
+            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+          }
+        }
+        partState.delete(key); // will be retried when the card shows up again
+      },
+    });
+  });
+}
+
+// The dish with translated text laid over it (display only); `__original` is kept for saving.
 export function applyDishTranslation(dish, target) {
   if (!dish || !target) return dish;
-  const entry = dishCache.get(`${target}:${dishKey(dish)}`);
-  const fields = entry?.fields || null;
-  if (!fields || !Object.keys(fields).length) return dish;
-  const next = { ...dish, __original: dish.__original || dish, __translated: true };
+  const groups = dishFieldGroups(dish);
+  const fields = {};
+  ["quick", "recipe"].forEach((part) => {
+    const partFields = groups[part];
+    if (!Object.keys(partFields).length) return;
+    const translated = loadStore().get(partKey(target, dish, part, partFields));
+    if (translated) Object.assign(fields, translated);
+  });
+  if (!Object.keys(fields).length) return dish;
+  const next = { ...dish, __original: dish.__original || dish, __translated: Boolean(fields.name || fields.description) };
   ["name", "description", "recipeIngredients", "recipeMethod"].forEach((key) => {
     if (fields[key]) next[key] = fields[key];
   });
@@ -213,33 +221,56 @@ export function applyDishTranslation(dish, target) {
   return next;
 }
 
-export async function translateComments(comments = [], target) {
+// ---------- comments ----------
+function commentKey(target, comment) {
+  return `${target}:c:${comment?.id}:${hashText(String(comment?.text || ""))}`;
+}
+
+export function translateComments(comments = [], target) {
   if (!target) return;
-  const todo = comments.filter((comment) => comment?.id && String(comment?.text || "").trim() && !commentCache.has(`${target}:${comment.id}`));
+  const todo = comments.filter((comment) => {
+    if (!comment?.id || !String(comment?.text || "").trim()) return false;
+    const source = detectTextLanguage(comment.text);
+    if (!source || source === target) return false;
+    const key = commentKey(target, comment);
+    return !loadStore().has(key) && partState.get(key) !== "pending";
+  });
   if (!todo.length) return;
-  todo.forEach((comment) => commentCache.set(`${target}:${comment.id}`, { status: "pending" }));
-  try {
-    const results = await callTranslate(
-      target,
-      todo.map((comment) => ({ id: String(comment.id), fields: { text: String(comment.text) } })),
-      false
-    );
-    const byId = new Map(results.map((entry) => [entry.id, entry]));
-    todo.forEach((comment) => {
-      const entry = byId.get(String(comment.id));
-      commentCache.set(`${target}:${comment.id}`, { status: "done", text: entry?.needsTranslation ? entry.fields?.text || "" : "" });
-    });
-    emit();
-  } catch {
-    // Forget the failed ones so the next opening of the comments retries them.
-    todo.forEach((comment) => commentCache.delete(`${target}:${comment.id}`));
-  }
+  const batchKey = `${target}:comments:${todo.map((comment) => comment.id).join(",")}`;
+  todo.forEach((comment) => partState.set(commentKey(target, comment), "pending"));
+  enqueue({
+    key: batchKey,
+    priority: 0.25,
+    run: async () => {
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        try {
+          const results = await callTranslate(
+            target,
+            todo.map((comment) => ({ id: String(comment.id), fields: { text: String(comment.text) } }))
+          );
+          const byId = new Map(results.map((entry) => [entry.id, entry]));
+          todo.forEach((comment) => {
+            const text = byId.get(String(comment.id))?.fields?.text || "";
+            const key = commentKey(target, comment);
+            if (text) loadStore().set(key, { text });
+            partState.set(key, "done");
+          });
+          saveStore();
+          emit();
+          return;
+        } catch {
+          if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+        }
+      }
+      todo.forEach((comment) => partState.delete(commentKey(target, comment)));
+    },
+  });
 }
 
 export function applyCommentTranslations(comments = [], target) {
   if (!target) return comments;
   return comments.map((comment) => {
-    const entry = commentCache.get(`${target}:${comment?.id}`);
-    return entry?.status === "done" && entry.text ? { ...comment, text: entry.text, __translated: true } : comment;
+    const entry = loadStore().get(commentKey(target, comment));
+    return entry?.text ? { ...comment, text: entry.text, __translated: true } : comment;
   });
 }

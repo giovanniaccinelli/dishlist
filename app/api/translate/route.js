@@ -74,17 +74,14 @@ export async function POST(request) {
   ];
   const instructions = detectOnly
     ? `${rules.join(" ")} For each item return its id, the ISO 639-1 code of its language as "source", and needsTranslation. Return JSON only: {"results":[{"id":"...","source":"it","needsTranslation":true}]}`
-    : `${rules.join(" ")} For each item: return its id, "source" (ISO 639-1) and needsTranslation. When needsTranslation is true, translate every field into natural ${targetName}, keeping the same keys, keeping famous dish names in their usual form, keeping line breaks, bullet points, quantities and emojis. Return JSON only: {"results":[{"id":"...","source":"it","needsTranslation":true,"fields":{"key":"translated text"}}]}`;
+    : `Translate user-written food app texts into natural ${targetName}. For each item return its id and "fields" with exactly the same keys, every value translated into ${targetName}. If a value is already ${targetName}, return it unchanged. Keep famous dish names in their usual form (e.g. Carbonara, Tiramisù, Pad Thai), keep line breaks, bullet points, quantities, numbers and emojis. Return JSON only: {"results":[{"id":"...","fields":{"key":"translated text"}}]}`;
 
   const totalChars = items.reduce((sum, item) => sum + Object.values(item.fields).join("").length, 0);
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), detectOnly ? 8000 : 45000);
 
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const requestBody = JSON.stringify({
         model,
         temperature: 0,
         max_tokens: detectOnly ? 60 + items.length * 30 : Math.min(6000, 200 + Math.ceil(totalChars * 0.8)),
@@ -92,9 +89,20 @@ export async function POST(request) {
           { role: "system", content: instructions },
           { role: "user", content: JSON.stringify({ items }) },
         ],
-      }),
-      signal: abortController.signal,
-    });
+      });
+    // The provider rate-limits bursts (429): wait and retry instead of failing the card.
+    let response = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: requestBody,
+        signal: abortController.signal,
+      });
+      if (response.ok || (response.status !== 429 && response.status < 500)) break;
+      const retryAfter = Number(response.headers.get("retry-after"));
+      await new Promise((resolve) => setTimeout(resolve, Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 4000) : 500 * 2 ** attempt));
+    }
     if (!response.ok) return NextResponse.json({ results: [], reason: "provider_error", status: response.status }, { status: 502 });
     const result = await response.json();
     const parsed = safeParseJson(result?.choices?.[0]?.message?.content || "");
@@ -105,7 +113,7 @@ export async function POST(request) {
         const original = known.get(String(entry.id));
         const needsTranslation = Boolean(entry.needsTranslation);
         const fields = {};
-        if (!detectOnly && needsTranslation && entry.fields && typeof entry.fields === "object") {
+        if (!detectOnly && entry.fields && typeof entry.fields === "object") {
           Object.keys(original.fields).forEach((key) => {
             const value = String(entry.fields[key] ?? "").trim();
             if (value) fields[key] = value.slice(0, MAX_FIELD_LENGTH);

@@ -779,7 +779,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const commentBottom = tagsBottom + 8;
   const textBottom = Math.max(88, commentBottom + 4);
   // In the TikTok layout the text stops before the button column on the right.
-  const stackTextRight = 78;
+  const stackTextRight = 66;
   const recipeContentBottom = Math.max(tagsBottom + 28, 132);
   const currentCardBorderClass = isRestaurantDish(currentCard) ? "border-[#E64646]" : "border-[#E4B43F]";
   const nextCardBorderClass = isRestaurantDish(nextCard) ? "border-[#E64646]" : "border-[#E4B43F]";
@@ -873,7 +873,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   // TikTok layout: the dish text sits right on top of whatever is below it. With no
   // piatto / ricetta pill underneath it drops to the bottom of the card.
   const currentHasViewPill = Boolean(((darkMode && hasAnyRecipeText) || hasRestaurantMapView) && !currentCardRecipeOnly && !currentCardNoMediaSingleSide);
-  const stackTextBottom = currentHasViewPill ? textBottom : actionBottom + 4;
+  const stackTextBottom = currentHasViewPill ? viewToggleBottom + 32 + 10 : actionBottom + 4;
   const visibleRecipe = currentCardRecipeOnly || currentCardNoMediaRecipeSide || (!currentCardNoMediaSingleSide && showRecipe);
   const visibleRestaurantMap = visibleRecipe && hasRestaurantMapView;
   const showShoppingListAction = Boolean(onShoppingListAction) && !currentCardIsRestaurant && !visibleRestaurantMap;
@@ -1932,7 +1932,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           </div>
         ) : null}
         {actionLabel ? (
-          <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 18 } : {}) }}>
+          <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}) }}>
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               <MessageCircle size={28} strokeWidth={2.15} fill={claudeStack ? "currentColor" : "none"} />
@@ -1945,7 +1945,6 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             {claudeStack ? (
               <div className="cv-count-btn cv-count-btn--stack cv-stack-share">
                 <ShareArrowIcon />
-                <span className="cv-count">{appLanguage === "it" ? "Invia" : "Send"}</span>
               </div>
             ) : null}
             <div className={actionClassName || "add-action-btn no-accent-border w-14 h-14 text-[36px]"}>
@@ -1957,14 +1956,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[12]"
             style={{
-              height: claudeStack ? `min(78%, ${Math.round((previewHasToggle ? textBottom : actionBottom + 4) + 230)}px)` : claudeUI ? "58%" : "42%",
+              height: claudeStack ? `min(78%, ${Math.round((previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) + 230)}px)` : claudeUI ? "58%" : "42%",
               background: claudeUI
                 ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
                 : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
             }}
           />
         ) : null}
-        <div ref={bottomRef} className="pointer-events-none absolute left-5 right-5 z-[13] text-white" style={{ bottom: claudeStack && !previewHasToggle ? actionBottom + 4 : textBottom, ...(claudeStack ? { right: stackTextRight } : {}) }}>
+        <div ref={bottomRef} className="pointer-events-none absolute left-5 right-5 z-[13] text-white" style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: stackTextRight } : {}) }}>
           {!darkMode ? (
             <div className="mb-1 flex items-center gap-2">
               <div className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 ${previewAccentBorder} bg-white/20 text-xs font-bold`}>
@@ -3072,7 +3071,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           {!visibleRestaurantMap && (actionLabel || showShoppingListAction) && !hasBottomActionRow ? (
             <div
               className={claudeStack ? "cv-stack-col absolute right-4 z-30 flex flex-col items-center" : `absolute right-6 z-30 flex items-center gap-1.5`}
-              style={{ bottom: actionBottom, ...(claudeStack ? { gap: 18 } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+              style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
             >
               <button
                 type="button"
@@ -3131,7 +3130,6 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   aria-label={appLanguage === "it" ? "Invia piatto" : "Send dish"}
                 >
                   <ShareArrowIcon />
-                  <span className="cv-count">{appLanguage === "it" ? "Invia" : "Send"}</span>
                 </button>
               ) : null}
               {showShoppingListAction ? (

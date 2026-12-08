@@ -29,7 +29,6 @@ import {
   detectDishLanguage,
   getAutoTranslateTarget,
   getDishNeedsTranslation,
-  getDishTranslationStatus,
   setAutoTranslateTarget,
   translateComments,
   translateDish,
@@ -583,18 +582,25 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const nextCard = translationActive ? applyDishTranslation(rawNextCard, appLanguage) : rawNextCard;
   const originalCard = (card) => card?.__original || card;
   const currentCardNeedsTranslation = !translationActive && rawCurrentCard ? getDishNeedsTranslation(rawCurrentCard, appLanguage) : null;
-  const currentCardTranslationStatus = translationActive && rawCurrentCard ? getDishTranslationStatus(rawCurrentCard, appLanguage) : "";
 
-  // Detect the card's language (cheap) or, once translation is on for the session, translate it and the next one.
+  // Every card: the AI checks its language. If it differs from the app's and you're still on
+  // this card when the answer comes back: with translation on for the session it gets translated,
+  // otherwise the "Translate" pill is offered. Swiping away first cancels it for that card.
+  const currentCardIdRef = useRef(null);
+  currentCardIdRef.current = rawCurrentCard?.id || null;
   useEffect(() => {
-    if (!rawCurrentCard) return;
-    if (translationActive) {
-      void translateDish(rawCurrentCard, appLanguage);
-      if (rawNextCard) void translateDish(rawNextCard, appLanguage);
-    } else {
-      void detectDishLanguage(rawCurrentCard, appLanguage);
-    }
-  }, [rawCurrentCard?.id, rawNextCard?.id, translationActive, appLanguage]);
+    if (!rawCurrentCard) return undefined;
+    const cardId = rawCurrentCard.id;
+    let cancelled = false;
+    (async () => {
+      const needs = await detectDishLanguage(rawCurrentCard, appLanguage);
+      if (cancelled || currentCardIdRef.current !== cardId || !needs) return;
+      if (getAutoTranslateTarget() === appLanguage) void translateDish(rawCurrentCard, appLanguage);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rawCurrentCard?.id, translationActive, appLanguage]);
 
   useEffect(() => {
     if (translationActive && comments.length) void translateComments(comments, appLanguage);
@@ -2584,7 +2590,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       )}
                     </div>
                   ) : null}
-                  {currentCardNeedsTranslation || (translationActive && (currentCardTranslationStatus === "pending" || currentCard?.__translated)) ? (
+                  {currentCardNeedsTranslation || (translationActive && currentCard?.__translated) ? (
                     <button
                       type="button"
                       data-no-drag="true"
@@ -2620,15 +2626,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                         pointerEvents: "auto",
                       }}
                     >
-                      {translationActive && currentCardTranslationStatus === "pending" ? (
-                        <span className="dishlist-action-spinner h-3 w-3" />
-                      ) : (
-                        <Languages size={14} strokeWidth={2.3} />
-                      )}
+                      <Languages size={14} strokeWidth={2.3} />
                       {translationActive
-                        ? currentCardTranslationStatus === "pending"
-                          ? appLanguage === "it" ? "Traduzione…" : "Translating…"
-                          : appLanguage === "it" ? "Tradotto · Mostra originale" : "Translated · Show original"
+                        ? appLanguage === "it" ? "Tradotto · Mostra originale" : "Translated · Show original"
                         : appLanguage === "it" ? "Traduci in italiano" : "Translate to English"}
                     </button>
                   ) : null}

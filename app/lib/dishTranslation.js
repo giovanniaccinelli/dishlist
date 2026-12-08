@@ -90,33 +90,47 @@ export function getDishNeedsTranslation(dish, target) {
   return entry?.status === "done" ? entry.needs : null;
 }
 
-export async function detectDishLanguage(dish, target) {
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Checks whether a card is written in another language than `target`.
+// Awaitable: resolves with true / false once known (null if it could not tell).
+// Concurrent calls for the same card share one request; failures retry up to 3 times.
+export function detectDishLanguage(dish, target) {
   const id = dishKey(dish);
-  if (!id || !target) return;
+  if (!id || !target) return Promise.resolve(null);
   const key = `${target}:${id}`;
   const existing = detectCache.get(key);
-  if (existing && existing.status !== "error") return;
-  const attempts = (existing?.attempts || 0) + 1;
-  if (attempts > 3) return;
+  if (existing?.status === "done") return Promise.resolve(existing.needs);
+  if (existing?.status === "pending" && existing.promise) return existing.promise;
+
   const fields = getDishTextFields(dish);
   const sample = {};
   if (fields.name) sample.name = fields.name;
   if (fields.description) sample.description = fields.description.slice(0, 280);
   if (!Object.keys(sample).length) {
     detectCache.set(key, { status: "done", needs: false });
-    return;
+    return Promise.resolve(false);
   }
-  detectCache.set(key, { status: "pending", attempts });
-  try {
-    const results = await callTranslate(target, [{ id, fields: sample }], true);
-    const result = results.find((entry) => entry.id === id);
-    if (!result) throw new Error("missing_result");
-    detectCache.set(key, { status: "done", needs: Boolean(result.needsTranslation) });
-    emit();
-  } catch {
-    detectCache.set(key, { status: "error", attempts });
-    setTimeout(() => void detectDishLanguage(dish, target), 2000 * attempts);
-  }
+
+  const promise = (async () => {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const results = await callTranslate(target, [{ id, fields: sample }], true);
+        const result = results.find((entry) => entry.id === id);
+        if (!result) throw new Error("missing_result");
+        const needs = Boolean(result.needsTranslation);
+        detectCache.set(key, { status: "done", needs });
+        emit();
+        return needs;
+      } catch {
+        if (attempt < 3) await wait(1500 * attempt);
+      }
+    }
+    detectCache.delete(key); // try again the next time this card shows up
+    return null;
+  })();
+  detectCache.set(key, { status: "pending", promise });
+  return promise;
 }
 
 export function getDishTranslationStatus(dish, target) {

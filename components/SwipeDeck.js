@@ -1296,9 +1296,15 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 820;
     if (up) {
       setIsEjecting(true);
-      if (trackSwipes && typeof onSwiped === "function") onSwiped(dish.id);
+      if (trackSwipes && typeof onSwiped === "function") {
+        // Defer bookkeeping so it doesn't compete with the release animation.
+        window.setTimeout(() => onSwiped(dish.id), 450);
+      }
       const releaseY = dragY.get();
       const startY = Number.isFinite(releaseY) ? releaseY : offsetY;
+      const flyDistance = Math.max(80, viewportHeight * 1.05 + startY);
+      // Match the finger's release speed (ease-out cubic starts at ~3x average speed).
+      const flyDuration = Math.min(0.4, Math.max(0.16, (3 * flyDistance) / Math.max(1, Math.abs(velocityY))));
       outgoingClearedRef.current = false;
       setOutgoingSwipe({
         key: `${dish?._key || dish?.id || "dish"}-${Date.now()}`,
@@ -1309,7 +1315,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         targetY: -viewportHeight * 1.05,
         rotateStart: 0,
         rotateEnd: 0,
-        duration: 0.36,
+        duration: flyDuration,
+        ease: [0.33, 1, 0.68, 1],
         borderColor: isRestaurantDish(dish) ? "#E64646" : "#E4B43F",
         borderClass: isRestaurantDish(dish) ? "dish-card-shell--restaurant" : "dish-card-shell--default",
         compactBounds: compactMediaBounds,
@@ -1321,7 +1328,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
     if (down) {
       setIsEjecting(true);
-      animate(dragY, viewportHeight, { type: "tween", duration: 0.24, ease: [0.32, 0.72, 0, 1] })
+      const downDistance = Math.max(80, viewportHeight - dragY.get());
+      const downDuration = Math.min(0.34, Math.max(0.14, (3 * downDistance) / Math.max(1, Math.abs(velocityY))));
+      animate(dragY, viewportHeight, { type: "tween", duration: downDuration, ease: [0.33, 1, 0.68, 1] })
         .finished.catch(() => {})
         .finally(() => {
           setIsEjecting(false);
@@ -2005,7 +2014,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               <p className="text-lg font-semibold leading-none">{dish.ownerName || "Unknown"}</p>
             </div>
           ) : null}
-          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" style={claudeStack ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" } : undefined}>{activeDishName}</div>
+          <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" >{claudeStack ? <span className="block" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}>{activeDishName}</span> : activeDishName}</div>
           {dish.description || previewDishLink ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/80">
               {dish.description ? (
@@ -2180,9 +2189,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               }}
               exit={{ opacity: 0 }}
               transition={{
-                x: { type: "tween", duration: outgoingSwipe.duration, ease: "linear" },
-                y: { type: "tween", duration: outgoingSwipe.duration, ease: "linear" },
-                rotate: { type: "tween", duration: outgoingSwipe.duration, ease: "linear" },
+                x: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
+                y: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
+                rotate: { type: "tween", duration: outgoingSwipe.duration, ease: outgoingSwipe.ease || "linear" },
                 opacity: { duration: 0.12 },
               }}
               style={{
@@ -2240,7 +2249,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           ref={currentCardShellRef}
           key={currentCard._key}
           drag={disabled || disableSwipeGestures || isEjecting || scrollPanelActive || visibleRestaurantMap ? false : claudeStack ? "y" : true}
-          dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+          dragConstraints={claudeStack ? undefined : { left: 0, right: 0, top: 0, bottom: 0 }}
           dragElastic={0.74}
           dragMomentum={false}
           style={{
@@ -2770,11 +2779,19 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       e.preventDefault();
                       router.push(`/dishes?q=${encodeURIComponent(currentActiveDishName || "")}`);
                     }}
-                    ref={stackTitleRef}
                     className="cv-dish-title m-0 block w-full appearance-none bg-transparent p-0 text-left text-2xl font-bold leading-[2rem] text-white"
-                    style={claudeStack && !stackTitleExpanded ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" } : undefined}
                   >
-                    {currentActiveDishName}
+                    {claudeStack ? (
+                      <span
+                        ref={stackTitleRef}
+                        className="block"
+                        style={stackTitleExpanded ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}
+                      >
+                        {currentActiveDishName}
+                      </span>
+                    ) : (
+                      currentActiveDishName
+                    )}
                   </button>
                   {claudeStack && (stackTitleClamped || stackTitleExpanded) ? (
                     <button

@@ -1883,6 +1883,23 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     return getActiveMediaItemForDish(dish)?.name || dish?.name || "";
   };
 
+  // Claude TikTok: shade that hugs the text block (lives inside it, so every copy of the card —
+  // current, next, flying-off — carries the exact same shade).
+  const renderStackTextShade = (textBottomPx) => (
+    <div
+      aria-hidden="true"
+      className="cv-stack-shade pointer-events-none absolute"
+      style={{
+        zIndex: -1,
+        left: -20,
+        right: -stackTextRight,
+        top: -64,
+        bottom: -textBottomPx,
+        background: "linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.46) 38%, rgba(0,0,0,0.2) 72%, rgba(0,0,0,0) 100%)",
+      }}
+    />
+  );
+
   const renderPreviewChrome = (dish, { compact = false, topRef = null, bottomRef = null } = {}) => {
     if (!dish) return null;
     const activeDishName = getActiveMediaDisplayName(dish);
@@ -1990,18 +2007,19 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           </div>
         ) : null}
-        {!compact ? (
+        {!compact && !claudeStack ? (
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[12]"
             style={{
-              height: claudeStack ? `min(78%, ${Math.round((previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) + 230)}px)` : claudeUI ? "58%" : "42%",
+              height: claudeUI ? "58%" : "42%",
               background: claudeUI
                 ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
                 : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
             }}
           />
         ) : null}
-        <div ref={bottomRef} className="pointer-events-none absolute left-5 right-5 z-[13] text-white" style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: stackTextRight } : {}) }}>
+        <div ref={bottomRef} className={`pointer-events-none absolute left-5 right-5 z-[13] text-white${claudeStack ? " cv-stack-meta" : ""}`} style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: stackTextRight, isolation: "isolate" } : {}) }}>
+          {claudeStack && !compact ? renderStackTextShade(previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : null}
           {!darkMode ? (
             <div className="mb-1 flex items-center gap-2">
               <div className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 ${previewAccentBorder} bg-white/20 text-xs font-bold`}>
@@ -2685,12 +2703,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   aria-hidden="true"
                 />
               ) : null}
-              {!visibleRecipe && !squareCardLayout ? (
+              {!visibleRecipe && !squareCardLayout && !claudeStack ? (
                 <div
                   className="pointer-events-none absolute inset-x-0 bottom-0 z-[15]"
                   style={{
                     ...(claudeUI ? { zIndex: 20 } : null),
-                    height: claudeStack && bottomMetadataHeight ? `min(78%, ${Math.round(stackTextBottom + bottomMetadataHeight + 150)}px)` : claudeUI ? "58%" : "42%",
+                    height: claudeUI ? "58%" : "42%",
                     background: claudeUI
                       ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
                       : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
@@ -2701,9 +2719,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               {!visibleRecipe ? (
                 <div
                   ref={bottomMetadataRef}
-                  className={`absolute left-5 right-5 text-white z-20`}
-                  style={{ bottom: claudeStack ? stackTextBottom : textBottom, ...(claudeStack ? { right: stackTextRight } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+                  className={`absolute left-5 right-5 text-white z-20${claudeStack ? " cv-stack-meta" : ""}`}
+                  style={{ bottom: claudeStack ? stackTextBottom : textBottom, ...(claudeStack ? { right: stackTextRight, isolation: "isolate" } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
                 >
+                  {claudeStack && !squareCardLayout ? renderStackTextShade(stackTextBottom) : null}
                   {!darkMode ? (
                     <div className="flex items-center gap-2 mb-1">
                       <div className={`w-7 h-7 rounded-full border-2 ${restaurantAccentBorder} bg-white/20 overflow-hidden flex items-center justify-center text-xs font-bold`}>

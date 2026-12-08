@@ -2152,3 +2152,9 @@ html.claude-ui.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack.cv-stack-sh
   width: 1.95rem;
   height: 1.95rem;
 }
+
+/* Claude TikTok: tight shade behind the text; legibility comes mostly from text shadow. */
+html.claude-ui.claude-ui .cv-stack-meta,
+html.claude-ui.claude-ui .cv-stack-meta .cv-dish-title {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 14px rgba(0, 0, 0, 0.45) !important;
+}

@@ -10,7 +10,7 @@ import {
 } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart, ChefHat } from "lucide-react";
+import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart, ChefHat, Languages } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import StoryHistoryModal from "./StoryHistoryModal";
 import AppToast from "./AppToast";
@@ -23,6 +23,18 @@ import { dispatchPushEvent } from "../app/lib/pushClient";
 import { DishModeBadge, RestaurantMapIcon } from "./DishModeControls";
 import { useLanguage } from "./LanguageProvider";
 import { useClaudeUIEnabled } from "../app/lib/claudeUI";
+import {
+  applyCommentTranslations,
+  applyDishTranslation,
+  detectDishLanguage,
+  getAutoTranslateTarget,
+  getDishNeedsTranslation,
+  getDishTranslationStatus,
+  setAutoTranslateTarget,
+  translateComments,
+  translateDish,
+  useDishTranslationVersion,
+} from "../app/lib/dishTranslation";
 import { RatingStars } from "./RatingStars";
 import { formatDishPrice } from "../app/lib/dishPrice";
 import { getDishIngredientItems, getIngredientPillStyle } from "../app/lib/ingredients";
@@ -330,7 +342,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   showStoryHistoryCounter = false,
 }, ref) {
   const router = useRouter();
-  const { darkMode, t } = useLanguage();
+  const { darkMode, t, language } = useLanguage();
+  const appLanguage = language === "it" ? "it" : "en";
+  const translationVersion = useDishTranslationVersion();
+  const translationActive = getAutoTranslateTarget() === appLanguage;
   const claudeUI = useClaudeUIEnabled();
   const [cardLayout, setCardLayout] = useState(() => {
     if (typeof window === "undefined") return "square";
@@ -558,8 +573,32 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
   }, [dishes, deck, currentIndex, deckInitialized, preserveContinuity, initialIndex]);
 
-  const currentCard = useMemo(() => deck[currentIndex] || null, [deck, currentIndex]);
-  const nextCard = deck[currentIndex + 1] || null;
+  const rawCurrentCard = useMemo(() => deck[currentIndex] || null, [deck, currentIndex]);
+  // Translated text is laid over the card for display only; `__original` is what gets saved / shared.
+  const currentCard = useMemo(
+    () => (translationActive ? applyDishTranslation(rawCurrentCard, appLanguage) : rawCurrentCard),
+    [rawCurrentCard, translationActive, appLanguage, translationVersion]
+  );
+  const rawNextCard = deck[currentIndex + 1] || null;
+  const nextCard = translationActive ? applyDishTranslation(rawNextCard, appLanguage) : rawNextCard;
+  const originalCard = (card) => card?.__original || card;
+  const currentCardNeedsTranslation = !translationActive && rawCurrentCard ? getDishNeedsTranslation(rawCurrentCard, appLanguage) : null;
+  const currentCardTranslationStatus = translationActive && rawCurrentCard ? getDishTranslationStatus(rawCurrentCard, appLanguage) : "";
+
+  // Detect the card's language (cheap) or, once translation is on for the session, translate it and the next one.
+  useEffect(() => {
+    if (!rawCurrentCard) return;
+    if (translationActive) {
+      void translateDish(rawCurrentCard, appLanguage);
+      if (rawNextCard) void translateDish(rawNextCard, appLanguage);
+    } else {
+      void detectDishLanguage(rawCurrentCard, appLanguage);
+    }
+  }, [rawCurrentCard?.id, rawNextCard?.id, translationActive, appLanguage]);
+
+  useEffect(() => {
+    if (translationActive && comments.length) void translateComments(comments, appLanguage);
+  }, [translationActive, comments, appLanguage]);
   const currentCardStableKey = currentCard?.id || currentCard?._key || "";
   const nextCardStableKey = nextCard?.id || nextCard?._key || "";
   useEffect(() => {
@@ -597,7 +636,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
   useEffect(() => {
     if (typeof onIndexChange === "function") {
-      onIndexChange(currentIndex, currentCard);
+      onIndexChange(currentIndex, originalCard(currentCard));
     }
   }, [currentIndex, currentCard?._key, onIndexChange]);
 
@@ -670,7 +709,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     let cancelled = false;
     let idleId = null;
     let timeoutId = null;
-    onCardViewed?.(currentCard);
+    onCardViewed?.(originalCard(currentCard));
     setComments([]);
     setDishCommentCount(0);
     setRecipeCommentCount(0);
@@ -1104,6 +1143,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     try {
       const items = await getCommentsForDish(currentCard.id, 30, scope);
       setComments(items);
+      if (getAutoTranslateTarget() === appLanguage) void translateComments(items, appLanguage);
     } finally {
       setCommentsLoading(false);
     }
@@ -1231,7 +1271,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       setActionLoading(false);
       return;
     }
-    Promise.resolve(onAction(card))
+    Promise.resolve(onAction(originalCard(card)))
       .then((result) => {
         if (result && typeof result === "object" && result.skipToast) {
           return;
@@ -1303,7 +1343,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     setSecondaryActionLoading(true);
     if (dismissOnSecondaryAction) advanceCard();
     resetDragPosition();
-    Promise.resolve(onSecondaryAction(card))
+    Promise.resolve(onSecondaryAction(originalCard(card)))
       .then((result) => {
         if (result === false) {
           void hapticError();
@@ -1341,7 +1381,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     void hapticImpact("light");
     if (dismissOnTertiaryAction) advanceCard();
     resetDragPosition();
-    Promise.resolve(onTertiaryAction(card)).catch((err) => {
+    Promise.resolve(onTertiaryAction(originalCard(card))).catch((err) => {
       console.error("Deck tertiary action failed:", err);
       setToastVariant("error");
       setToast("Action failed");
@@ -1359,7 +1399,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const card = currentCard;
     setShoppingActionLoading(true);
     void hapticImpact("medium");
-    Promise.resolve(onShoppingListAction(card))
+    Promise.resolve(onShoppingListAction(originalCard(card)))
       .then((result) => {
         if (result?.ok === false) {
           void hapticError();
@@ -1424,7 +1464,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         setToastVariant("swipe");
         setToast(rightSwipeToast);
         setTimeout(() => setToast(""), 1450);
-        Promise.resolve(onRightSwipe(dish))
+        Promise.resolve(onRightSwipe(originalCard(dish)))
           .then((result) => {
             if (result === false) {
               void hapticError();
@@ -2304,7 +2344,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
-                  if (typeof onSavesPress === "function") onSavesPress(currentCard);
+                  if (typeof onSavesPress === "function") onSavesPress(originalCard(currentCard));
                 }}
                 className={darkMode
                   ? `no-accent-border absolute top-4 right-4 z-30 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`
@@ -2543,6 +2583,54 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                         </p>
                       )}
                     </div>
+                  ) : null}
+                  {currentCardNeedsTranslation || (translationActive && (currentCardTranslationStatus === "pending" || currentCard?.__translated)) ? (
+                    <button
+                      type="button"
+                      data-no-drag="true"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        void hapticSelection();
+                        if (translationActive) {
+                          setAutoTranslateTarget("");
+                        } else {
+                          setAutoTranslateTarget(appLanguage);
+                          if (rawCurrentCard) void translateDish(rawCurrentCard, appLanguage);
+                          if (comments.length) void translateComments(comments, appLanguage);
+                        }
+                      }}
+                      className="no-accent-border"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        height: 28,
+                        marginBottom: 8,
+                        padding: "0 11px 0 9px",
+                        borderRadius: 999,
+                        background: translationActive ? "rgba(63,181,255,0.22)" : "rgba(0,0,0,0.5)",
+                        border: `1px solid ${translationActive ? "rgba(63,181,255,0.6)" : "rgba(255,255,255,0.28)"}`,
+                        color: "#fff",
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        backdropFilter: "blur(12px)",
+                        WebkitBackdropFilter: "blur(12px)",
+                        pointerEvents: "auto",
+                      }}
+                    >
+                      {translationActive && currentCardTranslationStatus === "pending" ? (
+                        <span className="dishlist-action-spinner h-3 w-3" />
+                      ) : (
+                        <Languages size={14} strokeWidth={2.3} />
+                      )}
+                      {translationActive
+                        ? currentCardTranslationStatus === "pending"
+                          ? appLanguage === "it" ? "Traduzione…" : "Translating…"
+                          : appLanguage === "it" ? "Tradotto · Mostra originale" : "Translated · Show original"
+                        : appLanguage === "it" ? "Traduci in italiano" : "Translate to English"}
+                    </button>
                   ) : null}
                   <button
                     type="button"
@@ -3232,7 +3320,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
         title={commentsScope === "recipe" ? "Recipe comments" : "Comments"}
-        comments={comments}
+        comments={translationActive ? applyCommentTranslations(comments, appLanguage) : comments}
         loading={commentsLoading}
         onDelete={handleDeleteComment}
         newComment={newComment}

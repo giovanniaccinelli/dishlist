@@ -12,7 +12,8 @@ import { detectDishLanguageLocally, detectTextLanguage } from "./languageDetect"
 const SESSION_KEY = "dishlist:auto-translate-target";
 const STORE_KEY = "dishlist:translations:v1";
 const STORE_LIMIT = 400;
-const CONCURRENCY = 2;
+// The AI provider only accepts about one request at a time (measured: parallel bursts get 429s).
+const CONCURRENCY = 1;
 
 const listeners = new Set();
 let version = 0;
@@ -158,7 +159,7 @@ export function requestDishTranslation(dish, target, priority = 0) {
   const id = dishId(dish);
   if (!id) return;
   const groups = dishFieldGroups(dish);
-  [["quick", groups.quick, 0], ["recipe", groups.recipe, 0.5]].forEach(([part, fields, offset]) => {
+  [["quick", groups.quick, 0], ["recipe", groups.recipe, 1.5]].forEach(([part, fields, offset]) => {
     if (!Object.keys(fields).length) return;
     const key = partKey(target, dish, part, fields);
     if (loadStore().has(key)) return;

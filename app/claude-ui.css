@@ -455,8 +455,8 @@ html.claude-ui .cv-profile-hero__row {
 }
 
 html.claude-ui .cv-profile-avatar {
-  width: 7.25rem !important;
-  height: 7.25rem !important;
+  width: 6rem !important;
+  height: 6rem !important;
   padding: 3px !important;
   box-shadow: 0 18px 50px rgba(255, 120, 60, 0.25);
 }
@@ -475,7 +475,7 @@ html.claude-ui .cv-profile-avatar > div {
 
 html.claude-ui .cv-profile-avatar span {
   font-family: var(--cv-display);
-  font-size: 2.6rem;
+  font-size: 2.2rem;
 }
 
 html.claude-ui .cv-profile-hero__row > div:first-child > button:last-child:not(.cv-profile-avatar) {
@@ -2073,8 +2073,12 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claud
 /* "Claude TikTok": side buttons are bare icons with the count underneath, like TikTok. */
 html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack {
   width: 2.6rem;
-  height: auto;
-  min-height: 0;
+  /* Fixed slot: icon + reserved count line, so buttons never shift when a
+     count is missing, differs between dishes, or loads late. */
+  height: 2.7rem !important;
+  min-height: 2.7rem !important;
+  max-height: 2.7rem !important;
+  justify-content: flex-start !important;
   flex-direction: column;
   gap: 3px;
   padding: 0;
@@ -2094,6 +2098,7 @@ html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack > .cv-count {
   position: static;
   transform: none;
   font-size: 0.74rem;
+  line-height: 1.1;
   font-weight: 800;
   letter-spacing: 0;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);

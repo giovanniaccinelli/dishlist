@@ -2143,7 +2143,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   setPreviewTitleClampedById((prev) => ({ ...prev, [dish.id]: clamped }));
                 }
               }}
-              style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}
+              style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", lineHeight: 1.14, maxHeight: "2.28em" }}
             >
               {activeDishName}
             </span>
@@ -2907,7 +2907,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                       <span
                         ref={stackTitleRef}
                         className="block"
-                        style={stackTitleExpanded ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxHeight: "2.12em" }}
+                        style={stackTitleExpanded ? { lineHeight: 1.14 } : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", lineHeight: 1.14, maxHeight: "2.28em" }}
                       >
                         {currentActiveDishName}
                       </span>

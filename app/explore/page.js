@@ -31,12 +31,13 @@ import { useUnreadDirects } from "../lib/useUnreadDirects";
 import BottomNav from "../../components/BottomNav";
 import SwipeDeck from "../../components/SwipeDeck";
 import { CategoryRowsLoading } from "../../components/AppLoadingState";
-import { getDishesPage, getLeaderboardQuestions, getTrendingStoryDishes, saveDishToUserList } from "../lib/firebaseHelpers";
+import { saveDishToUserList } from "../lib/firebaseHelpers";
 import { TAG_OPTIONS, getDarkTagChipClass, getTagChipClass } from "../lib/tags";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../lib/dishImage";
 import { hasDishMedia } from "../lib/dishContent";
 import { getDishIngredientItems, getIngredientPillStyle } from "../lib/ingredients";
-import { getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
+import { getSessionPageCache } from "../lib/sessionPageCache";
+import { EXPLORE_CACHE_KEY, getDishThumbUrls, loadExploreData, warmImages } from "../lib/backgroundPreload";
 import { getDishRestaurantLocation, getRestaurantDistanceMeters } from "../lib/restaurants";
 import { usePrivateGeolocation } from "../lib/usePrivateGeolocation";
 import DishRatingBadge from "../../components/DishRatingBadge";
@@ -56,8 +57,6 @@ import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHead
 
 const BASE_LIMIT = 20;
 const TAP_MOVE_THRESHOLD = 18;
-const EXPLORE_CACHE_KEY = "explore:main";
-const EXPLORE_PAGE_SIZE = 720;
 const explorePreviewImageCache = new Map();
 
 function stableHash(value = "") {
@@ -96,14 +95,6 @@ function warmExploreImage(src) {
   }
 }
 
-function preloadExploreImages(dishes = [], limit = 120) {
-  if (typeof window === "undefined") return;
-  dishes
-    .slice(0, limit)
-    .map((dish) => getDishImageUrl(dish, "thumb"))
-    .filter((src) => src && src !== DEFAULT_DISH_IMAGE)
-    .forEach(warmExploreImage);
-}
 
 function SafeDishOpenButton({ href, label, onOpen }) {
   const router = useRouter();
@@ -674,7 +665,7 @@ function ExploreRow({ row, onExpand, t, darkMode = false, rowIndex = 0, onDishOp
   const isRestaurantRow = row.key.startsWith("restaurant-");
 
   return (
-    <section className="explore-row no-accent-border mb-6 shadow-none" style={{ contentVisibility: "auto", containIntrinsicSize: "180px", boxShadow: "none" }}>
+    <section className="explore-row no-accent-border mb-6 shadow-none" style={{ boxShadow: "none" }}>
       <div className="no-accent-border mb-2.5 flex items-center justify-between shadow-none">
         {isRestaurantRow ? (
           <button
@@ -958,7 +949,7 @@ function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
     if (row.placeId) window.location.href = `/map?placeId=${encodeURIComponent(row.placeId)}`;
   };
   return (
-    <section style={{ marginBottom: 28, contentVisibility: "auto", containIntrinsicSize: "240px" }}>
+    <section style={{ marginBottom: 28 }}>
       <SectionHeader
         tk={tk}
         title={getClaudeRowTitle(row, t)}
@@ -1150,34 +1141,23 @@ export default function Explore() {
     }
 
     let active = true;
-    (async () => {
-      setLoading(true);
-      const [all, trending, questions] = await Promise.all([
-        getDishesPage({ pageSize: EXPLORE_PAGE_SIZE, enrichOwners: false }).then((result) => result.items || []),
-        getTrendingStoryDishes(20),
-        getLeaderboardQuestions(8),
-      ]);
-      if (!active) return;
-      const publicDishes = all.filter((dish) => dish.isPublic !== false);
-      setAllDishes(publicDishes);
-      setTrendingDishes(trending);
-      setLeaderboardQuestions(questions);
-      setSessionPageCache(EXPLORE_CACHE_KEY, {
-        allDishes: publicDishes,
-        trendingDishes: trending,
-        leaderboardQuestions: questions,
+    setLoading(true);
+    loadExploreData()
+      .then((data) => {
+        if (!active) return;
+        setAllDishes(data.allDishes || []);
+        setTrendingDishes(data.trendingDishes || []);
+        setLeaderboardQuestions(data.leaderboardQuestions || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (active) setLoading(false);
       });
-      preloadExploreImages(publicDishes);
-      setLoading(false);
-    })();
     return () => {
       active = false;
     };
   }, []);
 
-  useEffect(() => {
-    if (allDishes.length) preloadExploreImages(allDishes);
-  }, [allDishes]);
 
   const visibleLeaderboardQuestions = useMemo(() => {
     return leaderboardQuestions.filter((question) => {
@@ -1416,6 +1396,12 @@ export default function Explore() {
     return saveDishToUserList(user.uid, dish.id, dish);
   };
   const isSearching = search.trim().length > 0;
+
+  // Every image of every category, in page order, ahead of the background queue.
+  useEffect(() => {
+    if (!categoryRows.length) return;
+    warmImages(getDishThumbUrls(categoryRows.flatMap((row) => row.dishes)), { priority: "high" });
+  }, [categoryRows]);
 
   return (
     <div

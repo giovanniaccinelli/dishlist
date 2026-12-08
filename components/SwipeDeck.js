@@ -1313,9 +1313,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         targetY: -viewportHeight * 1.05,
         rotateStart: 0,
         rotateEnd: 0,
-        duration: 0.36,
-        // Spring that starts exactly at the finger's release speed, then settles.
-        springVelocity: Math.min(-400, velocityY),
+        // Leave at the finger's own speed: the curve's start slope is 1.5, so
+        // duration = 1.5 * distance / speed. Speed clamped to sane finger values.
+        duration: Math.min(0.55, Math.max(0.2, (1.5 * Math.max(120, viewportHeight * 1.05 + startY)) / Math.min(3600, Math.max(900, Math.abs(velocityY))))),
+        ease: [0.2, 0.3, 0.5, 1],
         borderColor: isRestaurantDish(dish) ? "#E64646" : "#E4B43F",
         borderClass: isRestaurantDish(dish) ? "dish-card-shell--restaurant" : "dish-card-shell--default",
         compactBounds: compactMediaBounds,
@@ -1327,7 +1328,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
     if (down) {
       setIsEjecting(true);
-      animate(dragY, viewportHeight, { type: "spring", velocity: Math.max(400, velocityY), stiffness: 240, damping: 31, restDelta: 6, restSpeed: 120 })
+      const downDuration = Math.min(0.55, Math.max(0.2, (1.5 * Math.max(120, viewportHeight - dragY.get())) / Math.min(3600, Math.max(900, Math.abs(velocityY)))));
+      animate(dragY, viewportHeight, { type: "tween", duration: downDuration, ease: [0.2, 0.3, 0.5, 1] })
         .finished.catch(() => {})
         .finally(() => {
           setIsEjecting(false);

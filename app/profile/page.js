@@ -103,6 +103,7 @@ import {
 import { getRestaurantDishGroups } from "../lib/restaurants";
 import { LANGUAGE_EN, LANGUAGE_IT, useLanguage } from "../../components/LanguageProvider";
 import { clearSessionPageCache, getSessionPageCache, setSessionPageCache } from "../lib/sessionPageCache";
+import { getDishThumbUrls, warmImages } from "../lib/backgroundPreload";
 import { getDishIngredientItems, getIngredientPillStyle, inferIngredientColorId, normalizeIngredientItems, normalizeIngredientKey, normalizeIngredientName } from "../lib/ingredients";
 import { hapticError, hapticImpact, hapticSuccess } from "../lib/haptics";
 import { usePrivateGeolocation } from "../lib/usePrivateGeolocation";
@@ -1364,6 +1365,11 @@ export default function Profile() {
       cancelled = true;
     };
   }, [profileContentReady, user?.uid]);
+
+  // Warm every dish image in this profile (all dishlists) right away.
+  useEffect(() => {
+    warmImages(getDishThumbUrls([...uploadedDishes, ...savedDishes, ...toTryDishes]), { priority: "high" });
+  }, [uploadedDishes, savedDishes, toTryDishes]);
 
   useEffect(() => {
     if (!user?.uid || !profileContentReady) return;
@@ -3339,8 +3345,7 @@ export default function Profile() {
                     <img
                       src={imageSrc}
                       alt={dish.name}
-                      loading="lazy"
-                      fetchPriority="low"
+                      loading="eager"
                       decoding="async"
                       className="w-full h-40 object-cover"
                       onError={(e) => {

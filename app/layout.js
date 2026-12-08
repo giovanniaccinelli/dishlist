@@ -11,6 +11,7 @@ import GoogleAnalytics from "../components/GoogleAnalytics";
 import NotificationsManager from "../components/NotificationsManager";
 import { LanguageProvider } from "../components/LanguageProvider";
 import { CLAUDE_UI_BOOT_SCRIPT, ClaudeUIClassSync } from "./lib/claudeUI";
+import { AppBackgroundPreloader } from "./lib/backgroundPreload";
 
 export default function RootLayout({ children }) {
   return (
@@ -61,6 +62,7 @@ export default function RootLayout({ children }) {
               <ServiceWorkerRegister />
               <NotificationsManager />
               <DebugBanner />
+              <AppBackgroundPreloader />
               {children}
             </LanguageProvider>
           </AuthProvider>

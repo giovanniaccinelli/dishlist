@@ -1,7 +1,7 @@
 "use client";
 
 import { getCardAspect } from "../lib/cardAspect";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, AtSign, Camera, Check, ChefHat, CornerUpRight, Hash, ImageOff, Images, Link2, MapPin, Plus, X } from "lucide-react";
@@ -162,6 +162,21 @@ export default function UploadPage() {
   const [composerStep, setComposerStep] = useState(0);
   const claudeUI = useClaudeUIEnabled();
   const [cardAspect, setCardAspect] = useState(0.62);
+  const framingSizeRef = useRef(null);
+  const frameIsCardShape = composerStep === 1 && dishMediaPreviews.length > 0;
+  useLayoutEffect(() => {
+    if (!frameIsCardShape) return undefined;
+    const node = mediaFrameRef.current;
+    if (!node) return undefined;
+    const save = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) framingSizeRef.current = { width: rect.width, height: rect.height };
+    };
+    save();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(save) : null;
+    observer?.observe(node);
+    return () => observer?.disconnect();
+  }, [frameIsCardShape, cardAspect]);
   useEffect(() => {
     setCardAspect(getCardAspect());
   }, []);
@@ -485,9 +500,9 @@ export default function UploadPage() {
     try {
       let imageFields = { imageURL: "", cardURL: "", thumbURL: "", mediaType: "image", mediaMimeType: "", mediaItems: [] };
         if (dishMediaFiles.length) {
-          const frameRect = mediaFrameRef.current?.getBoundingClientRect?.();
+          const frameRect = framingSizeRef.current || mediaFrameRef.current?.getBoundingClientRect?.();
           const frameWidthPx = frameRect?.width || 1000;
-          const frameHeightPx = frameRect?.height || frameWidthPx;
+          const frameHeightPx = frameRect?.height || Math.round(frameWidthPx / (cardAspect || 0.62));
           const framedMediaFiles = await Promise.all(
             dishMediaFiles.map((file, index) => cropImageFileToFrame(file, dishMediaFrames[index], frameWidthPx, frameHeightPx))
           );
@@ -778,7 +793,10 @@ export default function UploadPage() {
   };
 
   const getMediaFrameBounds = (zoom = 1, index = activeMediaIndex) => {
-    const frameRect = mediaFrameRef.current?.getBoundingClientRect?.();
+    const liveRect = mediaFrameRef.current?.getBoundingClientRect?.();
+    // Framing always happens against the card shape; later (square) steps reuse that size
+    // so offsets stay consistent, and the preview there is clamped to fit the square.
+    const frameRect = framingSizeRef.current && composerStep !== 1 ? framingSizeRef.current : liveRect;
     const frameWidth = frameRect?.width || 320;
     const frameHeight = frameRect?.height || frameWidth;
     const imageSize = dishMediaImageSizes[index] || {};
@@ -903,6 +921,7 @@ export default function UploadPage() {
   };
 
   const handleMediaFramePointerDown = (event) => {
+    if (composerStep !== 1) return; // framing happens only on the photo step (card shape)
     const activePreview = dishMediaPreviews[activeMediaIndex] || dishMediaPreviews[0] || null;
     if (!activePreview || activePreview.type?.startsWith("video/")) return;
     event.preventDefault();
@@ -988,6 +1007,7 @@ export default function UploadPage() {
   };
 
   const handleMediaFrameWheel = (event) => {
+    if (composerStep !== 1) return; // framing happens only on the photo step (card shape)
     const activePreview = dishMediaPreviews[activeMediaIndex] || dishMediaPreviews[0] || null;
     if (!activePreview || activePreview.type?.startsWith("video/")) return;
     event.preventDefault();
@@ -1046,11 +1066,19 @@ export default function UploadPage() {
         return <video src={mediaPreview.url} className={className} autoPlay muted loop playsInline controls={false} />;
       }
       const bounds = frame ? getMediaFrameBounds(Number(frame.zoom || 1), activeMediaIndex) : null;
+      let squareScale = 1;
+      if (frame && composerStep !== 1 && framingSizeRef.current) {
+        const liveRect = mediaFrameRef.current?.getBoundingClientRect?.();
+        const framed = framingSizeRef.current;
+        if (liveRect?.width && liveRect?.height) {
+          squareScale = Math.max(liveRect.width / framed.width, liveRect.height / framed.height);
+        }
+      }
       const imageStyle = frame
         ? {
-            width: bounds?.displayWidth || "100%",
-            height: bounds?.displayHeight || "100%",
-            transform: `translate(calc(-50% + ${Number(frame.x || 0)}px), calc(-50% + ${Number(frame.y || 0)}px))`,
+            width: bounds?.displayWidth ? bounds.displayWidth * squareScale : "100%",
+            height: bounds?.displayHeight ? bounds.displayHeight * squareScale : "100%",
+            transform: `translate(calc(-50% + ${Number(frame.x || 0) * squareScale}px), calc(-50% + ${Number(frame.y || 0) * squareScale}px))`,
             objectFit: "fill",
           }
         : undefined;
@@ -1159,10 +1187,10 @@ export default function UploadPage() {
                   mediaFrameGestureRef.current = null;
                 }}
                 onWheel={handleMediaFrameWheel}
-                className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative h-full max-w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
+                className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative ${frameIsCardShape ? "h-full max-w-full" : "aspect-square max-h-full w-full"} overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
                   isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"
                 }`}
-                style={{ touchAction: activeMediaIsImage ? "none" : "auto", aspectRatio: String(cardAspect) }}
+                style={{ touchAction: activeMediaIsImage ? "none" : "auto", ...(frameIsCardShape ? { aspectRatio: String(cardAspect) } : null) }}
               >
                 {activeMediaPreview ? (
                   renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null)
@@ -1653,7 +1681,7 @@ export default function UploadPage() {
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
                 <div className="absolute left-5 right-5 z-[4] flex items-center justify-center" style={uploadMediaBounds}>
-                  <div className={`relative h-full max-w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"}`} style={{ aspectRatio: String(cardAspect) }}>
+                  <div className={`relative aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"}`}>
                     {activeMediaPreview ? renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null) : null}
                     {canAddMoreMedia ? (
                       <button

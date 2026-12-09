@@ -425,16 +425,17 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [comments, setComments] = useState([]);
-  const [dishCommentCount, setDishCommentCount] = useState(0);
+  const [dishCommentCountRaw, setDishCommentCountRaw] = useState(0);
   // Per-dish like/comment info, fetched ahead for the next card so it renders
   // exactly like it will once it becomes the current card.
   const [socialById, setSocialById] = useState({});
+  const [socialOwnerId, setSocialOwnerId] = useState("");
   const socialLoadingRef = useRef(new Set());
   const [previewTitleClampedById, setPreviewTitleClampedById] = useState({});
   const [recipeCommentCount, setRecipeCommentCount] = useState(0);
   const [recipePreviewComment, setRecipePreviewComment] = useState(null);
-  const [dishLikeCount, setDishLikeCount] = useState(0);
-  const [dishLiked, setDishLiked] = useState(false);
+  const [dishLikeCountRaw, setDishLikeCount] = useState(0);
+  const [dishLikedRaw, setDishLiked] = useState(false);
   const [dishLikeSaving, setDishLikeSaving] = useState(false);
   const [commentsScope, setCommentsScope] = useState("dish");
   const [newComment, setNewComment] = useState("");
@@ -638,6 +639,19 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   );
   const rawNextCard = deck[currentIndex + 1] || null;
   const nextCard = rawNextCard && isDishTranslationShown(rawNextCard, appLanguage) ? applyDishTranslation(rawNextCard, appLanguage) : rawNextCard;
+  // The live card reads its counts from the same per-dish cache the preview used, so the
+  // very first frame after a card becomes current already shows its own counts (no
+  // one-frame flash of the previous dish's counts that made the buttons jump).
+  const liveSocial = rawCurrentCard?.id ? socialById[rawCurrentCard.id] || null : null;
+  const rawSocialIsCurrent = Boolean(rawCurrentCard?.id) && socialOwnerId === rawCurrentCard.id;
+  const dishCommentCount = liveSocial ? liveSocial.comments : rawSocialIsCurrent ? dishCommentCountRaw : 0;
+  const dishLikeCount = liveSocial ? liveSocial.likes : rawSocialIsCurrent ? dishLikeCountRaw : Math.max(0, Number(rawCurrentCard?.likes || 0));
+  const dishLiked = liveSocial ? liveSocial.liked : rawSocialIsCurrent ? dishLikedRaw : false;
+  const patchCurrentSocial = (patch) => {
+    const id = rawCurrentCard?.id;
+    if (!id) return;
+    setSocialById((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], ...patch } } : prev));
+  };
   const originalCard = (card) => card?.__original || card;
   // Every dish on its own (Instagram-style): instant local language check; when it differs from the
   // app's, a "Translate" pill is offered. The current and upcoming cards are prepared in the background
@@ -773,11 +787,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     onCardViewed?.(originalCard(currentCard));
     setComments([]);
     const cachedSocial = socialById[currentCard.id];
-    setDishCommentCount(cachedSocial ? cachedSocial.comments : 0);
+    setDishCommentCountRaw(cachedSocial ? cachedSocial.comments : 0);
     setRecipeCommentCount(0);
     setRecipePreviewComment(null);
     setDishLikeCount(cachedSocial ? cachedSocial.likes : Math.max(0, Number(currentCard.likes || 0)));
     setDishLiked(cachedSocial ? cachedSocial.liked : false);
+    setSocialOwnerId(currentCard.id);
     setDishLikeSaving(false);
     setCommentsScope("dish");
     setNewComment("");
@@ -790,7 +805,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         getDishLikeState(currentCard.id, currentUser?.uid || null),
       ]);
       if (cancelled) return;
-      setDishCommentCount(Array.isArray(dishItems) ? dishItems.length : 0);
+      setDishCommentCountRaw(Array.isArray(dishItems) ? dishItems.length : 0);
       setRecipeCommentCount(Array.isArray(recipeItems) ? recipeItems.length : 0);
       setRecipePreviewComment(Array.isArray(firstRecipeItems) ? firstRecipeItems[0] || null : null);
       setDishLikeCount(Math.max(0, Number(likeState?.count || 0)));
@@ -1325,7 +1340,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       const firstItems = await getCommentsForDish(currentCard.id, 1, "recipe", "asc");
       setRecipePreviewComment(Array.isArray(firstItems) ? firstItems[0] || null : null);
     } else {
-      setDishCommentCount(Array.isArray(items) ? items.length : 0);
+      setDishCommentCountRaw(Array.isArray(items) ? items.length : 0);
+      patchCurrentSocial({ comments: Array.isArray(items) ? items.length : 0 });
     }
   };
 
@@ -1341,7 +1357,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       const firstItems = await getCommentsForDish(currentCard.id, 1, "recipe", "asc");
       setRecipePreviewComment(Array.isArray(firstItems) ? firstItems[0] || null : null);
     } else {
-      setDishCommentCount(Array.isArray(items) ? items.length : 0);
+      setDishCommentCountRaw(Array.isArray(items) ? items.length : 0);
+      patchCurrentSocial({ comments: Array.isArray(items) ? items.length : 0 });
     }
   };
 
@@ -1520,12 +1537,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const optimisticLiked = !previousLiked;
     setDishLiked(optimisticLiked);
     setDishLikeCount((count) => Math.max(0, Number(count || 0) + (optimisticLiked ? 1 : -1)));
+    patchCurrentSocial({ liked: optimisticLiked, likes: Math.max(0, Number(previousCount || 0) + (optimisticLiked ? 1 : -1)) });
     setDishLikeSaving(true);
     const result = await toggleDishLike(currentCard.id, currentUser.uid);
     setDishLikeSaving(false);
     if (!result) {
       setDishLiked(previousLiked);
       setDishLikeCount(previousCount);
+      patchCurrentSocial({ liked: previousLiked, likes: previousCount });
       return;
     }
     setDishLiked(Boolean(result.liked));

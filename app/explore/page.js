@@ -793,8 +793,107 @@ function LeaderboardRail({ questions = [], t, darkMode = false }) {
   );
 }
 
-function ExpandedCategoryModal({ row, onClose, t, darkMode = false, onDishOpen }) {
+function ClaudeCategoryTile({ dish, t, featured = false, priority = false, onOpen }) {
+  const hasMedia = hasDishMedia(dish);
+  const imageUrl = hasMedia ? getDishImageUrl(dish, "thumb") : "";
+  const ownerPhoto = getDishOwnerPhoto(dish);
+  const accent = modeAccent(dish);
+  const saves = Math.max(0, Number(dish.saves || 0));
+  useEffect(() => {
+    warmExploreImage(imageUrl);
+  }, [imageUrl]);
+  return (
+    <div
+      className="pressable-card no-accent-border"
+      style={{
+        position: "relative",
+        gridColumn: featured ? "span 2" : undefined,
+        aspectRatio: featured ? "16 / 11" : "4 / 5",
+        borderRadius: featured ? 22 : 18,
+        overflow: "hidden",
+        border: "1px solid rgba(255,255,255,0.08)",
+        background: "#111114",
+      }}
+    >
+      <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
+      <DishRatingBadge dish={dish} className="left-2.5 top-2.5" />
+      {hasMedia ? (
+        <img
+          src={imageUrl}
+          alt={dish.name}
+          loading="eager"
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          onError={(e) => {
+            e.currentTarget.src = DEFAULT_DISH_IMAGE;
+          }}
+        />
+      ) : (
+        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: `radial-gradient(circle at 50% 40%, ${accent.tint}, transparent 70%)`, color: accent.soft, fontSize: 13, fontWeight: 700 }}>
+          {t("No photo")}
+        </div>
+      )}
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "50%", pointerEvents: "none", background: "linear-gradient(to top, rgba(0,0,0,0.76) 0%, rgba(0,0,0,0.36) 50%, rgba(0,0,0,0) 100%)" }} />
+      <div style={{ position: "absolute", left: featured ? 14 : 11, right: featured ? 14 : 11, bottom: featured ? 13 : 10, pointerEvents: "none", color: "#fff" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: featured ? 21 : 15, fontWeight: 750, letterSpacing: featured ? "-0.025em" : "-0.015em", lineHeight: 1.15, textShadow: "0 1px 8px rgba(0,0,0,0.5)", minWidth: 0 }}>
+          <span style={{ flex: "none", width: 7, height: 7, borderRadius: 999, background: accent.color, boxShadow: `0 0 8px ${accent.color}` }} />
+          <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{dish.name || t("Untitled dish")}</span>
+        </div>
+        <div style={{ marginTop: 5, display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textShadow: "0 1px 6px rgba(0,0,0,0.5)" }}>
+          {ownerPhoto ? <img src={ownerPhoto} alt="" style={{ width: 16, height: 16, borderRadius: 999, objectFit: "cover", flex: "none" }} /> : null}
+          <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getDishOwnerLabel(dish)}</span>
+          {saves > 0 ? (
+            <span style={{ flex: "none", display: "flex", alignItems: "center", gap: 3 }}>
+              <Users size={12} strokeWidth={2.3} />
+              {saves}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ClaudeExpandedCategory({ row, onClose, t, darkMode = false, onDishOpen }) {
+  const tk = cvTokens(darkMode);
+  return (
+    <div className="fixed inset-0 z-[80] overflow-y-auto" style={{ background: tk.bg || (darkMode ? "#0a0a0b" : "#f5f5f7") }}>
+      <div className="min-h-screen px-4 pt-1 pb-24" style={{ color: tk.text }}>
+        <div className="app-top-nav -mx-4 px-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+              {getClaudeRowIcon(row)}
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getClaudeRowTitle(row, t)}</h1>
+            </div>
+            <div style={{ marginTop: 2, fontSize: 13, fontWeight: 650, color: tk.text3 }}>
+              {row.dishes.length} {t(row.dishes.length === 1 ? "dish" : "dishes")}
+            </div>
+          </div>
+          <CircleButton tk={tk} label="Close" onClick={onClose}>
+            <X size={18} />
+          </CircleButton>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          {row.dishes.map((dish, index) => (
+            <ClaudeCategoryTile
+              key={`${row.key}-${dish.id}`}
+              dish={dish}
+              t={t}
+              featured={index === 0}
+              priority={index < 5}
+              onOpen={() => onDishOpen?.(row.dishes, index, row.key)}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ExpandedCategoryModal({ row, onClose, t, darkMode = false, onDishOpen, claudeUI = false }) {
   if (!row) return null;
+  if (claudeUI) return <ClaudeExpandedCategory row={row} onClose={onClose} t={t} darkMode={darkMode} onDishOpen={onDishOpen} />;
   return (
     <div className="fixed inset-0 z-[80] bg-[#F7F2E8]/95 backdrop-blur-md overflow-y-auto">
       <div className="min-h-screen px-5 pt-1 pb-24 text-black">
@@ -1641,7 +1740,7 @@ export default function Explore() {
         </div>
       )}
 
-      <ExpandedCategoryModal row={expandedRow} onClose={closeExpandedRow} t={t} darkMode={darkMode} onDishOpen={openDishDeck} />
+      <ExpandedCategoryModal row={expandedRow} onClose={closeExpandedRow} t={t} darkMode={darkMode} onDishOpen={openDishDeck} claudeUI={claudeUI} />
       {deckModal ? (
         <div
           className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-black/76 px-4 py-[calc(var(--app-top-nav-offset)+0.75rem)] backdrop-blur-sm"

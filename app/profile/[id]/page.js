@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore";
@@ -784,6 +784,13 @@ export default function PublicProfile() {
     const query = params.toString();
     window.history.pushState({ dishlistId }, "", query ? `${pathname}?${query}` : pathname);
   };
+
+  // Opening a dishlist always starts at its top.
+  useLayoutEffect(() => {
+    if (activeDishlistId === "overview") return;
+    const node = profileScrollRef.current;
+    if (node) node.scrollTop = 0;
+  }, [activeDishlistId]);
 
   useEffect(() => {
     if (activeDishlistId !== "overview" || !shouldRestoreOverviewScrollRef.current) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { setClaudeStackEnabled, setClaudeUIEnabled, useClaudeStackEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
@@ -1615,6 +1615,13 @@ export default function Profile() {
     const query = params.toString();
     window.history.pushState({ dishlistId }, "", query ? `${pathname}?${query}` : pathname);
   };
+
+  // Opening a dishlist always starts at its top (the overview scroll is kept separately).
+  useLayoutEffect(() => {
+    if (activeDishlistId === "overview") return;
+    const node = profileScrollRef.current;
+    if (node) node.scrollTop = 0;
+  }, [activeDishlistId]);
 
   useEffect(() => {
     if (activeDishlistId !== "overview" || !shouldRestoreOverviewScrollRef.current) return;

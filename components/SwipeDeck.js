@@ -1057,13 +1057,17 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
 
   const actionBottom = 24;
+  // The removal timer lives in a ref: it must NOT be cancelled when outgoingSwipe clears
+  // (that happens before the burst ends and used to leave the burst on screen forever).
+  const swipeBurstTimerRef = useRef(null);
   useEffect(() => {
-    if (!claudeUI || !outgoingSwipe?.targetX) return undefined;
+    if (!claudeUI || !outgoingSwipe?.targetX) return;
     const burst = { key: outgoingSwipe.key, dir: outgoingSwipe.targetX > 0 ? 1 : -1 };
     setSwipeBurst(burst);
-    const timer = window.setTimeout(() => setSwipeBurst((current) => (current?.key === burst.key ? null : current)), 760);
-    return () => window.clearTimeout(timer);
+    window.clearTimeout(swipeBurstTimerRef.current);
+    swipeBurstTimerRef.current = window.setTimeout(() => setSwipeBurst(null), 760);
   }, [claudeUI, outgoingSwipe?.key, outgoingSwipe?.targetX]);
+  useEffect(() => () => window.clearTimeout(swipeBurstTimerRef.current), []);
   useEffect(() => {
     setRecipeTab("ingredients");
   }, [currentIndex]);

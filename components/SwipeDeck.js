@@ -328,6 +328,10 @@ function ShareArrowIcon({ size = 30 }) {
   );
 }
 
+// Live card overlay blocks are promoted to their own GPU layers with these exact styles; the
+// preview copies must use them too, or iOS renders shadows/blurred pills differently.
+const PREVIEW_LAYER_STYLE = { backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" };
+
 const SwipeDeck = forwardRef(function SwipeDeck({
   dishes,
   onSwiped,
@@ -1864,6 +1868,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       pinch.startDistance = 0;
       const el = pinch.el;
       const shell = pinch.shell;
+      const deck = pinch.deck;
       if (el) {
         el.style.transition = "transform 420ms cubic-bezier(0.2, 1.2, 0.35, 1)";
         el.style.transform = "translate3d(0, 0, 0) scale(1)";
@@ -1880,6 +1885,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           shell.style.overflow = "";
           shell.style.zIndex = "";
         }
+        el?.classList.remove("pinch-zoom-media");
+        deck?.classList.remove("pinch-zoom-active");
         scrollPanelActiveRef.current = false;
         setScrollPanelActive(false);
       }, 440);
@@ -1946,6 +1953,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             shell.style.overflow = "visible";
             shell.style.zIndex = "120";
           }
+          // Only the photo stays visible while zooming (buttons, text, shades hide).
+          el.classList.add("pinch-zoom-media");
+          const deck = shell?.parentElement || null;
+          deck?.classList.add("pinch-zoom-active");
+          mediaPinchRef.current.deck = deck;
         }}
         onTouchMove={(event) => {
           const pinch = mediaPinchRef.current;
@@ -2126,12 +2138,13 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 z-[12] h-32 bg-gradient-to-b from-black/50 via-black/22 via-55% to-transparent"
-            style={claudeUI ? { height: "11rem", background: "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 45%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0) 100%)" } : undefined}
+            style={claudeUI ? { height: "11rem", background: "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 45%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0) 100%)" } : PREVIEW_LAYER_STYLE}
           />
         ) : null}
         <div
           ref={topRef}
           className={`pointer-events-none absolute left-4 top-4 z-[13] flex max-w-[14.5rem] flex-col items-start gap-1.5 text-white`}
+          style={PREVIEW_LAYER_STYLE}
         >
           {darkMode ? (
             <div className="flex min-w-0 items-center gap-2">
@@ -2168,7 +2181,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           ) : null}
         </div>
-        <div className={`no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`}>
+        <div className={`no-accent-border pointer-events-none absolute right-4 top-4 z-[13] inline-flex h-8 items-center gap-1.5 rounded-full bg-black/70 px-3 text-xs font-semibold leading-none text-white shadow-[0_8px_22px_rgba(0,0,0,0.28)] backdrop-blur-md`} style={PREVIEW_LAYER_STYLE}>
           <Users size={13} strokeWidth={2.25} />
           <span>{Math.max(0, Number(dish.saves || 0))}</span>
         </div>
@@ -2188,7 +2201,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           </div>
         ) : null}
         {actionLabel ? (
-          <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}) }}>
+          <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}), ...PREVIEW_LAYER_STYLE }}>
             <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
@@ -2237,10 +2250,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               background: claudeUI
                 ? "linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.82) 30%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)"
                 : "linear-gradient(to top, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.32) 72%, rgba(0,0,0,0) 100%)",
+              ...(claudeUI ? {} : PREVIEW_LAYER_STYLE),
             }}
           />
         ) : null}
-        <div ref={bottomRef} className={`pointer-events-none absolute left-5 right-5 z-[13] text-white${claudeStack ? " cv-stack-meta" : ""}`} style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: getStackTextRight(previewHasToggle), isolation: "isolate" } : {}) }}>
+        {/* Live card: front face lives in a preserve-3d flip container with a backface-hidden face. */}
+        <motion.div className="pointer-events-none absolute inset-0 z-[13]" style={{ transformStyle: "preserve-3d" }} initial={false} animate={{ rotateY: 0 }}>
+        <div className="pointer-events-none absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+        <div ref={bottomRef} className={`pointer-events-none absolute left-5 right-5 z-[13] text-white${claudeStack ? " cv-stack-meta" : ""}`} style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: getStackTextRight(previewHasToggle), isolation: "isolate" } : {}), ...PREVIEW_LAYER_STYLE }}>
           {claudeStack && !compact ? renderStackTextShade(previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4, getStackTextRight(previewHasToggle)) : null}
           {!darkMode ? (
             <div className="mb-1 flex items-center gap-2">
@@ -2324,6 +2341,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           ) : null}
         </div>
+        </div>
+        </motion.div>
       </>
     );
   };
@@ -2399,7 +2418,16 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           <motion.div
             ref={nextCardShellRef}
             className={`dish-card-shell pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px] ${nextCardBorderClass === "border-[#E64646]" ? "dish-card-shell--restaurant" : "dish-card-shell--default"} ${getColoredCardClass(nextCard)} ${squareCardLayout ? "bg-black" : "bg-white"} ${fitHeight ? "h-full" : "h-[74vh]"}`}
-            style={{ scale: nextCardScale, zIndex: 0, borderColor: nextCardBorderClass === "border-[#E64646]" ? "#E64646" : "#E4B43F" }}
+            style={{
+              scale: nextCardScale,
+              zIndex: 0,
+              borderColor: nextCardBorderClass === "border-[#E64646]" ? "#E64646" : "#E4B43F",
+              // Same compositing as the live card (its own GPU layer). Without this, iOS draws the
+              // preview's text/drop shadows and blurred pills differently from the live card.
+              transformOrigin: "50% 50%",
+              willChange: "transform",
+              backfaceVisibility: "hidden",
+            }}
           >
             {squareCardLayout ? (
               <div

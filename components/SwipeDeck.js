@@ -42,27 +42,71 @@ import { hapticError, hapticImpact, hapticSelection, hapticSuccess } from "../ap
 const CARD_LAYOUT_STORAGE_KEY = "dishlist-card-layout";
 const CARD_COLORS_STORAGE_KEY = "dishlist-card-colors";
 
-// Sound policy: phones only allow un-muted playback after the user has touched the page.
-// Until then deck videos play muted (always allowed); after the first touch they play with sound.
+// iPhone only lets a page start a <video> element that a tap has "unlocked". A fresh element is
+// created for every card, so swiping (a drag, not a tap) to a new card left it refused. Instead
+// the feed uses ONE shared player, unlocked by the first tap anywhere, and moves it into
+// whichever card is current. Sound: muted until the first touch, then on.
 let deckSoundUnlocked = false;
-function unlockDeckSound() {
-  if (deckSoundUnlocked || typeof document === "undefined") return;
-  deckSoundUnlocked = true;
-  document.querySelectorAll('video.deck-video[data-playing="true"]').forEach((video) => {
-    try {
-      video.muted = false;
-      video.volume = 1;
-    } catch {}
-  });
+let sharedDeckVideo = null;
+let sharedDeckVideoUnlocked = false;
+let sharedDeckVideoOwner = null;
+
+function getSharedDeckVideo() {
+  if (typeof document === "undefined") return null;
+  if (sharedDeckVideo) return sharedDeckVideo;
+  const video = document.createElement("video");
+  video.muted = true;
+  video.defaultMuted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.setAttribute("playsinline", "true");
+  video.setAttribute("webkit-playsinline", "true");
+  video.setAttribute("x-webkit-airplay", "deny");
+  video.preload = "auto";
+  video.controls = false;
+  video.disablePictureInPicture = true;
+  video.className = "deck-video pointer-events-none absolute inset-0 block h-full w-full object-cover";
+  sharedDeckVideo = video;
+  return video;
 }
+
+function handleDeckUserGesture() {
+  const video = getSharedDeckVideo();
+  if (!video) return;
+  if (!sharedDeckVideoUnlocked) {
+    // Calling load()/play() inside a tap is what unlocks the element for later programmatic play.
+    sharedDeckVideoUnlocked = true;
+    try {
+      if (video.getAttribute("src")) {
+        video.play?.().catch(() => {});
+      } else {
+        video.load();
+      }
+    } catch {}
+  }
+  if (!deckSoundUnlocked) {
+    deckSoundUnlocked = true;
+    if (!video.paused) {
+      try {
+        video.muted = false;
+        video.volume = 1;
+      } catch {}
+    }
+  }
+}
+
 if (typeof window !== "undefined") {
-  ["pointerdown", "touchend", "keydown"].forEach((type) => {
-    window.addEventListener(type, unlockDeckSound, { capture: true, passive: true });
+  ["touchend", "pointerup", "click", "keydown"].forEach((type) => {
+    window.addEventListener(type, handleDeckUserGesture, { capture: true, passive: true });
   });
 }
 
-// TikTok-style: plays only while it's the active card AND actually on screen; otherwise it's
-// paused on its first frame. Never relies on the autoplay attribute.
+function unlockDeckSound() {
+  handleDeckUserGesture();
+}
+
+// Plays only while it's the active card AND on screen AND the app is visible; otherwise the card
+// shows a paused first frame. If iPhone still refuses, a play button appears (one tap starts it).
 function DeckAutoplayVideo({
   src,
   className = "",
@@ -70,12 +114,17 @@ function DeckAutoplayVideo({
   active = false,
   poster = "",
 }) {
-  const videoRef = useRef(null);
+  const containerRef = useRef(null);
+  const stillRef = useRef(null);
+  const ownerToken = useRef({});
   const [onScreen, setOnScreen] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [blocked, setBlocked] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || typeof IntersectionObserver === "undefined") {
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
       setOnScreen(true);
       return undefined;
     }
@@ -83,11 +132,10 @@ function DeckAutoplayVideo({
       ([entry]) => setOnScreen(Boolean(entry?.isIntersecting) && entry.intersectionRatio >= 0.55),
       { threshold: [0, 0.55, 1] }
     );
-    observer.observe(video);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [src]);
+  }, []);
 
-  const [pageVisible, setPageVisible] = useState(true);
   useEffect(() => {
     const update = () => setPageVisible(!document.hidden);
     update();
@@ -97,99 +145,113 @@ function DeckAutoplayVideo({
 
   const shouldPlay = Boolean(active && onScreen && pageVisible && src);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return undefined;
-    let cancelled = false;
-    let retryTimer = 0;
-
-    if (!shouldPlay) {
-      video.dataset.playing = "false";
+  const startPlayback = useCallback((fromTap = false) => {
+    const container = containerRef.current;
+    const video = getSharedDeckVideo();
+    if (!container || !video || !src) return;
+    if (fromTap) handleDeckUserGesture();
+    sharedDeckVideoOwner = ownerToken.current;
+    if (video.parentNode !== container) container.appendChild(video);
+    if (video.getAttribute("src") !== src) {
+      video.setAttribute("src", src);
       try {
-        video.pause();
+        video.load();
       } catch {}
-      if (!active) {
-        try {
-          video.currentTime = 0;
-        } catch {}
-      }
-      return undefined;
     }
-
-    const attempt = (retriesLeft = 6) => {
-      if (cancelled || !video.isConnected) return;
-      video.dataset.playing = "true";
-      video.muted = !deckSoundUnlocked;
-      const playPromise = video.play?.();
-      if (!playPromise?.catch) return;
-      playPromise.catch(() => {
-        if (cancelled) return;
-        // Not allowed with sound yet: play muted instead (always permitted).
+    video.muted = !deckSoundUnlocked;
+    const onPlaying = () => {
+      if (sharedDeckVideoOwner !== ownerToken.current) return;
+      setPlaying(true);
+      setBlocked(false);
+    };
+    video.addEventListener("playing", onPlaying, { once: true });
+    const playPromise = video.play?.();
+    if (!playPromise?.catch) return;
+    playPromise
+      .then(onPlaying)
+      .catch(() => {
+        if (sharedDeckVideoOwner !== ownerToken.current) return;
         if (!video.muted) {
           video.muted = true;
-          video.play?.().catch(() => {
-            if (!cancelled && retriesLeft > 0) retryTimer = window.setTimeout(() => attempt(retriesLeft - 1), 150);
+          video.play?.().then(onPlaying).catch(() => {
+            if (sharedDeckVideoOwner === ownerToken.current) setBlocked(true);
           });
           return;
         }
-        if (retriesLeft > 0) retryTimer = window.setTimeout(() => attempt(retriesLeft - 1), 150);
+        setBlocked(true);
       });
-    };
-
-    if (video.readyState >= 2) {
-      attempt();
-    } else {
-      const onReady = () => attempt();
-      video.addEventListener("loadeddata", onReady, { once: true });
-      if (video.readyState === 0) {
-        try {
-          video.load();
-        } catch {}
-      }
-      return () => {
-        cancelled = true;
-        window.clearTimeout(retryTimer);
-        video.removeEventListener("loadeddata", onReady);
-      };
-    }
-    return () => {
-      cancelled = true;
-      window.clearTimeout(retryTimer);
-    };
-  }, [shouldPlay, active, src]);
+  }, [src]);
 
   useEffect(() => {
-    const video = videoRef.current;
-    return () => {
+    const video = getSharedDeckVideo();
+    if (!shouldPlay) {
+      if (video && sharedDeckVideoOwner === ownerToken.current) {
+        try {
+          video.pause();
+        } catch {}
+        video.remove();
+        sharedDeckVideoOwner = null;
+      }
+      setPlaying(false);
+      setBlocked(false);
+      return undefined;
+    }
+    startPlayback(false);
+    return undefined;
+  }, [shouldPlay, startPlayback]);
+
+  useEffect(() => () => {
+    const video = sharedDeckVideo;
+    if (video && sharedDeckVideoOwner === ownerToken.current) {
       try {
-        video?.pause?.();
+        video.pause();
       } catch {}
-    };
+      video.remove();
+      sharedDeckVideoOwner = null;
+    }
   }, []);
 
   useEffect(() => {
     if (typeof onVideoRef !== "function") return undefined;
-    const node = videoRef.current;
-    onVideoRef(node);
+    onVideoRef(stillRef.current);
     return () => onVideoRef(null);
   }, [onVideoRef, src]);
 
   return (
-    <video
-      ref={videoRef}
-      src={src ? `${src}${src.includes("#") ? "" : "#t=0.001"}` : undefined}
-      className={`deck-video ${className}`}
-      poster={poster || undefined}
-      loop
-      muted
-      playsInline
-      webkit-playsinline="true"
-      preload="auto"
-      controls={false}
-      disableRemotePlayback
-      disablePictureInPicture
-      controlsList="nodownload noplaybackrate noremoteplayback"
-    />
+    <div ref={containerRef} className={`relative h-full w-full overflow-hidden ${className}`}>
+      {/* Still first frame (never plays) shown until the shared player is running here. */}
+      <video
+        ref={stillRef}
+        src={src ? `${src.split("#")[0]}#t=0.001` : undefined}
+        poster={poster || undefined}
+        className="deck-video pointer-events-none absolute inset-0 block h-full w-full object-cover"
+        muted
+        playsInline
+        webkit-playsinline="true"
+        preload="metadata"
+        controls={false}
+        disablePictureInPicture
+        style={{ opacity: playing ? 0 : 1 }}
+        onPlay={(event) => event.currentTarget.pause()}
+      />
+      {blocked && active ? (
+        <button
+          type="button"
+          data-no-drag="true"
+          aria-label="Play video"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            event.preventDefault();
+            startPlayback(true);
+          }}
+          className="no-accent-border pointer-events-auto absolute left-1/2 top-1/2 z-[30] grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
+          style={{ background: "rgba(0,0,0,0.5)", border: "1.5px solid rgba(255,255,255,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}
+        >
+          <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="#fff" /></svg>
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -1913,6 +1975,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         }}
         onTouchCancel={endMediaPinch}
         onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest('[aria-label="Play video"]')) return;
           if (Date.now() <= mediaPinchRef.current.suppressClickUntil) {
             event.stopPropagation();
             event.preventDefault();

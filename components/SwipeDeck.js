@@ -371,124 +371,124 @@ function ShareArrowIcon({ size = 30 }) {
   );
 }
 
-// Claude: the celebration shown where the card was when you swipe right (add) or left (skip).
-// It stays in place while the card flies away.
-const SWIPE_BURST_PARTICLES = Array.from({ length: 16 }, (_, index) => {
-  const angle = (index / 16) * Math.PI * 2 + (index % 2 ? 0.18 : -0.1);
-  const radius = 118 + (index % 3) * 26;
+// Claude: the "add" cue drawn ON the card. While dragging right it builds with the drag
+// (green edge glow, tint, plus badge spinning in); past the swipe threshold it locks in.
+// On release the flying card carries the full cue plus a confetti pop, so it all leaves together.
+const ADD_CUE_PARTICLES = Array.from({ length: 14 }, (_, index) => {
+  const angle = (index / 14) * Math.PI * 2 + (index % 2 ? 0.2 : -0.1);
+  const radius = 96 + (index % 3) * 22;
   return {
     x: Math.cos(angle) * radius,
     y: Math.sin(angle) * radius,
-    size: index % 4 === 0 ? 10 : index % 3 === 0 ? 6 : 8,
+    size: index % 4 === 0 ? 9 : index % 3 === 0 ? 5 : 7,
     rect: index % 5 === 2,
     color: ["#2BD36B", "#FFB800", "#FFFFFF", "#7CF2AE"][index % 4],
-    delay: (index % 4) * 0.018,
   };
 });
 
-function SwipeBurst({ dir = 1, label = "" }) {
-  const add = dir > 0;
+function ClaudeAddCue({ dragX = null, full = false, lock = 88, label = "" }) {
+  const fallback = useMotionValue(lock);
+  const source = dragX || fallback;
+  const tintOpacity = useTransform(source, [0, 30, lock], [0, 0.15, 1]);
+  const badgeOpacity = useTransform(source, [0, 25, lock * 0.6], [0, 0.4, 1]);
+  const badgeScale = useTransform(source, [0, lock, lock + 60], [0.35, 1, 1.12]);
+  const badgeRotate = useTransform(source, [0, lock], [-120, 0]);
+  const ringScale = useTransform(source, [0, lock], [0.5, 1]);
+  const ringOpacity = useTransform(source, [lock * 0.7, lock], [0, 1]);
+  const labelOpacity = useTransform(source, [lock * 0.6, lock], [0, 1]);
+  const labelY = useTransform(source, [lock * 0.6, lock], [10, 0]);
   return (
-    <motion.div
-      className="pointer-events-none absolute inset-0 z-[80] flex flex-col items-center justify-center"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.22 } }}
-    >
-      <div className="relative grid place-items-center" style={{ width: 0, height: 0 }}>
-        {[0, 0.09].map((delay, index) => (
+    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" style={{ borderRadius: "inherit" }}>
+      <motion.div
+        className="absolute inset-0"
+        style={{
+          opacity: full ? 1 : tintOpacity,
+          background: "linear-gradient(90deg, rgba(43,211,107,0) 0%, rgba(43,211,107,0.16) 45%, rgba(43,211,107,0.5) 100%)",
+          boxShadow: "inset 0 0 0 3px rgba(43,211,107,0.95), inset 0 0 70px rgba(43,211,107,0.6)",
+          borderRadius: "inherit",
+        }}
+      />
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <div className="relative" style={{ width: 0, height: 0 }}>
           <motion.span
-            key={`ring-${index}`}
             className="absolute rounded-full"
             style={{
-              width: 132,
-              height: 132,
-              left: -66,
-              top: -66,
-              border: `${index ? 2 : 3}px solid ${add ? "#2BD36B" : "rgba(255,255,255,0.7)"}`,
-              boxShadow: add ? "0 0 24px rgba(43,211,107,0.55)" : "none",
+              width: 150,
+              height: 150,
+              left: -75,
+              top: -75,
+              border: "2px solid rgba(43,211,107,0.85)",
+              boxShadow: "0 0 26px rgba(43,211,107,0.5)",
+              scale: full ? 1 : ringScale,
+              opacity: full ? 1 : ringOpacity,
             }}
-            initial={{ scale: 0.55, opacity: 0.95 }}
-            animate={{ scale: add ? 2.5 : 1.9, opacity: 0 }}
-            transition={{ duration: 0.62, delay, ease: [0.16, 0.84, 0.3, 1] }}
+            animate={full ? { scale: [1, 1.9], opacity: [1, 0] } : undefined}
+            transition={full ? { duration: 0.5, ease: [0.16, 0.84, 0.3, 1] } : undefined}
           />
-        ))}
-        {add
-          ? SWIPE_BURST_PARTICLES.map((particle, index) => (
-              <motion.span
-                key={`p-${index}`}
-                className="absolute"
-                style={{
-                  width: particle.size,
-                  height: particle.rect ? particle.size * 1.9 : particle.size,
-                  left: -particle.size / 2,
-                  top: -particle.size / 2,
-                  borderRadius: particle.rect ? 3 : 999,
-                  background: particle.color,
-                  boxShadow: `0 0 10px ${particle.color}`,
-                }}
-                initial={{ x: 0, y: 0, scale: 0.3, opacity: 0, rotate: 0 }}
-                animate={{ x: particle.x, y: particle.y, scale: [0.3, 1.1, 0.6], opacity: [0, 1, 0], rotate: particle.rect ? 160 : 0 }}
-                transition={{ duration: 0.7, delay: 0.04 + particle.delay, ease: [0.12, 0.8, 0.32, 1] }}
-              />
-            ))
-          : null}
-        <motion.div
-          className="absolute grid place-items-center rounded-full"
-          style={{
-            width: add ? 116 : 100,
-            height: add ? 116 : 100,
-            left: add ? -58 : -50,
-            top: add ? -58 : -50,
-            background: add
-              ? "radial-gradient(circle at 32% 26%, #8CFFBE 0%, #2BD36B 46%, #0C8C45 100%)"
-              : "rgba(18,18,20,0.72)",
-            border: add ? "2px solid rgba(255,255,255,0.55)" : "1.5px solid rgba(255,255,255,0.32)",
-            boxShadow: add
-              ? "0 0 0 7px rgba(43,211,107,0.2), 0 20px 50px rgba(43,211,107,0.6), inset 0 2px 0 rgba(255,255,255,0.45)"
-              : "0 16px 40px rgba(0,0,0,0.55)",
-            backdropFilter: add ? undefined : "blur(14px)",
-            WebkitBackdropFilter: add ? undefined : "blur(14px)",
-          }}
-          initial={{ scale: 0.25, rotate: add ? -35 : 25, opacity: 0 }}
-          animate={{ scale: [0.25, 1.14, 1], rotate: 0, opacity: 1 }}
-          transition={{ duration: 0.42, ease: [0.2, 0.9, 0.3, 1.2] }}
-        >
-          {add ? (
-            <motion.span initial={{ rotate: -90, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ duration: 0.38, delay: 0.05, ease: [0.2, 0.9, 0.3, 1.25] }} style={{ display: "grid" }}>
-              <Plus size={58} strokeWidth={3} color="#ffffff" style={{ filter: "drop-shadow(0 2px 4px rgba(0,80,40,0.45))" }} />
-            </motion.span>
-          ) : (
-            <X size={46} strokeWidth={2.6} color="#ffffff" />
-          )}
-        </motion.div>
+          {full
+            ? ADD_CUE_PARTICLES.map((particle, index) => (
+                <motion.span
+                  key={index}
+                  className="absolute"
+                  style={{
+                    width: particle.size,
+                    height: particle.rect ? particle.size * 1.9 : particle.size,
+                    left: -particle.size / 2,
+                    top: -particle.size / 2,
+                    borderRadius: particle.rect ? 3 : 999,
+                    background: particle.color,
+                    boxShadow: `0 0 10px ${particle.color}`,
+                  }}
+                  initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
+                  animate={{ x: particle.x, y: particle.y, scale: [0.3, 1.1, 0.7], opacity: [0, 1, 0], rotate: particle.rect ? 150 : 0 }}
+                  transition={{ duration: 0.55, ease: [0.12, 0.8, 0.32, 1] }}
+                />
+              ))
+            : null}
+          <motion.div
+            className="absolute grid place-items-center rounded-full"
+            style={{
+              width: 112,
+              height: 112,
+              left: -56,
+              top: -56,
+              background: "radial-gradient(circle at 32% 26%, #8CFFBE 0%, #2BD36B 46%, #0C8C45 100%)",
+              border: "2px solid rgba(255,255,255,0.6)",
+              boxShadow: "0 0 0 7px rgba(43,211,107,0.22), 0 18px 46px rgba(43,211,107,0.6), inset 0 2px 0 rgba(255,255,255,0.45)",
+              opacity: full ? 1 : badgeOpacity,
+              scale: full ? 1.12 : badgeScale,
+              rotate: full ? 0 : badgeRotate,
+            }}
+            animate={full ? { scale: [1.12, 1.28, 1.15] } : undefined}
+            transition={full ? { duration: 0.32, ease: [0.2, 0.9, 0.3, 1.2] } : undefined}
+          >
+            <Plus size={58} strokeWidth={3} color="#ffffff" style={{ filter: "drop-shadow(0 2px 4px rgba(0,80,40,0.45))" }} />
+          </motion.div>
+        </div>
+        {label ? (
+          <motion.div
+            className="absolute"
+            style={{
+              top: "calc(50% + 74px)",
+              padding: "8px 15px",
+              borderRadius: 999,
+              background: "rgba(10,10,11,0.78)",
+              border: "1px solid rgba(43,211,107,0.6)",
+              color: "#fff",
+              fontSize: 14,
+              fontWeight: 800,
+              letterSpacing: "-0.01em",
+              boxShadow: "0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(43,211,107,0.3)",
+              whiteSpace: "nowrap",
+              opacity: full ? 1 : labelOpacity,
+              y: full ? 0 : labelY,
+            }}
+          >
+            + {label}
+          </motion.div>
+        ) : null}
       </div>
-      {label ? (
-        <motion.div
-          className="absolute"
-          style={{
-            top: "calc(50% + 78px)",
-            padding: "9px 16px",
-            borderRadius: 999,
-            background: "rgba(10,10,11,0.78)",
-            border: "1px solid rgba(43,211,107,0.55)",
-            color: "#fff",
-            fontSize: 14,
-            fontWeight: 800,
-            letterSpacing: "-0.01em",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(43,211,107,0.3)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-            whiteSpace: "nowrap",
-          }}
-          initial={{ opacity: 0, y: 12, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.3, delay: 0.1, ease: [0.2, 0.9, 0.3, 1.15] }}
-        >
-          {label}
-        </motion.div>
-      ) : null}
-    </motion.div>
+    </div>
   );
 }
 
@@ -601,7 +601,6 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const [promotedCardMotionLocked, setPromotedCardMotionLocked] = useState(false);
   const [scrollPanelActive, setScrollPanelActive] = useState(false);
   const [recipeTab, setRecipeTab] = useState("ingredients");
-  const [swipeBurst, setSwipeBurst] = useState(null);
   const [recipePanelModal, setRecipePanelModal] = useState(null);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [descriptionTruncated, setDescriptionTruncated] = useState(false);
@@ -1057,18 +1056,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
 
   const actionBottom = 24;
-  // The removal timer lives in a ref: it must NOT be cancelled when outgoingSwipe clears
-  // (that happens before the burst ends and used to leave the burst on screen forever).
-  const swipeBurstTimerRef = useRef(null);
-  useEffect(() => {
-    // Only right swipes (add) get the burst; left swipes just fly away.
-    if (!claudeUI || !(outgoingSwipe?.targetX > 0)) return;
-    const burst = { key: outgoingSwipe.key, dir: outgoingSwipe.targetX > 0 ? 1 : -1 };
-    setSwipeBurst(burst);
-    window.clearTimeout(swipeBurstTimerRef.current);
-    swipeBurstTimerRef.current = window.setTimeout(() => setSwipeBurst(null), 760);
-  }, [claudeUI, outgoingSwipe?.key, outgoingSwipe?.targetX]);
-  useEffect(() => () => window.clearTimeout(swipeBurstTimerRef.current), []);
+  const addCueLabel = typeof onRightSwipe === "function" ? (appLanguage === "it" ? "Tutti i piatti" : "All dishes") : "";
   useEffect(() => {
     setRecipeTab("ingredients");
   }, [currentIndex]);
@@ -2682,7 +2670,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 renderImage(outgoingSwipe.card, { preview: true })
               )}
               {renderPreviewChrome(outgoingSwipe.card, { compact: outgoingSwipeSquareLayout })}
-              {!outgoingSwipe.targetX && claudeStack ? null : claudeUI && outgoingSwipe.targetX ? (
+              {!outgoingSwipe.targetX && claudeStack ? null : claudeUI && outgoingSwipe.targetX > 0 ? (
+                <ClaudeAddCue full lock={SWIPE_EJECT_THRESHOLD} label={addCueLabel} />
+              ) : claudeUI && outgoingSwipe.targetX ? (
                 <div
                   className="pointer-events-none absolute inset-0 z-20"
                   style={{
@@ -2716,9 +2706,6 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               )}
             </motion.div>
           ) : null}
-        </AnimatePresence>
-        <AnimatePresence>
-          {swipeBurst ? <SwipeBurst key={swipeBurst.key} dir={swipeBurst.dir} label={swipeBurst.dir > 0 && typeof onRightSwipe === "function" ? (appLanguage === "it" ? "Aggiunto a Tutti i piatti" : "Added to All dishes") : ""} /> : null}
         </AnimatePresence>
         <motion.div
           ref={currentCardShellRef}
@@ -2761,7 +2748,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               </div>
             </div>
           ) : null}
-          {swipeAddEnabled && !outgoingSwipe && (
+          {swipeAddEnabled && !outgoingSwipe && claudeUI ? (
+            <ClaudeAddCue dragX={dragX} lock={SWIPE_EJECT_THRESHOLD} label={addCueLabel} />
+          ) : null}
+          {swipeAddEnabled && !outgoingSwipe && !claudeUI && (
             <motion.div
               className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#23C268]/22"
               style={{ opacity: rightCueOpacity }}

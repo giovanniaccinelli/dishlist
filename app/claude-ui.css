@@ -2450,3 +2450,129 @@ html.claude-ui.claude-ui.claude-ui .cv-dish-grid > button.h-40 {
   border: 1.5px dashed rgba(43, 211, 107, 0.45) !important;
   background: rgba(43, 211, 107, 0.06) !important;
 }
+
+/* Claude TikTok: the live buttons / translate pill are reused across cards. Without this they
+   fade (180–240ms) from the previous dish's look, so they never match the preview exactly. */
+html.claude-ui.claude-ui.claude-ui .cv-stack-col > *,
+html.claude-ui.claude-ui.claude-ui .cv-stack-col > * svg,
+html.claude-ui.claude-ui.claude-ui .cv-stack-meta button {
+  transition: none !important;
+}
+
+/* ---------- Recipe face: side buttons step aside, method as a step-by-step card ---------- */
+html.claude-ui.claude-ui.claude-ui .cv-col--recipe-face > :not([aria-label="Action"]) {
+  display: none !important;
+}
+html.claude-ui.claude-ui .cv-rb-cart {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(43, 211, 107, 0.5);
+  background: rgba(43, 211, 107, 0.14);
+  color: #5ce08f;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+html.claude-ui .cv-rb-method {
+  display: flex;
+  flex-direction: column;
+}
+html.claude-ui .cv-rb-stepof {
+  font-size: 12px;
+  font-weight: 750;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+html.claude-ui .cv-rb-segments {
+  display: flex;
+  gap: 4px;
+  margin: -2px 0 12px;
+}
+html.claude-ui .cv-rb-segments > span {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background-color 200ms ease;
+}
+html.claude-ui .cv-rb-segments > span.is-done {
+  background: #ffb020;
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.5);
+}
+html.claude-ui .cv-rb-step {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  animation: cv-rb-step-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes cv-rb-step-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+html.claude-ui .cv-rb-step-num {
+  display: block;
+  font-family: var(--cv-display);
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  background: linear-gradient(160deg, #ffd27a 0%, #ffb020 55%, #e07b00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+html.claude-ui.claude-ui .cv-rb-step-text {
+  margin: 0;
+  font-size: 16.5px !important;
+  line-height: 1.5 !important;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+html.claude-ui .cv-rb-step .cv-rb-fade {
+  height: 34px;
+}
+html.claude-ui .cv-rb-stepnav {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex: none;
+}
+html.claude-ui.claude-ui .cv-rb-stepbtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+  min-width: 46px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+html.claude-ui.claude-ui .cv-rb-stepbtn:disabled {
+  opacity: 0.35;
+}
+html.claude-ui.claude-ui .cv-rb-stepbtn--next {
+  flex: 1;
+  border: 0;
+  background: linear-gradient(150deg, #ffc247 0%, #ff9f0a 100%);
+  color: #1a1205;
+  box-shadow: 0 8px 20px rgba(255, 159, 10, 0.3);
+}
+html.claude-ui.claude-ui .cv-rb-stepbtn--next:disabled {
+  opacity: 1;
+  background: rgba(43, 211, 107, 0.18);
+  color: #5ce08f;
+  box-shadow: none;
+}

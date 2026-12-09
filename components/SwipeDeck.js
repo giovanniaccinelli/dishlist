@@ -42,151 +42,130 @@ import { hapticError, hapticImpact, hapticSelection, hapticSuccess } from "../ap
 const CARD_LAYOUT_STORAGE_KEY = "dishlist-card-layout";
 const CARD_COLORS_STORAGE_KEY = "dishlist-card-colors";
 
+// Sound policy: phones only allow un-muted playback after the user has touched the page.
+// Until then deck videos play muted (always allowed); after the first touch they play with sound.
+let deckSoundUnlocked = false;
+function unlockDeckSound() {
+  if (deckSoundUnlocked || typeof document === "undefined") return;
+  deckSoundUnlocked = true;
+  document.querySelectorAll('video.deck-video[data-playing="true"]').forEach((video) => {
+    try {
+      video.muted = false;
+      video.volume = 1;
+    } catch {}
+  });
+}
+if (typeof window !== "undefined") {
+  ["pointerdown", "touchend", "keydown"].forEach((type) => {
+    window.addEventListener(type, unlockDeckSound, { capture: true, passive: true });
+  });
+}
+
+// TikTok-style: plays only while it's the active card AND actually on screen; otherwise it's
+// paused on its first frame. Never relies on the autoplay attribute.
 function DeckAutoplayVideo({
   src,
   className = "",
   onVideoRef = null,
+  active = false,
+  poster = "",
 }) {
   const videoRef = useRef(null);
-
-  const startVideoPlayback = useCallback((video) => {
-    if (!video) return () => {};
-    console.info("[SwipeDeckVideo] play attempt init", {
-      mounted: Boolean(video),
-      src: video.currentSrc || video.src || src || null,
-      readyState: video.readyState,
-    });
-
-    let cancelled = false;
-    let retryTimer = null;
-    let rafId = 0;
-
-    const clearPending = () => {
-      if (retryTimer) {
-        window.clearTimeout(retryTimer);
-        retryTimer = null;
-      }
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
-    const attemptPlayback = (retriesLeft = 10) => {
-      if (cancelled || !video.isConnected) return;
-      video.autoplay = true;
-      video.loop = true;
-      video.playsInline = true;
-      video.controls = false;
-      video.removeAttribute("controls");
-      video.setAttribute("playsinline", "true");
-      video.setAttribute("webkit-playsinline", "true");
-      video.setAttribute("x-webkit-airplay", "deny");
-      video.preload = "auto";
-      video.defaultMuted = false;
-      console.info("[SwipeDeckVideo] play() call", {
-        src: video.currentSrc || video.src || src || null,
-        retriesLeft,
-        readyState: video.readyState,
-      });
-
-      const playPromise = video.play?.();
-      if (playPromise?.catch) {
-        playPromise
-          .then(() => {
-            console.info("[SwipeDeckVideo] play() resolved", {
-              src: video.currentSrc || video.src || src || null,
-            });
-            clearPending();
-          })
-          .catch((error) => {
-            console.error("[SwipeDeckVideo] play() rejected", {
-              src: video.currentSrc || video.src || src || null,
-              name: error?.name || null,
-              message: error?.message || null,
-            });
-            if (cancelled || retriesLeft <= 0) return;
-            retryTimer = window.setTimeout(() => {
-              attemptPlayback(retriesLeft - 1);
-            }, 120);
-          });
-        return;
-      }
-
-      if (video.paused && retriesLeft > 0 && !cancelled) {
-        retryTimer = window.setTimeout(() => {
-          attemptPlayback(retriesLeft - 1);
-        }, 120);
-      }
-    };
-
-    const run = () => {
-      attemptPlayback();
-      if (!video.paused) return;
-      rafId = window.requestAnimationFrame(() => attemptPlayback());
-    };
-
-    if (video.readyState >= 2) {
-      run();
-    } else {
-      const handleReady = () => {
-        video.removeEventListener("loadeddata", handleReady);
-        video.removeEventListener("canplay", handleReady);
-        console.info("[SwipeDeckVideo] readiness event", {
-          src: video.currentSrc || video.src || src || null,
-          readyState: video.readyState,
-        });
-        run();
-      };
-      video.addEventListener("loadeddata", handleReady, { once: true });
-      video.addEventListener("canplay", handleReady, { once: true });
-      try {
-        video.load();
-      } catch {}
-    }
-
-    return () => {
-      cancelled = true;
-      clearPending();
-    };
-  }, []);
+  const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src) return;
-    console.info("[SwipeDeckVideo] mounted", {
-      mounted: Boolean(video),
-      src,
-      readyState: video.readyState,
-    });
-    const stopPlaybackAttempt = startVideoPlayback(video);
+    if (!video || typeof IntersectionObserver === "undefined") {
+      setOnScreen(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setOnScreen(Boolean(entry?.isIntersecting) && entry.intersectionRatio >= 0.55),
+      { threshold: [0, 0.55, 1] }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [src]);
 
-    const handleLoadedData = () => {
-      console.info("[SwipeDeckVideo] loadeddata", {
-        src: video.currentSrc || video.src || src || null,
-        readyState: video.readyState,
-      });
-    };
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const update = () => setPageVisible(!document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
 
-    const handleCanPlay = () => {
-      console.info("[SwipeDeckVideo] canplay", {
-        src: video.currentSrc || video.src || src || null,
-        readyState: video.readyState,
-      });
-    };
+  const shouldPlay = Boolean(active && onScreen && pageVisible && src);
 
-    video.addEventListener("loadeddata", handleLoadedData);
-    video.addEventListener("canplay", handleCanPlay);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    let cancelled = false;
+    let retryTimer = 0;
 
-    return () => {
-      video.removeEventListener("loadeddata", handleLoadedData);
-      video.removeEventListener("canplay", handleCanPlay);
-      stopPlaybackAttempt();
+    if (!shouldPlay) {
+      video.dataset.playing = "false";
       try {
-        video.pause?.();
+        video.pause();
+      } catch {}
+      if (!active) {
+        try {
+          video.currentTime = 0;
+        } catch {}
+      }
+      return undefined;
+    }
+
+    const attempt = (retriesLeft = 6) => {
+      if (cancelled || !video.isConnected) return;
+      video.dataset.playing = "true";
+      video.muted = !deckSoundUnlocked;
+      const playPromise = video.play?.();
+      if (!playPromise?.catch) return;
+      playPromise.catch(() => {
+        if (cancelled) return;
+        // Not allowed with sound yet: play muted instead (always permitted).
+        if (!video.muted) {
+          video.muted = true;
+          video.play?.().catch(() => {
+            if (!cancelled && retriesLeft > 0) retryTimer = window.setTimeout(() => attempt(retriesLeft - 1), 150);
+          });
+          return;
+        }
+        if (retriesLeft > 0) retryTimer = window.setTimeout(() => attempt(retriesLeft - 1), 150);
+      });
+    };
+
+    if (video.readyState >= 2) {
+      attempt();
+    } else {
+      const onReady = () => attempt();
+      video.addEventListener("loadeddata", onReady, { once: true });
+      if (video.readyState === 0) {
+        try {
+          video.load();
+        } catch {}
+      }
+      return () => {
+        cancelled = true;
+        window.clearTimeout(retryTimer);
+        video.removeEventListener("loadeddata", onReady);
+      };
+    }
+    return () => {
+      cancelled = true;
+      window.clearTimeout(retryTimer);
+    };
+  }, [shouldPlay, active, src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => {
+      try {
+        video?.pause?.();
       } catch {}
     };
-  }, [src, startVideoPlayback]);
+  }, []);
 
   useEffect(() => {
     if (typeof onVideoRef !== "function") return undefined;
@@ -198,11 +177,13 @@ function DeckAutoplayVideo({
   return (
     <video
       ref={videoRef}
-      src={src}
+      src={src ? `${src}${src.includes("#") ? "" : "#t=0.001"}` : undefined}
       className={`deck-video ${className}`}
-      autoPlay
+      poster={poster || undefined}
       loop
+      muted
       playsInline
+      webkit-playsinline="true"
       preload="auto"
       controls={false}
       disableRemotePlayback
@@ -1197,61 +1178,13 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   }, []);
 
   const unlockDeckMedia = useCallback(async () => {
-    if (mediaUnlockedRef.current || mediaUnlockInFlightRef.current) return;
-
-    const currentDeckVideo =
-      !showRecipe && currentCard && isDishVideo(currentCard) ? currentVideoRef.current : null;
-    const nextDeckVideo = nextCard && isDishVideo(nextCard) ? nextVideoRef.current : null;
-    const video = currentDeckVideo || nextDeckVideo;
-
-    if (!video) return;
-
-    mediaUnlockInFlightRef.current = true;
-    const shouldResetAfterUnlock = video !== currentDeckVideo;
-
-    try {
-      video.autoplay = true;
-      video.loop = true;
-      video.playsInline = true;
-      video.controls = false;
-      video.preload = "auto";
-      video.defaultMuted = false;
-      video.volume = 1;
-      if (video.readyState === 0) {
-        try {
-          video.load();
-        } catch {}
-      }
-      await video.play?.();
-      mediaUnlockedRef.current = true;
-
-      if (shouldResetAfterUnlock) {
-        video.pause?.();
-        try {
-          video.currentTime = 0;
-        } catch {}
-      }
-    } catch {
-      startCardVideo(video, false);
-    } finally {
-      mediaUnlockInFlightRef.current = false;
-    }
-  }, [currentCard, nextCard, showRecipe, startCardVideo]);
+    unlockDeckSound();
+  }, []);
 
   const handleDeckMediaUnlock = useCallback(() => {
     void unlockDeckMedia();
   }, [unlockDeckMedia]);
 
-  useEffect(() => {
-    const video = currentVideoRef.current;
-    if (!video || showRecipe || !currentCard || !isDishVideo(currentCard)) return;
-    const frame = window.requestAnimationFrame(() => {
-      startCardVideo(video);
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [currentCard?._key, showRecipe, startCardVideo]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -1907,6 +1840,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const mediaNode = mediaIsVideo ? (
         <DeckAutoplayVideo
           src={imageSrc}
+          active={Boolean(active) && !preview}
+          poster={media.thumbURL && media.thumbURL !== imageSrc && !/\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(media.thumbURL) ? media.thumbURL : ""}
           onVideoRef={onVideoRef}
           className="pointer-events-none block w-full h-full object-cover"
         />

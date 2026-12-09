@@ -609,6 +609,54 @@ function blobToFile(blob, name) {
   return new File([blob], name, { type: blob.type || "image/jpeg" });
 }
 
+// Grabs a still frame (~0.15s in) from a local video file as a JPEG, for thumbnails.
+async function captureVideoPosterFile(file, maxSize = 640) {
+  if (typeof window === "undefined" || !file?.type?.startsWith("video/")) return null;
+  const url = URL.createObjectURL(file);
+  try {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "true");
+    video.preload = "auto";
+    video.src = url;
+    await new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("poster timeout")), 8000);
+      video.addEventListener("loadeddata", () => {
+        try {
+          video.currentTime = Math.min(0.15, (video.duration || 1) / 4);
+        } catch {}
+      }, { once: true });
+      video.addEventListener("seeked", () => {
+        window.clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      video.addEventListener("error", () => {
+        window.clearTimeout(timer);
+        reject(new Error("poster load error"));
+      }, { once: true });
+      try {
+        video.load();
+      } catch {}
+    });
+    const vw = video.videoWidth || 0;
+    const vh = video.videoHeight || 0;
+    if (!vw || !vh) return null;
+    const scale = Math.min(1, maxSize / Math.max(vw, vh));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(vw * scale));
+    canvas.height = Math.max(1, Math.round(vh * scale));
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
+    if (!blob) return null;
+    const baseName = file.name ? file.name.replace(/\.[^.]+$/, "") : "dish";
+    return blobToFile(blob, `${baseName}-poster.jpg`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function resizeImageFile(file, maxSize, quality = 0.78) {
   if (typeof window === "undefined" || !file?.type?.startsWith("image/")) return file;
   const bitmap = await createImageBitmap(file);
@@ -636,11 +684,18 @@ export async function uploadDishImageVariants(file, userId) {
     throw new Error("Missing file or userId for upload.");
   }
   if (file.type?.startsWith("video/")) {
-    const videoURL = await uploadImage(file, userId);
+    const [videoURL, posterURL] = await Promise.all([
+      uploadImage(file, userId),
+      captureVideoPosterFile(file)
+        .then((posterFile) => (posterFile ? uploadImage(posterFile, userId) : ""))
+        .catch(() => ""),
+    ]);
     return {
       imageURL: videoURL,
       cardURL: videoURL,
-      thumbURL: videoURL,
+      // Grids/previews use a still frame, never the video itself.
+      thumbURL: posterURL || videoURL,
+      posterURL: posterURL || "",
       mediaType: "video",
       mediaMimeType: file.type || "",
     };

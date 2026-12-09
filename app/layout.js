@@ -12,6 +12,7 @@ import NotificationsManager from "../components/NotificationsManager";
 import { LanguageProvider } from "../components/LanguageProvider";
 import { CLAUDE_UI_BOOT_SCRIPT, ClaudeUIClassSync } from "./lib/claudeUI";
 import { AppBackgroundPreloader } from "./lib/backgroundPreload";
+import VideoThumbFallback from "../components/VideoThumbFallback";
 
 export default function RootLayout({ children }) {
   return (
@@ -63,6 +64,7 @@ export default function RootLayout({ children }) {
               <NotificationsManager />
               <DebugBanner />
               <AppBackgroundPreloader />
+              <VideoThumbFallback />
               {children}
             </LanguageProvider>
           </AuthProvider>

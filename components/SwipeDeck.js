@@ -35,7 +35,7 @@ import {
 } from "../app/lib/dishTranslation";
 import { RatingStars } from "./RatingStars";
 import { formatDishPrice } from "../app/lib/dishPrice";
-import { getDishIngredientItems, getIngredientPillStyle } from "../app/lib/ingredients";
+import { getDishIngredientItems, getIngredientColor, getIngredientPillStyle } from "../app/lib/ingredients";
 import { hapticError, hapticImpact, hapticSelection, hapticSuccess } from "../app/lib/haptics";
 
 const CARD_LAYOUT_STORAGE_KEY = "dishlist-card-layout";
@@ -297,6 +297,16 @@ function preloadDeckImage(src) {
 }
 
 // TikTok-style filled comment bubble with three dots.
+function splitRecipeSteps(text = "") {
+  const clean = String(text || "").replace(/\r/g, "").trim();
+  if (!clean) return [];
+  let parts = clean.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  if (parts.length === 1 && parts[0].length > 140) {
+    parts = parts[0].split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])/).map((line) => line.trim()).filter(Boolean);
+  }
+  return parts.map((line) => line.replace(/^(\d+\s*[.)\-:]|[-•*·])\s*/, "").trim()).filter(Boolean);
+}
+
 function CommentDotsIcon({ size = 30 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -847,7 +857,24 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const commentBottom = tagsBottom + 8;
   const textBottom = Math.max(88, commentBottom + 4);
   // In the TikTok layout the text stops before the button column on the right.
-  const stackTextRight = 66;
+  // Text column's right edge: clear of the like/comment/share column (66px), and
+  // when the text's last row sits level with the bigger "+" (no pill under the
+  // text), clear of the "+" too (16px inset + 56px button + 12px gap).
+  const getStackCardHasViewPill = (dish) => {
+    if (!dish || !hasDishMedia(dish) || isRecipeOnlyDish(dish)) return false;
+    const isRestaurant = isRestaurantDish(dish);
+    if (isRestaurant) {
+      const restaurant = dish?.restaurant || null;
+      return Boolean(getSafeRestaurantPlaceId(dish) && getSafeRestaurantLabel(dish)) &&
+        Number.isFinite(Number(restaurant?.lat)) &&
+        Number.isFinite(Number(restaurant?.lng));
+    }
+    if (!darkMode) return false;
+    return getDishIngredientItems(dish).length > 0 ||
+      Boolean(String(dish?.recipeIngredients || "").trim()) ||
+      Boolean(String(dish?.recipeMethod || "").trim());
+  };
+  const getStackTextRight = (hasPill) => (hasPill ? 66 : 84);
   const recipeContentBottom = Math.max(tagsBottom + 28, 132);
   const currentCardBorderClass = isRestaurantDish(currentCard) ? "border-[#E64646]" : "border-[#E4B43F]";
   const nextCardBorderClass = isRestaurantDish(nextCard) ? "border-[#E64646]" : "border-[#E4B43F]";
@@ -1927,14 +1954,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
   // Claude TikTok: shade that hugs the text block (lives inside it, so every copy of the card —
   // current, next, flying-off — carries the exact same shade).
-  const renderStackTextShade = (textBottomPx) => (
+  const renderStackTextShade = (textBottomPx, textRightPx) => (
     <div
       aria-hidden="true"
       className="cv-stack-shade pointer-events-none absolute"
       style={{
         zIndex: -1,
         left: -20,
-        right: -stackTextRight,
+        right: -textRightPx,
         top: -64,
         bottom: -textBottomPx,
         background: "linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.46) 38%, rgba(0,0,0,0.2) 72%, rgba(0,0,0,0) 100%)",
@@ -1980,7 +2007,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const previewDishLink = String(dish?.dishLink || "").trim();
     const previewHasRecipe = !previewIsRestaurant && (Boolean(String(dish?.recipeIngredients || "").trim()) || Boolean(String(dish?.recipeMethod || "").trim()));
     const previewHasRestaurantMap = previewIsRestaurant && Boolean(getSafeRestaurantPlaceId(dish) && previewRestaurantLabel);
-    const previewHasToggle = previewHasRecipe || previewHasRestaurantMap;
+    // In the TikTok layout the preview must decide "pill or no pill" exactly like the
+    // live card does, so text and buttons sit in the same place before/after the swipe.
+    const previewHasToggle = claudeStack ? getStackCardHasViewPill(dish) : previewHasRecipe || previewHasRestaurantMap;
     const previewBackAccent = previewHasRestaurantMap ? "#B93A32" : "#FFC247";
     const previewRaw = originalCard(dish);
     const previewSocial = dish?.id ? socialById[dish.id] || null : null;
@@ -2113,8 +2142,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             }}
           />
         ) : null}
-        <div ref={bottomRef} className={`pointer-events-none absolute left-5 right-5 z-[13] text-white${claudeStack ? " cv-stack-meta" : ""}`} style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: stackTextRight, isolation: "isolate" } : {}) }}>
-          {claudeStack && !compact ? renderStackTextShade(previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : null}
+        <div ref={bottomRef} className={`pointer-events-none absolute left-5 right-5 z-[13] text-white${claudeStack ? " cv-stack-meta" : ""}`} style={{ bottom: claudeStack ? (previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4) : textBottom, ...(claudeStack ? { right: getStackTextRight(previewHasToggle), isolation: "isolate" } : {}) }}>
+          {claudeStack && !compact ? renderStackTextShade(previewHasToggle ? viewToggleBottom + 42 : actionBottom + 4, getStackTextRight(previewHasToggle)) : null}
           {!darkMode ? (
             <div className="mb-1 flex items-center gap-2">
               <div className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 ${previewAccentBorder} bg-white/20 text-xs font-bold`}>
@@ -2843,9 +2872,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                 <div
                   ref={bottomMetadataRef}
                   className={`absolute left-5 right-5 text-white z-20${claudeStack ? " cv-stack-meta" : ""}`}
-                  style={{ bottom: claudeStack ? stackTextBottom : textBottom, ...(claudeStack ? { right: stackTextRight, isolation: "isolate" } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
+                  style={{ bottom: claudeStack ? stackTextBottom : textBottom, ...(claudeStack ? { right: getStackTextRight(currentHasViewPill), isolation: "isolate" } : {}), backfaceVisibility: "hidden", transform: "translateZ(0)", willChange: "transform, opacity" }}
                 >
-                  {claudeStack && !squareCardLayout ? renderStackTextShade(stackTextBottom) : null}
+                  {claudeStack && !squareCardLayout ? renderStackTextShade(stackTextBottom, getStackTextRight(currentHasViewPill)) : null}
                   {!darkMode ? (
                     <div className="flex items-center gap-2 mb-1">
                       <div className={`w-7 h-7 rounded-full border-2 ${restaurantAccentBorder} bg-white/20 overflow-hidden flex items-center justify-center text-xs font-bold`}>
@@ -3061,6 +3090,188 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     }}
                   />
                 </div>
+              ) : claudeUI ? (
+              <div
+                className="cv-rb pointer-events-none absolute z-20 flex min-h-0 flex-col"
+                style={{
+                  left: 18,
+                  right: claudeStack ? 72 : 18,
+                  top: "6.2rem",
+                  bottom: claudeStack ? viewToggleBottom + 46 : recipeContentBottom,
+                  gap: 10,
+                }}
+              >
+                <div className="shrink-0">
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 24, padding: "0 10px", borderRadius: 999, background: "#ffb020", color: "#1a1205", fontSize: 12, fontWeight: 800, letterSpacing: "0.02em" }}>
+                      <ChefHat size={13} strokeWidth={2.5} />
+                      {t("recipe").charAt(0).toUpperCase() + t("recipe").slice(1)}
+                    </span>
+                    {hasIngredientsText || hasMethodText ? (
+                      <span style={{ fontSize: 12.5, fontWeight: 650, color: "rgba(255,255,255,0.62)" }}>
+                        {[
+                          hasIngredientsText ? `${currentIngredientItems.length} ${appLanguage === "it" ? "ingredienti" : "ingredients"}` : "",
+                          hasMethodText ? `${splitRecipeSteps(currentCard.recipeMethod).length} ${appLanguage === "it" ? "passaggi" : "steps"}` : "",
+                        ].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h2
+                    className="cv-dish-title"
+                    style={{ margin: "8px 0 0", fontSize: "1.7rem", lineHeight: 1.12, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}
+                  >
+                    {currentActiveDishName}
+                  </h2>
+                </div>
+
+                {!hasAnyRecipeText ? (
+                  <div className="cv-rb-panel" style={{ flex: "1 1 auto", display: "grid", placeItems: "center", textAlign: "center" }}>
+                    <div>
+                      <ChefHat size={30} strokeWidth={2} style={{ display: "block", color: "rgba(255,200,90,0.75)", margin: "0 auto 8px" }} />
+                      <div style={{ fontSize: 16, fontWeight: 750, color: "rgba(255,255,255,0.7)" }}>
+                        {appLanguage === "it" ? "Nessuna ricetta inserita" : "No recipe provided"}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                {hasIngredientsText ? (
+                  <div
+                    ref={ingredientsPanelRef}
+                    data-no-drag="true"
+                    className="cv-rb-panel"
+                    style={{ flex: hasMethodText ? "0 1 auto" : "1 1 auto", maxHeight: hasMethodText ? "42%" : undefined }}
+                  >
+                    <div className="cv-rb-head">
+                      <span className="cv-rb-title">{appLanguage === "it" ? "Ingredienti" : "Ingredients"}</span>
+                      {recipePanelOverflow.ingredients ? (
+                        <button
+                          type="button"
+                          data-no-drag="true"
+                          data-expand-panel="true"
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            scrollPanelActiveRef.current = true;
+                            setScrollPanelActive(true);
+                          }}
+                          onPointerUp={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            openRecipePanelModal("ingredients");
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            openRecipePanelModal("ingredients");
+                          }}
+                          className="cv-rb-more"
+                          style={{ touchAction: "manipulation" }}
+                          aria-label="Open ingredients full screen"
+                        >
+                          {appLanguage === "it" ? "Vedi tutti" : "See all"}
+                          <Maximize2 size={12} strokeWidth={2.4} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <ul className="cv-rb-ingredients">
+                      {currentIngredientItems.map((item) => {
+                        const color = getIngredientColor(item.color);
+                        return (
+                          <li key={item.key}>
+                            <span className="cv-rb-dot" style={{ background: color.darkText || color.border, boxShadow: `0 0 10px ${(color.darkText || color.border)}66` }} />
+                            <span className="cv-rb-ing-name">{item.name}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {recipePanelOverflow.ingredients ? <div className="cv-rb-fade" aria-hidden="true" /> : null}
+                  </div>
+                ) : null}
+
+                {hasMethodText ? (
+                  <div
+                    ref={methodPanelRef}
+                    data-no-drag="true"
+                    className="cv-rb-panel"
+                    style={{ flex: "1 1 0", minHeight: 0 }}
+                  >
+                    <div className="cv-rb-head">
+                      <span className="cv-rb-title">{appLanguage === "it" ? "Procedimento" : "Method"}</span>
+                      {recipePanelOverflow.method ? (
+                        <button
+                          type="button"
+                          data-no-drag="true"
+                          data-expand-panel="true"
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            scrollPanelActiveRef.current = true;
+                            setScrollPanelActive(true);
+                          }}
+                          onPointerUp={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            openRecipePanelModal("method");
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            openRecipePanelModal("method");
+                          }}
+                          className="cv-rb-more"
+                          style={{ touchAction: "manipulation" }}
+                          aria-label="Open method full screen"
+                        >
+                          {appLanguage === "it" ? "Leggi tutto" : "Read all"}
+                          <Maximize2 size={12} strokeWidth={2.4} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <ol className="cv-rb-steps">
+                      {splitRecipeSteps(currentCard.recipeMethod).map((step, index) => (
+                        <li key={`${index}-${step.slice(0, 12)}`}>
+                          <span className="cv-rb-num">{index + 1}</span>
+                          <p>{step}</p>
+                        </li>
+                      ))}
+                    </ol>
+                    {recipePanelOverflow.method ? <div className="cv-rb-fade" aria-hidden="true" /> : null}
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    openComments("recipe");
+                  }}
+                  className="cv-rb-comment pointer-events-auto"
+                >
+                  {recipePreviewComment ? (
+                    <>
+                      <span className="cv-rb-avatar">
+                        {recipePreviewComment.userPhotoURL ? (
+                          <img src={recipePreviewComment.userPhotoURL} alt="" loading="lazy" decoding="async" />
+                        ) : (
+                          recipePreviewComment.userName?.[0] || "U"
+                        )}
+                      </span>
+                      <span className="cv-rb-comment-text">
+                        <strong>{recipePreviewComment.userName || "User"}</strong> {recipePreviewComment.text}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="cv-rb-avatar cv-rb-avatar--icon"><MessageCircle size={15} strokeWidth={2.3} /></span>
+                      <span className="cv-rb-comment-text">{t("Comment on the recipe")}</span>
+                    </>
+                  )}
+                  {recipeCommentCount > 0 ? <span className="cv-rb-count">{recipeCommentCount}</span> : null}
+                </button>
+              </div>
               ) : (
               <div
                 className="pointer-events-none absolute left-6 right-6 top-16 z-20 min-h-0 flex flex-col"

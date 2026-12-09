@@ -2073,12 +2073,8 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claud
 /* "Claude TikTok": side buttons are bare icons with the count underneath, like TikTok. */
 html.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack {
   width: 2.6rem;
-  /* Fixed slot: icon + reserved count line, so buttons never shift when a
-     count is missing, differs between dishes, or loads late. */
-  height: 2.7rem !important;
-  min-height: 2.7rem !important;
-  max-height: 2.7rem !important;
-  justify-content: flex-start !important;
+  height: auto;
+  min-height: 0;
   flex-direction: column;
   gap: 3px;
   padding: 0;
@@ -2165,4 +2161,183 @@ html.claude-ui.claude-ui .cv-stack-meta .cv-dish-title {
 /* Claude TikTok: room between the title block and the @tag pill. */
 html.claude-ui.claude-ui .cv-stack-meta > .mt-1.inline-flex {
   margin-top: 0.65rem !important;
+}
+
+/* ---------- Recipe flip side (Claude) ------------------------------------ */
+html.claude-ui .cv-rb-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 13px 15px 14px;
+  background: rgba(12, 12, 14, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #f5f5f7;
+}
+html.claude-ui .cv-recipe-back--open .cv-rb-panel {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+html.claude-ui .cv-rb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+html.claude-ui .cv-rb-title {
+  font-family: var(--cv-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+html.claude-ui.claude-ui .cv-rb-more {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 200, 90, 0.4);
+  background: rgba(255, 176, 32, 0.14);
+  color: #ffc85a;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+html.claude-ui .cv-rb-ingredients {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.claude-ui .cv-rb-ingredients li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+html.claude-ui .cv-rb-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 999px;
+}
+html.claude-ui .cv-rb-ing-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+html.claude-ui .cv-rb-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.claude-ui .cv-rb-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+html.claude-ui .cv-rb-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: #ffb020;
+  color: #1a1205;
+  font-size: 12px;
+  font-weight: 900;
+}
+html.claude-ui.claude-ui .cv-rb-steps p {
+  margin: 0;
+  font-size: 14.5px !important;
+  line-height: 1.5 !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+html.claude-ui .cv-rb-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(12, 12, 14, 0), rgba(12, 12, 14, 0.95));
+}
+html.claude-ui.claude-ui .cv-rb-comment {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 12, 14, 0.74);
+  color: #fff;
+  text-align: left;
+}
+html.claude-ui .cv-rb-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  font-weight: 800;
+}
+html.claude-ui .cv-rb-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html.claude-ui .cv-rb-avatar--icon {
+  background: rgba(255, 176, 32, 0.16);
+  color: #ffc85a;
+}
+html.claude-ui .cv-rb-comment-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+html.claude-ui .cv-rb-comment-text strong {
+  color: #fff;
+  font-weight: 800;
+}
+html.claude-ui .cv-rb-count {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #ffb020;
+  color: #1a1205;
+  font-size: 11.5px;
+  font-weight: 900;
 }

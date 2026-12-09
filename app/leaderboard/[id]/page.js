@@ -24,6 +24,11 @@ function getQuestionTone(question) {
     : { main: "#E64646", soft: "rgba(230,70,70,0.16)", glow: "rgba(230,70,70,0.25)" };
 }
 
+// The card fills the space between the header and the bottom bar, never more, so the
+// answer box at its bottom is always fully visible and the answers list scrolls inside.
+const LEADERBOARD_CARD_HEIGHT =
+  "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2.35rem - 4.5rem - 3.5rem)";
+
 function voteCount(answer) {
   return Array.isArray(answer?.votes) ? answer.votes.length : 0;
 }
@@ -269,7 +274,7 @@ export default function LeaderboardQuestionPage() {
           <div className="h-12 w-12" />
         </div>
 
-        <div className="relative mt-0 flex flex-1 flex-col items-center touch-none select-none">
+        <div className="relative mt-0 flex flex-1 flex-col items-center touch-pan-y select-none">
           <motion.div
             key={question.id}
             drag={questions.length > 1 && !isEjecting ? "x" : false}
@@ -279,11 +284,12 @@ export default function LeaderboardQuestionPage() {
             initial={{ opacity: 1, scale: 1 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
-            className={claudeUI ? "no-accent-border flex min-h-[calc(100dvh-12.4rem)] w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col p-4 active:cursor-grabbing" : "flex min-h-[calc(100dvh-12.4rem)] w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col rounded-[1.7rem] border-2 bg-[#101010] p-4 active:cursor-grabbing"}
+            className={claudeUI ? "no-accent-border flex w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col p-4 active:cursor-grabbing" : "flex w-full max-w-[calc(100vw-1.5rem)] cursor-grab flex-col rounded-[1.7rem] border-2 bg-[#101010] p-4 active:cursor-grabbing"}
             style={claudeUI
-              ? { x: dragX, rotate: cardRotate, borderRadius: 30, background: `radial-gradient(90% 45% at 50% 0%, ${accent.glow}, transparent 70%), #0e0e10`, border: "1px solid rgba(255,255,255,0.08)" }
-              : { x: dragX, rotate: cardRotate, borderColor: accent.main, boxShadow: `0 16px 42px rgba(0,0,0,0.36), 0 0 18px ${accent.glow}` }}
+              ? { x: dragX, rotate: cardRotate, height: LEADERBOARD_CARD_HEIGHT, borderRadius: 30, background: `radial-gradient(90% 45% at 50% 0%, ${accent.glow}, transparent 70%), #0e0e10`, border: "1px solid rgba(255,255,255,0.08)" }
+              : { x: dragX, rotate: cardRotate, height: LEADERBOARD_CARD_HEIGHT, borderColor: accent.main, boxShadow: `0 16px 42px rgba(0,0,0,0.36), 0 0 18px ${accent.glow}` }}
           >
+            <div className="-mx-1 mb-3 min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {claudeUI ? (
               <div style={{ textAlign: "center", marginBottom: 16, padding: "6px 4px 0 4px" }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: accent.main }}>
@@ -328,7 +334,7 @@ export default function LeaderboardQuestionPage() {
             </div>
             )}
 
-            <div className={`mb-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 transition-opacity [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${answersLoading ? "opacity-55" : "opacity-100"}`}>
+            <div className={`space-y-2 pb-1 transition-opacity ${answersLoading ? "opacity-55" : "opacity-100"}`}>
               {rankedAnswers.map((answer, index) => {
                 const alreadyVoted = user?.uid && Array.isArray(answer.votes) && answer.votes.includes(user.uid);
                 return (
@@ -402,8 +408,10 @@ export default function LeaderboardQuestionPage() {
               })}
             </div>
 
+            </div>
+
             <div
-              className="rounded-[1.25rem] border border-white/10 bg-[#0B0B0B] p-3"
+              className="shrink-0 rounded-[1.25rem] border border-white/10 bg-[#0B0B0B] p-3"
               onPointerDownCapture={stopCardDrag}
               onTouchStartCapture={stopCardDrag}
             >

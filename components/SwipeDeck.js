@@ -10,7 +10,7 @@ import {
 } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart, ChefHat, Languages, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, CornerUpRight, Heart, ListPlus, Pencil, Maximize2, X, Users, MessageCircle, ShoppingCart, ChefHat, Languages } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import ShareModal from "./ShareModal";
 import StoryHistoryModal from "./StoryHistoryModal";
@@ -328,9 +328,6 @@ function ShareArrowIcon({ size = 30 }) {
   );
 }
 
-// Must equal .dish-card-shell border-width in globals.css.
-const CARD_SHELL_BORDER_PX = 1.5;
-
 const SwipeDeck = forwardRef(function SwipeDeck({
   dishes,
   onSwiped,
@@ -417,7 +414,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const [shoppingCartBurstId, setShoppingCartBurstId] = useState(0);
   const [promotedCardMotionLocked, setPromotedCardMotionLocked] = useState(false);
   const [scrollPanelActive, setScrollPanelActive] = useState(false);
-  const [methodStepIndex, setMethodStepIndex] = useState(0);
+  const [recipeTab, setRecipeTab] = useState("ingredients");
   const [recipePanelModal, setRecipePanelModal] = useState(null);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [descriptionTruncated, setDescriptionTruncated] = useState(false);
@@ -874,7 +871,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
 
   const actionBottom = 24;
   useEffect(() => {
-    setMethodStepIndex(0);
+    setRecipeTab("ingredients");
   }, [currentIndex]);
   const viewToggleBottom = actionBottom + 12;
   const tagsBottom = actionBottom + 64;
@@ -1860,6 +1857,40 @@ const SwipeDeck = forwardRef(function SwipeDeck({
       setZoomMedia({ dishName: media?.name || dish?.name || "Dish", items, index: selectedIndex, cardKey });
       setZoomTransform({ scale: 1, x: 0, y: 0 });
     };
+    const endMediaPinch = () => {
+      const pinch = mediaPinchRef.current;
+      if (!pinch.startDistance) return;
+      pinch.suppressClickUntil = Date.now() + 420;
+      pinch.startDistance = 0;
+      const el = pinch.el;
+      const shell = pinch.shell;
+      if (el) {
+        el.style.transition = "transform 420ms cubic-bezier(0.2, 1.2, 0.35, 1)";
+        el.style.transform = "translate3d(0, 0, 0) scale(1)";
+      }
+      pinch.resetTimer = window.setTimeout(() => {
+        if (el) {
+          el.style.transition = "";
+          el.style.transform = "";
+          el.style.transformOrigin = "";
+          el.style.zIndex = "";
+          el.style.willChange = "";
+        }
+        if (shell) {
+          shell.style.overflow = "";
+          shell.style.zIndex = "";
+        }
+        scrollPanelActiveRef.current = false;
+        setScrollPanelActive(false);
+      }, 440);
+      pinch.el = null;
+      pinch.shell = null;
+      pinch.opened = false;
+    };
+    const getTouchMidpoint = (touches) => ({
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2,
+    });
     const getTouchDistance = (touches) => {
       if (!touches || touches.length < 2) return 0;
       const first = touches[0];
@@ -1892,26 +1923,48 @@ const SwipeDeck = forwardRef(function SwipeDeck({
         className={`relative h-full w-full ${active ? "z-[20]" : "z-0"}`}
         onTouchStart={(event) => {
           if (!zoomable || mediaIsVideo || event.touches.length < 2) return;
+          // Instagram-style: the photo itself zooms/pans under the fingers, then springs back.
+          const el = event.currentTarget;
+          const rect = el.getBoundingClientRect();
+          const mid = getTouchMidpoint(event.touches);
+          const shell = el.closest(".dish-card-shell");
           mediaPinchRef.current.startDistance = getTouchDistance(event.touches);
+          mediaPinchRef.current.startMid = mid;
+          mediaPinchRef.current.el = el;
+          mediaPinchRef.current.shell = shell;
           mediaPinchRef.current.opened = false;
+          window.clearTimeout(mediaPinchRef.current.resetTimer);
+          scrollPanelActiveRef.current = true;
+          setScrollPanelActive(true);
+          dragX.set(0);
+          dragY.set(0);
+          el.style.transition = "none";
+          el.style.transformOrigin = `${mid.x - rect.left}px ${mid.y - rect.top}px`;
+          el.style.zIndex = "120";
+          el.style.willChange = "transform";
+          if (shell) {
+            shell.style.overflow = "visible";
+            shell.style.zIndex = "120";
+          }
         }}
         onTouchMove={(event) => {
-          const startDistance = mediaPinchRef.current.startDistance;
-          if (!zoomable || mediaIsVideo || !startDistance || event.touches.length < 2) return;
-          const nextDistance = getTouchDistance(event.touches);
-          if (Math.abs(nextDistance - startDistance) < 24) return;
+          const pinch = mediaPinchRef.current;
+          if (!zoomable || mediaIsVideo || !pinch.startDistance || !pinch.el || event.touches.length < 2) return;
           event.stopPropagation();
-          event.preventDefault();
-          if (!mediaPinchRef.current.opened) openZoomFromPinch();
+          const scale = Math.min(4, Math.max(1, getTouchDistance(event.touches) / pinch.startDistance));
+          const mid = getTouchMidpoint(event.touches);
+          const dx = mid.x - pinch.startMid.x;
+          const dy = mid.y - pinch.startMid.y;
+          pinch.opened = true;
+          dragX.set(0);
+          dragY.set(0);
+          pinch.el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
         }}
         onTouchEnd={(event) => {
           if (event.touches.length >= 2) return;
-          if (mediaPinchRef.current.startDistance) {
-            mediaPinchRef.current.suppressClickUntil = Date.now() + 360;
-          }
-          mediaPinchRef.current.startDistance = 0;
-          mediaPinchRef.current.opened = false;
+          endMediaPinch();
         }}
+        onTouchCancel={endMediaPinch}
         onClickCapture={(event) => {
           if (Date.now() <= mediaPinchRef.current.suppressClickUntil) {
             event.stopPropagation();
@@ -2135,26 +2188,13 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           </div>
         ) : null}
         {actionLabel ? (
-          <div
-            aria-hidden="true"
-            className={claudeStack ? "cv-stack-col pointer-events-none absolute z-[14] flex flex-col items-center" : "pointer-events-none absolute z-[14] flex items-center gap-1.5"}
-            style={{
-              // The live column sits on the deck; this one sits inside the card, whose
-              // 1.5px border (.dish-card-shell) shifts it. Compensate so both match exactly.
-              right: `calc(${claudeStack ? "1rem" : "1.5rem"} - ${CARD_SHELL_BORDER_PX}px)`,
-              bottom: actionBottom - CARD_SHELL_BORDER_PX,
-              ...(claudeStack ? { gap: 14 } : {}),
-              backfaceVisibility: "hidden",
-              transform: "translateZ(0)",
-              willChange: "transform, opacity",
-            }}
-          >
-            <button type="button" tabIndex={-1} aria-label="Open comments" className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+          <div className={claudeStack ? "cv-stack-col pointer-events-none absolute right-4 z-[14] flex flex-col items-center" : "pointer-events-none absolute right-6 z-[14] flex items-center gap-1.5"} style={{ bottom: actionBottom, ...(claudeStack ? { gap: 14 } : {}) }}>
+            <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none" />}
               {claudeStack ? <CommentDotsIcon /> : <MessageCircle size={28} strokeWidth={2.15} />}
               {claudeStack && previewCommentCount > 0 ? <span className="cv-count">{previewCommentCount}</span> : null}
-            </button>
-            <button type="button" tabIndex={-1} aria-label={previewLiked ? "Unlike dish" : "Like dish"} className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
+            </div>
+            <div className={claudeUI ? (claudeStack ? "cv-count-btn cv-count-btn--stack" : "cv-count-btn") : "cv-card-icon-btn relative inline-flex h-14 w-10 -translate-x-1 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)]"}>
               {claudeUI ? null : <span className="absolute -top-1 left-1/2 min-h-[14px] -translate-x-1/2 text-[12px] font-bold leading-none">{Number(dish.likes || 0) > 0 ? Number(dish.likes || 0) : ""}</span>}
               {claudeStack ? (
                 <Heart
@@ -2170,25 +2210,23 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               {claudeStack
                 ? previewLikeCount > 0 ? <span className="cv-count">{previewLikeCount}</span> : null
                 : claudeUI && Number(dish.likes || 0) > 0 ? <span className="cv-count">{Number(dish.likes || 0)}</span> : null}
-            </button>
+            </div>
             {claudeStack ? (
-              <button type="button" tabIndex={-1} className="cv-count-btn cv-count-btn--stack cv-stack-share">
+              <div className="cv-count-btn cv-count-btn--stack cv-stack-share">
                 <ShareArrowIcon />
-              </button>
+              </div>
             ) : null}
             {claudeStack && previewShowsShopping ? (
-              <button
-                type="button"
-                tabIndex={-1}
+              <div
                 className="add-action-btn relative h-[3.75rem] w-[3.75rem] shrink-0 overflow-visible"
                 style={{ borderColor: "#2BD36B", borderWidth: "2px", color: "#2BD36B", WebkitTextFillColor: "#2BD36B", backgroundColor: "rgba(7,20,11,0.82)" }}
               >
                 <ShoppingCart size={27} strokeWidth={2.35} color="#2BD36B" />
-              </button>
+              </div>
             ) : null}
-            <button type="button" tabIndex={-1} aria-label="Action" className={actionClassName || "add-action-btn no-accent-border w-14 h-14 text-[36px]"}>
+            <div className={actionClassName || "add-action-btn no-accent-border w-14 h-14 text-[36px]"}>
               {actionLabel === "+" ? <Plus size={26} strokeWidth={2.1} /> : actionLabel}
-            </button>
+            </div>
           </div>
         ) : null}
         {!compact && !claudeStack ? (
@@ -2217,10 +2255,10 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </div>
           ) : null}
           {claudeStack && previewNeedsTranslation ? (
-            <button type="button" tabIndex={-1} className="no-accent-border" style={getTranslatePillStyle(previewTranslationShown)}>
+            <div className="no-accent-border" style={getTranslatePillStyle(previewTranslationShown)}>
               {previewTranslationShown && !previewTranslationReady ? <span className="dishlist-action-spinner h-3 w-3" /> : <Languages size={14} strokeWidth={2.3} />}
               {getTranslatePillLabel(previewTranslationShown, previewTranslationReady)}
-            </button>
+            </div>
           ) : null}
           <div className="cv-dish-title m-0 block w-full p-0 text-left text-2xl font-bold leading-[2rem] text-white" >{claudeStack ? (
             <span
@@ -3170,10 +3208,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                     </span>
                     {hasIngredientsText || hasMethodText ? (
                       <span style={{ fontSize: 12.5, fontWeight: 650, color: "rgba(255,255,255,0.62)" }}>
-                        {[
-                          hasIngredientsText ? `${currentIngredientItems.length} ${appLanguage === "it" ? "ingredienti" : "ingredients"}` : "",
-                          hasMethodText ? `${splitRecipeSteps(currentCard.recipeMethod).length} ${appLanguage === "it" ? "passaggi" : "steps"}` : "",
-                        ].filter(Boolean).join(" · ")}
+                        {hasIngredientsText ? `${currentIngredientItems.length} ${appLanguage === "it" ? "ingredienti" : "ingredients"}` : appLanguage === "it" ? "Procedimento" : "Method"}
                       </span>
                     ) : null}
                   </div>
@@ -3196,159 +3231,100 @@ const SwipeDeck = forwardRef(function SwipeDeck({
                   </div>
                 ) : null}
 
-                {hasIngredientsText ? (
-                  <div
-                    ref={ingredientsPanelRef}
-                    data-no-drag="true"
-                    className="cv-rb-panel"
-                    style={{ flex: hasMethodText ? "0 1 auto" : "1 1 auto", maxHeight: hasMethodText ? "42%" : undefined }}
-                  >
-                    <div className="cv-rb-head">
-                      <span className="cv-rb-title">{appLanguage === "it" ? "Ingredienti" : "Ingredients"}</span>
-                      <span style={{ flex: 1 }} />
-                      {showShoppingListAction ? (
-                        <button
-                          type="button"
-                          data-no-drag="true"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={(e) => handleShoppingListActionPress(e)}
-                          className="cv-rb-cart"
-                          aria-label="Aggiungi alla lista della spesa"
-                          disabled={disabled || shoppingActionLoading}
-                        >
-                          {shoppingActionLoading ? <span className="dishlist-action-spinner h-3 w-3" /> : <ShoppingCart size={13} strokeWidth={2.5} />}
-                          {appLanguage === "it" ? "Spesa" : "Shop"}
-                        </button>
-                      ) : null}
-                      {recipePanelOverflow.ingredients ? (
-                        <button
-                          type="button"
-                          data-no-drag="true"
-                          data-expand-panel="true"
-                          onPointerDown={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            scrollPanelActiveRef.current = true;
-                            setScrollPanelActive(true);
-                          }}
-                          onPointerUp={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            openRecipePanelModal("ingredients");
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            openRecipePanelModal("ingredients");
-                          }}
-                          className="cv-rb-more"
-                          style={{ touchAction: "manipulation" }}
-                          aria-label="Open ingredients full screen"
-                        >
-                          {appLanguage === "it" ? "Vedi tutti" : "See all"}
-                          <Maximize2 size={12} strokeWidth={2.4} />
-                        </button>
-                      ) : null}
-                    </div>
-                    <ul className="cv-rb-ingredients">
-                      {currentIngredientItems.map((item) => {
-                        const color = getIngredientColor(item.color);
-                        return (
-                          <li key={item.key}>
-                            <span className="cv-rb-dot" style={{ background: color.darkText || color.border, boxShadow: `0 0 10px ${(color.darkText || color.border)}66` }} />
-                            <span className="cv-rb-ing-name">{item.name}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    {recipePanelOverflow.ingredients ? <div className="cv-rb-fade" aria-hidden="true" /> : null}
-                  </div>
-                ) : null}
-
-                {hasMethodText ? (() => {
-                  const steps = splitRecipeSteps(currentCard.recipeMethod);
-                  const total = steps.length;
-                  const stepIndex = Math.min(methodStepIndex, Math.max(0, total - 1));
-                  const goStep = (delta) => (e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    void hapticSelection();
-                    setMethodStepIndex(Math.max(0, Math.min(total - 1, stepIndex + delta)));
+                {hasAnyRecipeText ? (() => {
+                  const bothSections = hasIngredientsText && hasMethodText;
+                  const activeTab = !hasIngredientsText ? "method" : !hasMethodText ? "ingredients" : recipeTab;
+                  // Pressing inside the scroll area pauses card swiping so the text can scroll.
+                  const holdScroll = {
+                    onPointerDown: (e) => {
+                      e.stopPropagation();
+                      scrollPanelActiveRef.current = true;
+                      setScrollPanelActive(true);
+                    },
+                    onPointerUp: () => {
+                      scrollPanelActiveRef.current = false;
+                      setScrollPanelActive(false);
+                    },
+                    onPointerCancel: () => {
+                      scrollPanelActiveRef.current = false;
+                      setScrollPanelActive(false);
+                    },
+                    onTouchEnd: () => {
+                      scrollPanelActiveRef.current = false;
+                      setScrollPanelActive(false);
+                    },
                   };
                   return (
-                    <div
-                      ref={methodPanelRef}
-                      data-no-drag="true"
-                      className="cv-rb-panel cv-rb-method"
-                      style={{ flex: "1 1 0", minHeight: 0 }}
-                    >
-                      <div className="cv-rb-head">
-                        <span className="cv-rb-title">{appLanguage === "it" ? "Procedimento" : "Method"}</span>
-                        <span className="cv-rb-stepof">
-                          {appLanguage === "it" ? "Passo" : "Step"} {stepIndex + 1}/{total}
-                        </span>
-                        <span style={{ flex: 1 }} />
-                        <button
-                          type="button"
-                          data-no-drag="true"
-                          data-expand-panel="true"
-                          onPointerDown={(e) => {
-                            e.stopPropagation();
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            openRecipePanelModal("method");
-                          }}
-                          className="cv-rb-more"
-                          style={{ touchAction: "manipulation" }}
-                          aria-label="Open method full screen"
-                        >
-                          {appLanguage === "it" ? "Tutto" : "All"}
-                          <Maximize2 size={12} strokeWidth={2.4} />
-                        </button>
-                      </div>
-                      {total > 1 ? (
-                        <div className="cv-rb-segments" aria-hidden="true">
-                          {steps.map((_, index) => (
-                            <span key={index} className={index <= stepIndex ? "is-done" : ""} />
+                    <div className="cv-rb-panel cv-rb-sheet" style={{ flex: "1 1 0", minHeight: 0 }}>
+                      {bothSections ? (
+                        <div className="cv-rb-tabs" data-no-drag="true">
+                          {[
+                            { key: "ingredients", label: appLanguage === "it" ? "Ingredienti" : "Ingredients", count: currentIngredientItems.length },
+                            { key: "method", label: appLanguage === "it" ? "Procedimento" : "Method" },
+                          ].map((tab) => (
+                            <button
+                              key={tab.key}
+                              type="button"
+                              data-no-drag="true"
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                void hapticSelection();
+                                setRecipeTab(tab.key);
+                              }}
+                              className={`cv-rb-tab${activeTab === tab.key ? " is-active" : ""}`}
+                            >
+                              {tab.label}
+                              {tab.count ? <span className="cv-rb-tab-count">{tab.count}</span> : null}
+                            </button>
                           ))}
                         </div>
-                      ) : null}
-                      <div className="cv-rb-step" key={`step-${stepIndex}`}>
-                        <span className="cv-rb-step-num">{String(stepIndex + 1).padStart(2, "0")}</span>
-                        <p className="cv-rb-step-text">{steps[stepIndex]}</p>
-                        <div className="cv-rb-fade" aria-hidden="true" />
-                      </div>
-                      {total > 1 ? (
-                        <div className="cv-rb-stepnav">
-                          <button
-                            type="button"
-                            data-no-drag="true"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={goStep(-1)}
-                            disabled={stepIndex === 0}
-                            className="cv-rb-stepbtn"
-                            aria-label="Previous step"
-                          >
-                            <ChevronLeft size={18} strokeWidth={2.6} />
-                          </button>
-                          <button
-                            type="button"
-                            data-no-drag="true"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={goStep(1)}
-                            disabled={stepIndex >= total - 1}
-                            className="cv-rb-stepbtn cv-rb-stepbtn--next"
-                            aria-label="Next step"
-                          >
-                            {stepIndex >= total - 1
-                              ? appLanguage === "it" ? "Fine" : "Done"
-                              : appLanguage === "it" ? "Avanti" : "Next"}
-                            {stepIndex >= total - 1 ? null : <ChevronRight size={17} strokeWidth={2.6} />}
-                          </button>
+                      ) : (
+                        <div className="cv-rb-head">
+                          <span className="cv-rb-title">
+                            {activeTab === "ingredients" ? (appLanguage === "it" ? "Ingredienti" : "Ingredients") : appLanguage === "it" ? "Procedimento" : "Method"}
+                          </span>
                         </div>
-                      ) : null}
+                      )}
+                      <div
+                        key={activeTab}
+                        ref={activeTab === "ingredients" ? ingredientsPanelRef : methodPanelRef}
+                        data-no-drag="true"
+                        className="cv-rb-scroll"
+                        {...holdScroll}
+                      >
+                        {activeTab === "ingredients" ? (
+                          <>
+                            <ul className="cv-rb-ingredients">
+                              {currentIngredientItems.map((item) => {
+                                const color = getIngredientColor(item.color);
+                                return (
+                                  <li key={item.key}>
+                                    <span className="cv-rb-dot" style={{ background: color.darkText || color.border, boxShadow: `0 0 10px ${(color.darkText || color.border)}66` }} />
+                                    <span className="cv-rb-ing-name">{item.name}</span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                            {showShoppingListAction ? (
+                              <button
+                                type="button"
+                                data-no-drag="true"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => handleShoppingListActionPress(e)}
+                                className="cv-rb-cart"
+                                disabled={disabled || shoppingActionLoading}
+                              >
+                                {shoppingActionLoading ? <span className="dishlist-action-spinner h-4 w-4" /> : <ShoppingCart size={16} strokeWidth={2.4} />}
+                                {appLanguage === "it" ? "Aggiungi alla lista della spesa" : "Add to shopping list"}
+                              </button>
+                            ) : null}
+                          </>
+                        ) : (
+                          <p className="cv-rb-method-text">{String(currentCard.recipeMethod || "").trim()}</p>
+                        )}
+                      </div>
                     </div>
                   );
                 })() : null}

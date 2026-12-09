@@ -1061,7 +1061,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   // (that happens before the burst ends and used to leave the burst on screen forever).
   const swipeBurstTimerRef = useRef(null);
   useEffect(() => {
-    if (!claudeUI || !outgoingSwipe?.targetX) return;
+    // Only right swipes (add) get the burst; left swipes just fly away.
+    if (!claudeUI || !(outgoingSwipe?.targetX > 0)) return;
     const burst = { key: outgoingSwipe.key, dir: outgoingSwipe.targetX > 0 ? 1 : -1 };
     setSwipeBurst(burst);
     window.clearTimeout(swipeBurstTimerRef.current);

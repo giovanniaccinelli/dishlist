@@ -2015,27 +2015,50 @@ const SwipeDeck = forwardRef(function SwipeDeck({
               }}
             />
             {claudeUI ? (
-              <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-[10] flex" style={{ gap: 4 }}>
-                {items.map((item, index) => {
-                  const accent = isRestaurantDish(dish) ? "#ff5a5a" : "#ffb020";
-                  const active = index === selectedIndex;
-                  const seen = index < selectedIndex;
-                  return (
-                    <span
-                      key={`${item.cardURL || item.imageURL || index}-${index}`}
-                      className="no-accent-border"
-                      style={{
-                        flex: 1,
-                        height: 4,
-                        borderRadius: 999,
-                        background: active ? accent : seen ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.32)",
-                        boxShadow: active ? `0 0 10px ${accent}, 0 0 0 1px rgba(0,0,0,0.25)` : "0 0 0 1px rgba(0,0,0,0.22)",
-                        transition: "background 200ms ease, box-shadow 200ms ease",
-                      }}
-                    />
-                  );
-                })}
-              </div>
+              <>
+                {/* Soft shade so the bars read on bright photos. */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 z-[9]"
+                  style={{ height: 46, background: "linear-gradient(to bottom, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0) 100%)" }}
+                />
+                <div className="pointer-events-none absolute z-[10] flex" style={{ left: 14, right: 14, top: 9, gap: 3 }}>
+                  {items.map((item, index) => {
+                    const seen = index < selectedIndex;
+                    const current = index === selectedIndex;
+                    return (
+                      <span
+                        key={`${item.cardURL || item.imageURL || index}-${index}`}
+                        className="no-accent-border"
+                        style={{
+                          position: "relative",
+                          flex: 1,
+                          height: 2.5,
+                          borderRadius: 999,
+                          overflow: "hidden",
+                          background: "rgba(255,255,255,0.3)",
+                          boxShadow: "0 0 0 0.5px rgba(0,0,0,0.12)",
+                        }}
+                      >
+                        <span
+                          key={current ? `on-${selectedIndex}` : "off"}
+                          className={current ? "cv-carousel-fill" : undefined}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            borderRadius: 999,
+                            background: "#fff",
+                            transformOrigin: "left center",
+                            transform: current || seen ? "scaleX(1)" : "scaleX(0)",
+                            opacity: current ? 1 : seen ? 0.62 : 0,
+                            boxShadow: current ? "0 0 6px rgba(255,255,255,0.55)" : "none",
+                          }}
+                        />
+                      </span>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
             <div className="pointer-events-none absolute left-3 right-3 top-3 z-[10] flex gap-1.5">
               {items.map((item, index) => (

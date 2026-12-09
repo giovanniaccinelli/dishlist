@@ -2554,3 +2554,12 @@ html.claude-ui.claude-ui .cv-rb-cart {
   font-size: 14px;
   font-weight: 800;
 }
+
+/* Carousel segments: the current one fills in from the left when the photo changes. */
+.cv-carousel-fill {
+  animation: cv-carousel-fill 320ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@keyframes cv-carousel-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

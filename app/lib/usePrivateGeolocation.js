@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 const GEOLOCATION_CACHE_KEY = "dishlist:private-geolocation:v1";
 const GEOLOCATION_LAST_REQUEST_KEY = "dishlist:private-geolocation:last-request:v1";
 const GEOLOCATION_ENABLED_KEY = "dishlist:location-enabled";
-const GEOLOCATION_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const GEOLOCATION_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GEOLOCATION_PROMPT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 function getStorageValue(key) {

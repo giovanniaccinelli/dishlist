@@ -6607,12 +6607,27 @@ export default function Profile() {
                           const photoUrl = photoItem ? getDishImageUrl(photoItem.imageDish, "thumb") : "";
                           const base = { width: 38, height: 38, borderRadius: 999, display: "grid", placeItems: "center", justifySelf: "center", fontSize: 14, fontWeight: 650, border: 0, padding: 0, color: "inherit", background: "transparent", position: "relative", overflow: "hidden" };
                           let look = {};
-                          if (selected) look = { background: darkMode ? "#f5f5f7" : "#141210", color: darkMode ? "#0a0a0b" : "#fff", fontWeight: 800 };
-                          if (hasItems) {
+                          if (selected && !(hasItems && photoUrl)) look = { background: darkMode ? "#f5f5f7" : "#141210", color: darkMode ? "#0a0a0b" : "#fff", fontWeight: 800 };
+                          if (hasItems && photoUrl) {
+                            // Photo day: the photo always stays visible; selection = bright ring + lift.
+                            look = {
+                              backgroundImage: `linear-gradient(rgba(0,0,0,${selected ? 0.12 : 0.3}), rgba(0,0,0,${selected ? 0.12 : 0.3})), url("${photoUrl}")`,
+                              backgroundSize: "cover",
+                              backgroundPosition: "center",
+                              color: "#fff",
+                              fontWeight: 800,
+                              textShadow: "0 1px 3px rgba(0,0,0,0.7)",
+                              boxShadow: selected
+                                ? `0 0 0 2.5px ${darkMode ? "#0a0a0b" : "#fff"}, 0 0 0 5px #ffb020, 0 6px 18px rgba(255,176,32,0.45)`
+                                : "0 0 0 2px #ffb020",
+                              transform: selected ? "scale(1.08)" : undefined,
+                              overflow: "visible",
+                            };
+                          } else if (hasItems) {
                             look = {
                               ...look,
                               boxShadow: `0 0 0 2px ${selected ? (darkMode ? "#f5f5f7" : "#141210") : "#ffb020"}`,
-                              ...(photoUrl ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)), url("${photoUrl}")`, backgroundSize: "cover", backgroundPosition: "center", color: "#fff", fontWeight: 800 } : selected ? {} : { background: "rgba(255,176,32,0.16)", color: "#ffc85a", fontWeight: 800 }),
+                              ...(selected ? {} : { background: "rgba(255,176,32,0.16)", color: "#ffc85a", fontWeight: 800 }),
                             };
                           } else if (cell.isToday && !selected) {
                             look = { boxShadow: "0 0 0 2px #2bd36b", color: "#2bd36b", fontWeight: 800 };
@@ -6624,7 +6639,7 @@ export default function Profile() {
                               type="button"
                               onClick={() => selectProfileCalendarDay(cell.dayKey)}
                               className="no-accent-border"
-                              style={{ ...base, ...look }}
+                              style={{ ...base, transition: "transform 180ms cubic-bezier(0.2,0.9,0.3,1.2), box-shadow 180ms ease", ...look }}
                             >
                               {cell.date.getDate()}
                             </button>
@@ -6682,7 +6697,82 @@ export default function Profile() {
                     {profileCalendarSelectedDay === getStoryCalendarKey(Date.now()) ? t("Add today") : t("Add")}
                   </button>
                 </div>
-                {profileCalendarSelectedItems.length ? (
+                {profileCalendarSelectedItems.length && claudeUIEnabled ? (
+                  <div style={{ display: "grid", gridTemplateColumns: profileCalendarSelectedItems.length === 1 ? "1fr" : "1fr 1fr", gap: 10 }}>
+                    {profileCalendarSelectedItems.map((item) => {
+                      const mealTagLabel = getStoryMealTagLabel(item.storyMealTag, language, { showOther: false });
+                      const mealTagOption = getStoryMealTagOption(item.storyMealTag);
+                      const single = profileCalendarSelectedItems.length === 1;
+                      const hasPhoto = !item.calendarOnly && hasDishMedia(item.imageDish);
+                      const timeLabel = item.calendarOnly
+                        ? t("Calendar only")
+                        : new Date(item.ms).toLocaleTimeString(language === LANGUAGE_IT ? "it-IT" : "en-US", { hour: "2-digit", minute: "2-digit" });
+                      const tile = (
+                        <div
+                          style={{
+                            position: "relative",
+                            aspectRatio: single ? "16 / 10" : "4 / 5",
+                            borderRadius: 18,
+                            overflow: "hidden",
+                            background: darkMode ? "#1c1c1f" : "#efe9dd",
+                            boxShadow: darkMode ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 0 0 1px rgba(0,0,0,0.06)",
+                          }}
+                        >
+                          {hasPhoto ? (
+                            <img
+                              src={getDishImageUrl(item.imageDish, single ? "card" : "thumb")}
+                              alt={item.name}
+                              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                              onError={(event) => {
+                                event.currentTarget.src = DEFAULT_DISH_IMAGE;
+                              }}
+                            />
+                          ) : item.calendarOnly ? (
+                            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "radial-gradient(circle at 30% 20%, rgba(255,176,32,0.28), transparent 60%)", color: "#ffb020" }}>
+                              <CalendarDays size={34} />
+                            </div>
+                          ) : (
+                            <div style={{ position: "absolute", inset: 0 }}>
+                              <MiniNoPhotoDishPreview dish={item.imageDish} darkMode={darkMode} />
+                            </div>
+                          )}
+                          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.25) 42%, rgba(0,0,0,0) 65%)" }} />
+                          {mealTagLabel ? (
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: 9,
+                                left: 9,
+                                padding: "4px 9px",
+                                borderRadius: 999,
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: mealTagOption?.bg || "#102818",
+                                color: mealTagOption?.text || "#BBF7D0",
+                                boxShadow: `0 0 0 1px ${mealTagOption?.color || "#22C55E"}99, 0 4px 12px rgba(0,0,0,0.35)`,
+                              }}
+                            >
+                              {mealTagLabel}
+                            </span>
+                          ) : null}
+                          <div style={{ position: "absolute", left: 11, right: 11, bottom: 10, color: "#fff" }}>
+                            <div style={{ fontSize: single ? 17 : 14, fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.01em", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textShadow: "0 1px 4px rgba(0,0,0,0.5)" }}>
+                              {item.name}
+                            </div>
+                            <div style={{ marginTop: 3, fontSize: 11, fontWeight: 650, opacity: 0.72 }}>{timeLabel}</div>
+                          </div>
+                        </div>
+                      );
+                      return item.calendarOnly || !item.dishId ? (
+                        <div key={item.id}>{tile}</div>
+                      ) : (
+                        <Link key={item.id} href={`/dish/${item.dishId}?source=uploaded&mode=single&returnTo=${encodeURIComponent("/profile")}`} style={{ display: "block" }}>
+                          {tile}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : profileCalendarSelectedItems.length ? (
                   <div className="space-y-2">
                     {profileCalendarSelectedItems.map((item) => {
                       const mealTagLabel = getStoryMealTagLabel(item.storyMealTag, language, { showOther: false });

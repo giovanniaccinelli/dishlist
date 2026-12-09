@@ -987,6 +987,28 @@ function ClaudeDishTile({ dish, t, tk, priority = false, onOpen, width = 168 }) 
 }
 
 function ClaudeRankedList({ row, t, tk, onExpand, onDishOpen }) {
+  if (row.pending) {
+    return (
+      <section style={{ marginBottom: 28 }}>
+        <SectionHeader tk={tk} title={getClaudeRowTitle(row, t)} icon={getClaudeRowIcon(row)} />
+        <GroupedList tk={tk}>
+          {[0, 1, 2].map((index) => (
+            <div key={index}>
+              {index > 0 ? <Divider tk={tk} inset={98} /> : null}
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px" }}>
+                <span style={{ width: 22, flex: "none" }} />
+                <span className="animate-pulse" style={{ width: 52, height: 52, borderRadius: 14, background: tk.surface2, flex: "none" }} />
+                <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 7 }}>
+                  <span className="animate-pulse" style={{ width: "62%", height: 13, borderRadius: 7, background: tk.surface2 }} />
+                  <span className="animate-pulse" style={{ width: "38%", height: 10, borderRadius: 6, background: tk.surface2 }} />
+                </span>
+              </div>
+            </div>
+          ))}
+        </GroupedList>
+      </section>
+    );
+  }
   const dishes = row.dishes.slice(0, 3);
   const medal = ["#ffcc4d", "#cfd5dd", "#d99566"];
   return (
@@ -1209,9 +1231,18 @@ export default function Explore() {
   const [dishModeFilterOpen, setDishModeFilterOpen] = useState(false);
   const [selectedDishMode, setSelectedDishMode] = usePersistentDishMode("dish-mode:explore", DISH_MODE_ALL);
   const claudeUI = useClaudeUIEnabled();
-  const { location: currentLocation } = usePrivateGeolocation({
+  const { location: currentLocation, status: locationStatus } = usePrivateGeolocation({
     enabled: selectedDishMode === DISH_MODE_RESTAURANT,
   });
+  // "Most saved" breaks ties by distance in restaurant mode. While the location is still being
+  // fetched (no saved one yet) the order would be wrong and then reshuffle, so wait (max 4s).
+  const [locationWaitOver, setLocationWaitOver] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLocationWaitOver(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const mostSavedPending =
+    selectedDishMode === DISH_MODE_RESTAURANT && !currentLocation && locationStatus === "loading" && !locationWaitOver;
 
   const buildExploreUrl = (overrides = {}) => {
     const params = new URLSearchParams();
@@ -1376,7 +1407,8 @@ export default function Explore() {
     rows.push({
       key: "most-saved",
       title: "Most Saved",
-      dishes: sortMostSavedDishes(modePool).slice(0, BASE_LIMIT),
+      pending: mostSavedPending,
+      dishes: mostSavedPending && !claudeUI ? [] : sortMostSavedDishes(modePool).slice(0, BASE_LIMIT),
     });
 
     const trendingPool = term
@@ -1449,7 +1481,7 @@ export default function Explore() {
     rows.push(...tagRows);
 
     return rows.filter((row) => row.dishes.length > 0);
-  }, [allDishes, currentLocation?.lat, currentLocation?.lng, normalizedAppliedTags, search, selectedDishMode, t, trendingDishes]);
+  }, [allDishes, currentLocation?.lat, currentLocation?.lng, mostSavedPending, claudeUI, normalizedAppliedTags, search, selectedDishMode, t, trendingDishes]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

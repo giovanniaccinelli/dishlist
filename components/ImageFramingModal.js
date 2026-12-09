@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Move, RotateCcw, X } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
+import { getCardAspect } from "../app/lib/cardAspect";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const getPointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -61,6 +62,10 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [cardAspect, setCardAspect] = useState(0.62);
+  useEffect(() => {
+    if (open) setCardAspect(getCardAspect());
+  }, [open]);
 
   useEffect(() => {
     offsetRef.current = offset;
@@ -122,9 +127,13 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
       if (rect) setFrameSize({ width: rect.width, height: rect.height });
     };
     updateFrame();
+    const frameId = window.requestAnimationFrame(updateFrame);
     window.addEventListener("resize", updateFrame);
-    return () => window.removeEventListener("resize", updateFrame);
-  }, [open]);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", updateFrame);
+    };
+  }, [open, cardAspect]);
 
   const getBoundsForZoom = (nextZoom) => {
     const frameWidth = frameSize.width || 1;
@@ -349,7 +358,8 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
               <div
                 ref={frameRef}
-                className="relative mx-auto aspect-square max-h-[55vh] w-full max-w-[22rem] touch-none overflow-hidden rounded-[1.45rem] border-2 border-white/12 bg-black"
+                className="relative mx-auto h-[55vh] max-w-full touch-none overflow-hidden rounded-[1.45rem] border-2 border-white/12 bg-black"
+                style={{ aspectRatio: String(cardAspect) }}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}

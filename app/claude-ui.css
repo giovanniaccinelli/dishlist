@@ -2341,3 +2341,112 @@ html.claude-ui .cv-rb-count {
   font-size: 11.5px;
   font-weight: 900;
 }
+
+/* ---------- Opened dishlist grid (Claude): editorial photo tiles ---------- */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid {
+  gap: 10px !important;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group {
+  position: relative;
+}
+/* Photo tile: 4:5, hairline edge instead of thick coloured outline. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.rounded-2xl {
+  aspect-ratio: 4 / 5;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #111114 !important;
+  box-shadow: none !important;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.rounded-2xl img.h-40,
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.rounded-2xl > div.h-40 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100% !important;
+  aspect-ratio: auto;
+  border-radius: 0 !important;
+}
+/* Soft shade at the bottom so the overlaid name reads on any photo. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.rounded-2xl::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48%;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.36) 50%, rgba(0, 0, 0, 0) 100%);
+}
+/* Name + counters sit on the photo. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.mt-1\.5.px-0\.5 {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 10px;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 20;
+  pointer-events: none;
+  color: #fff !important;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.mt-1\.5.px-0\.5 > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cv-display);
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.015em;
+  line-height: 1.15 !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Mode dot: red = restaurant, amber = recipe. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.rounded-2xl + div.mt-1\.5.px-0\.5 > div:first-child::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ffb020;
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.7);
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.restaurant-accent-border + div.mt-1\.5.px-0\.5 > div:first-child::before {
+  background: #ff5a5a;
+  box-shadow: 0 0 8px rgba(255, 90, 90, 0.7);
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group > div.mt-1\.5.px-0\.5 > div:last-child {
+  margin-top: 4px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+/* First dish: wide featured tile. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group:first-child {
+  grid-column: span 2;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group:first-child > div.rounded-2xl {
+  aspect-ratio: 16 / 11;
+  border-radius: 22px !important;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group:first-child > div.mt-1\.5.px-0\.5 {
+  left: 14px;
+  right: 14px;
+  bottom: 13px;
+}
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > div.group:first-child > div.mt-1\.5.px-0\.5 > div:first-child {
+  font-size: 21px !important;
+  letter-spacing: -0.025em;
+}
+/* "Add dishes" tile matches the grid. */
+html.claude-ui.claude-ui.claude-ui .cv-dish-grid > button.h-40 {
+  height: auto !important;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px !important;
+  border: 1.5px dashed rgba(43, 211, 107, 0.45) !important;
+  background: rgba(43, 211, 107, 0.06) !important;
+}

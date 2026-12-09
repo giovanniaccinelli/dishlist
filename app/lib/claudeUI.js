@@ -10,14 +10,15 @@ export const CLAUDE_UI_CHANGE_EVENT = "dishlist:claude-ui-change";
 export const CLAUDE_UI_CLASS = "claude-ui";
 
 // Runs before first paint (see app/layout.js) so there is no flash of the old design.
-export const CLAUDE_UI_BOOT_SCRIPT = `try{if(localStorage.getItem("${CLAUDE_UI_STORAGE_KEY}")==="1")document.documentElement.classList.add("${CLAUDE_UI_CLASS}")}catch(e){}`;
+// Default ON: only an explicit "0" (the user switched it off in Settings) disables it.
+export const CLAUDE_UI_BOOT_SCRIPT = `try{if(localStorage.getItem("${CLAUDE_UI_STORAGE_KEY}")!=="0")document.documentElement.classList.add("${CLAUDE_UI_CLASS}")}catch(e){document.documentElement.classList.add("${CLAUDE_UI_CLASS}")}`;
 
 export function isClaudeUIEnabled() {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(CLAUDE_UI_STORAGE_KEY) === "1";
+    return window.localStorage.getItem(CLAUDE_UI_STORAGE_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -36,7 +37,7 @@ export function setClaudeUIEnabled(enabled) {
 }
 
 export function useClaudeUIEnabled() {
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
   useEffect(() => {
     const sync = () => setEnabled(isClaudeUIEnabled());
     sync();
@@ -67,9 +68,9 @@ export const CLAUDE_STACK_CHANGE_EVENT = "dishlist:claude-stack-change";
 export function isClaudeStackEnabled() {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(CLAUDE_STACK_STORAGE_KEY) === "1";
+    return window.localStorage.getItem(CLAUDE_STACK_STORAGE_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -85,7 +86,7 @@ export function setClaudeStackEnabled(enabled) {
 // True only when both the Claude version and the TikTok layout are on.
 export function useClaudeStackEnabled() {
   const claudeUI = useClaudeUIEnabled();
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
   useEffect(() => {
     const sync = () => setEnabled(isClaudeStackEnabled());
     sync();

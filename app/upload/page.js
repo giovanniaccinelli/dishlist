@@ -1,5 +1,6 @@
 "use client";
 
+import { getCardAspect } from "../lib/cardAspect";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -73,31 +74,36 @@ function loadImageElement(url) {
   });
 }
 
-async function cropImageFileToFrame(file, frame = {}, frameSize = 1000) {
+async function cropImageFileToFrame(file, frame = {}, frameWidthPx = 1000, frameHeightPx = frameWidthPx) {
   if (!file?.type?.startsWith("image/")) return file;
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImageElement(url);
     const naturalWidth = image.naturalWidth || image.width;
     const naturalHeight = image.naturalHeight || image.height;
-    const safeFrameSize = Math.max(1, Number(frameSize || 1000));
+    const frameW = Math.max(1, Number(frameWidthPx || 1000));
+    const frameH = Math.max(1, Number(frameHeightPx || frameW));
     const zoom = Math.max(1, Number(frame.zoom || 1));
     const offsetX = Number(frame.x || 0);
     const offsetY = Number(frame.y || 0);
-    const coverScale = Math.max(safeFrameSize / naturalWidth, safeFrameSize / naturalHeight);
+    const coverScale = Math.max(frameW / naturalWidth, frameH / naturalHeight);
     const scale = coverScale * zoom;
-    const sourceSize = safeFrameSize / scale;
-    const sourceX = naturalWidth / 2 + (0 - safeFrameSize / 2 - offsetX) / scale;
-    const sourceY = naturalHeight / 2 + (0 - safeFrameSize / 2 - offsetY) / scale;
-    const safeSourceX = clampNumber(sourceX, 0, Math.max(0, naturalWidth - sourceSize));
-    const safeSourceY = clampNumber(sourceY, 0, Math.max(0, naturalHeight - sourceSize));
+    const sourceWidth = frameW / scale;
+    const sourceHeight = frameH / scale;
+    const sourceX = naturalWidth / 2 + (0 - frameW / 2 - offsetX) / scale;
+    const sourceY = naturalHeight / 2 + (0 - frameH / 2 - offsetY) / scale;
+    const safeSourceX = clampNumber(sourceX, 0, Math.max(0, naturalWidth - sourceWidth));
+    const safeSourceY = clampNumber(sourceY, 0, Math.max(0, naturalHeight - sourceHeight));
+    // Output keeps the frame's shape (the real card shape), 1080px wide.
+    const outputWidth = 1080;
+    const outputHeight = Math.round(outputWidth * (frameH / frameW));
     const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 1200;
+    canvas.width = outputWidth;
+    canvas.height = outputHeight;
     const ctx = canvas.getContext("2d", { alpha: false });
     ctx.fillStyle = "#0B0B0B";
-    ctx.fillRect(0, 0, 1200, 1200);
-    ctx.drawImage(image, safeSourceX, safeSourceY, sourceSize, sourceSize, 0, 0, 1200, 1200);
+    ctx.fillRect(0, 0, outputWidth, outputHeight);
+    ctx.drawImage(image, safeSourceX, safeSourceY, sourceWidth, sourceHeight, 0, 0, outputWidth, outputHeight);
     return await new Promise((resolve) => {
       canvas.toBlob(
         (blob) => {
@@ -155,6 +161,10 @@ export default function UploadPage() {
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [composerStep, setComposerStep] = useState(0);
   const claudeUI = useClaudeUIEnabled();
+  const [cardAspect, setCardAspect] = useState(0.62);
+  useEffect(() => {
+    setCardAspect(getCardAspect());
+  }, []);
   const [composerDetailsOpen, setComposerDetailsOpen] = useState(true);
   const [uploadStep, setUploadStep] = useState(0);
   const [storyMode, setStoryMode] = useState(false);
@@ -475,9 +485,11 @@ export default function UploadPage() {
     try {
       let imageFields = { imageURL: "", cardURL: "", thumbURL: "", mediaType: "image", mediaMimeType: "", mediaItems: [] };
         if (dishMediaFiles.length) {
-          const frameSize = mediaFrameRef.current?.getBoundingClientRect?.()?.width || 1000;
+          const frameRect = mediaFrameRef.current?.getBoundingClientRect?.();
+          const frameWidthPx = frameRect?.width || 1000;
+          const frameHeightPx = frameRect?.height || frameWidthPx;
           const framedMediaFiles = await Promise.all(
-            dishMediaFiles.map((file, index) => cropImageFileToFrame(file, dishMediaFrames[index], frameSize))
+            dishMediaFiles.map((file, index) => cropImageFileToFrame(file, dishMediaFrames[index], frameWidthPx, frameHeightPx))
           );
           imageFields = await uploadDishMediaItems(framedMediaFiles, user.uid);
           const fallbackName = dishName.trim();
@@ -1147,10 +1159,10 @@ export default function UploadPage() {
                   mediaFrameGestureRef.current = null;
                 }}
                 onWheel={handleMediaFrameWheel}
-                className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
+                className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative h-full max-w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
                   isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"
                 }`}
-                style={{ touchAction: activeMediaIsImage ? "none" : "auto" }}
+                style={{ touchAction: activeMediaIsImage ? "none" : "auto", aspectRatio: String(cardAspect) }}
               >
                 {activeMediaPreview ? (
                   renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null)
@@ -1641,7 +1653,7 @@ export default function UploadPage() {
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
                 <div className="absolute left-5 right-5 z-[4] flex items-center justify-center" style={uploadMediaBounds}>
-                  <div className={`relative aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"}`}>
+                  <div className={`relative h-full max-w-full overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"}`} style={{ aspectRatio: String(cardAspect) }}>
                     {activeMediaPreview ? renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null) : null}
                     {canAddMoreMedia ? (
                       <button

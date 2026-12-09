@@ -23,6 +23,7 @@ import { hasDishMedia, isRecipeOnlyDish } from "../app/lib/dishContent";
 import { dispatchPushEvent } from "../app/lib/pushClient";
 import { DishModeBadge, RestaurantMapIcon } from "./DishModeControls";
 import { useLanguage } from "./LanguageProvider";
+import { saveCardAspect } from "../app/lib/cardAspect";
 import { useClaudeStackEnabled, useClaudeUIEnabled } from "../app/lib/claudeUI";
 import {
   applyDishTranslation,
@@ -366,6 +367,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   onCardViewed,
   onIndexChange,
   fitHeight = false,
+  recordCardShape = false,
   disableSwipeGestures = false,
   storyPushStatsByDish = {},
   showStoryHistoryCounter = false,
@@ -994,6 +996,21 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     ));
     setCompactMediaMeasured(true);
   }, [squareCardLayout, currentCardStableKey]);
+
+  // Feed only: remember the card's real shape so upload framing matches it.
+  useEffect(() => {
+    if (!recordCardShape) return undefined;
+    const node = currentCardShellRef.current;
+    if (!node) return undefined;
+    const save = () => {
+      const rect = node.getBoundingClientRect();
+      saveCardAspect(rect.width, rect.height);
+    };
+    save();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(save) : null;
+    observer?.observe(node);
+    return () => observer?.disconnect();
+  }, [recordCardShape, currentCard?._key]);
 
   useLayoutEffect(() => {
     if (!squareCardLayout) {

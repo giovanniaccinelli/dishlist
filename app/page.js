@@ -2048,6 +2048,7 @@ export default function Feed() {
               currentUser={user}
               onAuthRequired={() => setShowAuthPrompt(true)}
               onResetFeed={() => handleResetFeed("for_you")}
+              recordCardShape
             />
           ) : (
             <SwipeDeck
@@ -2076,6 +2077,7 @@ export default function Feed() {
               onSwiped={handleDishSwiped}
               onAuthRequired={() => setShowAuthPrompt(true)}
               onResetFeed={() => handleResetFeed("for_you")}
+              recordCardShape
             />
           )}
         </div>
@@ -2128,6 +2130,7 @@ export default function Feed() {
                 currentUser={user}
                 onAuthRequired={() => setShowAuthPrompt(true)}
                 onResetFeed={() => handleResetFeed("following")}
+                recordCardShape
               />
             ) : (
               <SwipeDeck
@@ -2156,6 +2159,7 @@ export default function Feed() {
                 onSwiped={handleDishSwiped}
                 onAuthRequired={() => setShowAuthPrompt(true)}
                 onResetFeed={() => handleResetFeed("following")}
+                recordCardShape
               />
             )
           )}

@@ -264,7 +264,7 @@ export default function ShoppingListPage() {
         const totalCount = items.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0);
         const it = language === "it";
         const thumb = (dish, size, radius) => (
-          <span style={{ position: "relative", width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: `1.5px solid ${CV_AMBER}` }}>
+          <span style={{ position: "relative", width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: "1px solid rgba(255,255,255,0.1)" }}>
             {hasDishMedia(dish) ? <img src={getDishImageUrl(dish, "thumb")} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} /> : null}
           </span>
         );
@@ -378,23 +378,43 @@ export default function ShoppingListPage() {
               {loadingDishes ? (
                 <div style={{ padding: "30px 0", textAlign: "center", fontSize: 14, color: tk.text3 }}>{t("Loading...")}</div>
               ) : visibleDishes.length ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
                   {visibleDishes.map((dish) => {
                     const ingredients = getDishIngredientItems(dish);
                     const addedCount = ingredients.filter((ingredient) => ingredientKeys.has(ingredient.key)).length;
+                    const total = ingredients.length;
+                    const allIn = total > 0 && addedCount >= total;
+                    const progress = total ? Math.min(1, addedCount / total) : 0;
                     const noMedia = !hasDishMedia(dish);
                     return (
-                      <button key={dish.id} type="button" onClick={() => setSelectedDish(dish)} disabled={Boolean(savingKey)} className="no-accent-border" style={{ border: 0, padding: 0, background: "transparent", textAlign: "left", color: tk.text, display: "flex", flexDirection: "column", gap: 8 }}>
-                        <span style={{ display: "block", aspectRatio: "1 / 1", borderRadius: 22, overflow: "hidden", border: `1.5px solid ${CV_AMBER}`, boxShadow: "0 10px 30px rgba(255,176,32,0.14)", background: tk.surface2 }}>
-                          {!noMedia ? (
-                            <img src={getDishImageUrl(dish, "thumb")} alt={dish.name || ""} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
-                          ) : (
-                            <NoPhotoRecipePreview dish={dish} darkMode={darkMode} />
-                          )}
-                        </span>
-                        <span style={{ padding: "0 2px" }}>
-                          <span style={{ display: "block", fontSize: 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dish.name || "Dish"}</span>
-                          <span style={{ display: "block", fontSize: 12.5, color: tk.text3 }}>{addedCount}/{ingredients.length} {it ? "in lista" : "in list"}</span>
+                      <button
+                        key={dish.id}
+                        type="button"
+                        onClick={() => setSelectedDish(dish)}
+                        disabled={Boolean(savingKey)}
+                        className="no-accent-border pressable-card"
+                        style={{ position: "relative", aspectRatio: "4 / 5", border: `1px solid ${allIn ? "rgba(43,211,107,0.55)" : "rgba(255,255,255,0.08)"}`, borderRadius: 18, padding: 0, overflow: "hidden", background: tk.surface2, textAlign: "left", color: "#fff" }}
+                      >
+                        {!noMedia ? (
+                          <img src={getDishImageUrl(dish, "thumb")} alt={dish.name || ""} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                        ) : (
+                          <span style={{ position: "absolute", inset: 0 }}><NoPhotoRecipePreview dish={dish} darkMode={darkMode} /></span>
+                        )}
+                        <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "52%", background: "linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.38) 52%, rgba(0,0,0,0) 100%)" }} />
+                        {allIn ? (
+                          <span style={{ position: "absolute", top: 9, right: 9, height: 24, padding: "0 9px", borderRadius: 999, background: CV_GREEN, color: "#04140a", fontSize: 11, fontWeight: 900, display: "flex", alignItems: "center", gap: 4 }}>
+                            <Check size={12} strokeWidth={3} />
+                            {it ? "In lista" : "Added"}
+                          </span>
+                        ) : null}
+                        <span style={{ position: "absolute", left: 11, right: 11, bottom: 10 }}>
+                          <span style={{ display: "block", fontSize: 15, fontWeight: 750, letterSpacing: "-0.015em", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>{dish.name || "Dish"}</span>
+                          <span style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7 }}>
+                            <span style={{ flex: 1, height: 4, borderRadius: 999, background: "rgba(255,255,255,0.22)", overflow: "hidden" }}>
+                              <span style={{ display: "block", width: `${Math.round(progress * 100)}%`, height: "100%", borderRadius: 999, background: CV_GREEN }} />
+                            </span>
+                            <span style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(255,255,255,0.85)" }}>{addedCount}/{total}</span>
+                          </span>
                         </span>
                       </button>
                     );

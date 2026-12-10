@@ -39,6 +39,9 @@ import { useLanguage } from "../../components/LanguageProvider";
 import { db } from "../lib/firebase";
 import { clearSessionPageCache } from "../lib/sessionPageCache";
 import { hapticError, hapticImpact, hapticSelection, hapticSuccess } from "../lib/haptics";
+import { deleteDraft, getDraft, listDrafts, newDraftId, saveDraft, timeAgo, DRAFTS_CHANGED_EVENT } from "../lib/uploadDrafts";
+import { getFreshPosition, getNearbyRestaurants, getRecentRestaurants, mergeRestaurantSuggestions } from "../lib/restaurantSuggestions";
+import { trackEvent } from "../lib/analytics";
 
 const COMPOSER_STEPS = ["Modo", "Media", "Dettagli", "Tags", "Extra", "Review"];
 
@@ -123,6 +126,21 @@ async function cropImageFileToFrame(file, frame = {}, frameWidthPx = 1000, frame
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function DraftThumb({ blob }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!blob) return undefined;
+    const nextUrl = URL.createObjectURL(blob);
+    setUrl(nextUrl);
+    return () => URL.revokeObjectURL(nextUrl);
+  }, [blob]);
+  return (
+    <span style={{ width: 46, height: 46, borderRadius: 14, flex: "none", overflow: "hidden", background: "#222", display: "grid", placeItems: "center", color: "rgba(255,255,255,0.4)" }}>
+      {url ? <img src={url} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <ImageOff size={18} />}
+    </span>
+  );
 }
 
 export default function UploadPage() {
@@ -210,6 +228,213 @@ export default function UploadPage() {
   const mediaFrameRef = useRef(null);
   const mediaFrameGestureRef = useRef(null);
   const mediaFramePointersRef = useRef(new Map());
+
+  // ---------------------------------------------------------------------------
+  // Drafts: a dish started but not published is kept on this device (photos
+  // included) when you leave the composer or the app goes to the background, and
+  // can be finished later from "Bozze". See app/lib/uploadDrafts.js.
+  // ---------------------------------------------------------------------------
+  const draftIdRef = useRef("");
+  const draftCreatedAtRef = useRef(0);
+  const publishedRef = useRef(false);
+  const draftSnapshotRef = useRef(null);
+  const [drafts, setDrafts] = useState([]);
+  const [captureLocation, setCaptureLocation] = useState(null);
+  const captureLocationRequestedRef = useRef(false);
+  const [restaurantSuggestions, setRestaurantSuggestions] = useState([]);
+  const [draftSavedFlash, setDraftSavedFlash] = useState(false);
+
+  draftSnapshotRef.current = {
+    hasContent: Boolean(dishMediaFiles.length || dishName.trim()),
+    blocked: storyMode || publishedRef.current || loadingUpload,
+    ownerId: user?.uid || "",
+    data: {
+      dishMode,
+      dishName,
+      dishDescription,
+      dishLink,
+      dishRecipeIngredients,
+      dishRecipeIngredientItems,
+      dishRecipeMethod,
+      dishTags,
+      restaurantPrimaryCategory,
+      dishRating,
+      dishPrice,
+      dishPriceCurrency,
+      dishIsPublic,
+      restaurant,
+      storyTaggedUser,
+      storyTaggedUserId,
+      mediaFiles: dishMediaFiles,
+      mediaFrames: dishMediaFrames,
+      mediaNames: dishMediaNames,
+      mediaRestaurantDetails: dishMediaRestaurantDetails,
+      mediaRestaurantDetailsOpen,
+      composerStep,
+      location: captureLocation,
+    },
+  };
+
+  const persistDraft = async ({ force = false } = {}) => {
+    const snapshot = draftSnapshotRef.current;
+    if (!snapshot?.ownerId || !snapshot.hasContent || (snapshot.blocked && !force)) return false;
+    if (!draftIdRef.current) {
+      draftIdRef.current = newDraftId();
+      draftCreatedAtRef.current = Date.now();
+    }
+    const firstFile = snapshot.data.mediaFiles?.[0] || null;
+    const ok = await saveDraft({
+      id: draftIdRef.current,
+      ownerId: snapshot.ownerId,
+      createdAt: draftCreatedAtRef.current || Date.now(),
+      ...snapshot.data,
+      thumbnail: firstFile && String(firstFile.type || "").startsWith("image/") ? firstFile : null,
+    });
+    if (ok) trackEvent("post_draft_saved", { step: snapshot.data.composerStep });
+    return ok;
+  };
+
+  const refreshDrafts = async () => {
+    if (!user?.uid) {
+      setDrafts([]);
+      return;
+    }
+    setDrafts(await listDrafts(user.uid));
+  };
+
+  useEffect(() => {
+    refreshDrafts();
+    const onChanged = () => refreshDrafts();
+    window.addEventListener(DRAFTS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(DRAFTS_CHANGED_EVENT, onChanged);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  // Save automatically when the app is backgrounded (phone back in the pocket at the
+  // table) and when leaving the composer without publishing.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") persistDraft();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onVisibility);
+      persistDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const resumeDraft = (draft) => {
+    if (!draft?.id) return;
+    draftIdRef.current = draft.id;
+    draftCreatedAtRef.current = Number(draft.createdAt || draft.savedAt || Date.now());
+    publishedRef.current = false;
+    const files = Array.isArray(draft.mediaFiles) ? draft.mediaFiles.filter(Boolean).slice(0, 5) : [];
+    setDishMode(draft.dishMode === DISH_MODE_RESTAURANT ? DISH_MODE_RESTAURANT : DISH_MODE_COOKING);
+    setDishName(draft.dishName || "");
+    setDishDescription(draft.dishDescription || "");
+    setDishLink(draft.dishLink || "");
+    setDishRecipeIngredients(draft.dishRecipeIngredients || "");
+    setDishRecipeIngredientItems(Array.isArray(draft.dishRecipeIngredientItems) ? draft.dishRecipeIngredientItems : []);
+    setDishRecipeMethod(draft.dishRecipeMethod || "");
+    setDishTags(Array.isArray(draft.dishTags) ? draft.dishTags : []);
+    setRestaurantPrimaryCategory(draft.restaurantPrimaryCategory || "");
+    setDishRating(Number(draft.dishRating || 0));
+    setDishPrice(draft.dishPrice || "");
+    setDishPriceCurrency(draft.dishPriceCurrency || "EUR");
+    setDishIsPublic(draft.dishIsPublic !== false);
+    setRestaurant(draft.restaurant || null);
+    setStoryTaggedUser(draft.storyTaggedUser || "");
+    setStoryTaggedUserId(draft.storyTaggedUserId || "");
+    setCaptureLocation(draft.location || null);
+    captureLocationRequestedRef.current = Boolean(draft.location);
+    setDishMediaPreviews((previous) => {
+      previous.forEach((item) => {
+        if (item?.url) URL.revokeObjectURL(item.url);
+      });
+      const nextPreviews = files.map((file) => ({ url: URL.createObjectURL(file), type: file.type || "" }));
+      setPreview(nextPreviews[0]?.url || null);
+      return nextPreviews;
+    });
+    setDishMediaFiles(files);
+    setDishImage(files[0] || null);
+    setActiveMediaIndex(0);
+    setDishMediaFrames(files.map((_, index) => draft.mediaFrames?.[index] || { x: 0, y: 0, zoom: 1 }));
+    setDishMediaImageSizes(files.map(() => ({ width: 0, height: 0 })));
+    setDishMediaNames(files.map((_, index) => draft.mediaNames?.[index] ?? draft.dishName ?? ""));
+    setDishMediaRestaurantDetails(files.map((_, index) => draft.mediaRestaurantDetails?.[index] || { rating: Number(draft.dishRating || 0), price: draft.dishPrice || "", priceCurrency: draft.dishPriceCurrency || "EUR" }));
+    setMediaRestaurantDetailsOpen(Boolean(draft.mediaRestaurantDetailsOpen));
+    setComposerDetailsOpen(true);
+    setComposerStep(Math.min(Math.max(Number(draft.composerStep || 1), 1), COMPOSER_STEPS.length - 1));
+    trackEvent("post_draft_resumed", { age_minutes: Math.round((Date.now() - Number(draft.savedAt || Date.now())) / 60000) });
+  };
+
+  // /upload?draft=<id> (from the drafts badge) opens that draft directly.
+  useEffect(() => {
+    if (typeof window === "undefined" || !user?.uid) return;
+    const draftId = new URLSearchParams(window.location.search).get("draft");
+    if (!draftId) return;
+    getDraft(draftId).then((draft) => {
+      if (draft && draft.ownerId === user.uid) resumeDraft(draft);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  const discardDraft = async (draftId) => {
+    await deleteDraft(draftId);
+    if (draftIdRef.current === draftId) draftIdRef.current = "";
+  };
+
+  const saveDraftAndLeave = async () => {
+    const ok = await persistDraft({ force: true });
+    if (!ok) return;
+    void hapticSuccess();
+    setDraftSavedFlash(true);
+    setToastVariant("success");
+    setToast(language === "it" ? "Bozza salvata" : "Draft saved");
+    publishedRef.current = true; // already saved: don't save again on unmount
+    setTimeout(() => {
+      setToast("");
+      navigateBackToOrigin();
+    }, 900);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Restaurant suggestions: restaurants near where the photo was taken first,
+  // then the ones you posted from recently. One tap instead of a search.
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (!isRestaurantUpload || composerStep < 1 || captureLocationRequestedRef.current) return;
+    captureLocationRequestedRef.current = true;
+    getFreshPosition({ allowPrompt: true }).then((position) => {
+      if (position) setCaptureLocation(position);
+    });
+  }, [composerStep, isRestaurantUpload]);
+
+  useEffect(() => {
+    if (!isRestaurantUpload || !user?.uid) {
+      setRestaurantSuggestions([]);
+      return undefined;
+    }
+    let active = true;
+    Promise.all([
+      captureLocation ? getNearbyRestaurants(captureLocation) : Promise.resolve([]),
+      getRecentRestaurants(user.uid),
+    ]).then(([nearby, recent]) => {
+      if (!active) return;
+      const it = language === "it";
+      const label = (item) =>
+        item.source === "recent"
+          ? { ...item, subtitle: [it ? "Recente" : "Recent", item.subtitle].filter(Boolean).join(" · ") }
+          : item;
+      setRestaurantSuggestions(mergeRestaurantSuggestions(nearby, recent).map(label));
+    });
+    return () => {
+      active = false;
+    };
+  }, [isRestaurantUpload, user?.uid, captureLocation?.lat, captureLocation?.lng, language]);
 
   const navigateBackToOrigin = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -535,6 +760,7 @@ export default function UploadPage() {
       const secondaryRestaurantCategory = "";
       if (storyMode) {
         const storyId = `story-${Date.now()}`;
+        publishedRef.current = true;
         const ok = await publishCustomStory(user.uid, {
           id: storyId,
           dishId: storyId,
@@ -600,6 +826,17 @@ export default function UploadPage() {
           createdAt: new Date(),
         };
         const dishId = await saveDishToFirestore(dishPayload);
+        if (dishId) {
+          publishedRef.current = true;
+          if (draftIdRef.current) {
+            const finishedDraftId = draftIdRef.current;
+            draftIdRef.current = "";
+            deleteDraft(finishedDraftId);
+            trackEvent("post_published", { from_draft: true, mode: dishMode });
+          } else {
+            trackEvent("post_published", { from_draft: false, mode: dishMode });
+          }
+        }
         clearSessionPageCache("feed:");
         clearSessionPageCache("explore:");
         clearSessionPageCache("people:");
@@ -1033,6 +1270,17 @@ export default function UploadPage() {
     const detailAccent = isRestaurantUpload ? "#B93A32" : "#FFC247";
     const detailTextColor = isRestaurantUpload ? "#FFE7C7" : "#050505";
     const showNameInputs = composerStep === 1;
+    const saveDraftButton = composerStep >= 1 && !storyMode && user?.uid && (dishMediaFiles.length || dishName.trim()) ? (
+      <button
+        type="button"
+        onClick={saveDraftAndLeave}
+        disabled={loadingUpload || draftSavedFlash}
+        className="no-accent-border"
+        style={{ height: 30, padding: "0 12px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(255,255,255,0.07)", color: "#f5f5f7", fontSize: 12.5, fontWeight: 750, whiteSpace: "nowrap" }}
+      >
+        {draftSavedFlash ? (language === "it" ? "Salvata" : "Saved") : language === "it" ? "Finisci dopo" : "Finish later"}
+      </button>
+    ) : null;
     const showTagsStep = composerStep === 3;
     const showExtraStep = composerStep === 4;
     const showReviewStep = composerStep === 5;
@@ -1134,7 +1382,10 @@ export default function UploadPage() {
           <div style={{ marginBottom: 12, paddingTop: 4 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
               <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em", color: "#f5f5f7" }}>{language === "it" ? "Nuovo piatto" : "New dish"}</h1>
-              <span style={{ fontSize: 13, fontWeight: 650, color: "rgba(245,245,247,0.5)" }}>{composerStep + 1} / {COMPOSER_STEPS.length}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                {saveDraftButton}
+                <span style={{ fontSize: 13, fontWeight: 650, color: "rgba(245,245,247,0.5)" }}>{composerStep + 1} / {COMPOSER_STEPS.length}</span>
+              </span>
             </div>
             <div style={{ marginTop: 12, display: "flex", gap: 5 }}>
               {COMPOSER_STEPS.map((step, index) => (
@@ -1144,9 +1395,12 @@ export default function UploadPage() {
           </div>
         ) : (
         <div className="mb-3 pt-1">
-          <h1 className="text-[2.05rem] leading-[0.95] font-semibold text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.34)]">
-            {language === "it" ? "Aggiungi un piatto" : "Add a dish"}
-          </h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-[2.05rem] leading-[0.95] font-semibold text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.34)]">
+              {language === "it" ? "Aggiungi un piatto" : "Add a dish"}
+            </h1>
+            {saveDraftButton}
+          </div>
           <div className="mt-3 flex justify-center gap-2">
             {COMPOSER_STEPS.map((step, index) => (
               <span
@@ -1426,6 +1680,50 @@ export default function UploadPage() {
                   </button>
                 </div>
                 )}
+                {drafts.length ? (
+                  <div className="no-accent-border" style={{ marginTop: 18, textAlign: "left", borderRadius: 22, background: "rgba(14,14,16,0.92)", border: "1px solid rgba(255,255,255,0.1)", padding: "10px 12px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+                      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#F59E0B" }}>
+                        {language === "it" ? "Da finire" : "To finish"} · {drafts.length}
+                      </span>
+                      <span style={{ fontSize: 11.5, color: "rgba(245,245,247,0.45)" }}>{language === "it" ? "Solo su questo telefono" : "Only on this phone"}</span>
+                    </div>
+                    {drafts.slice(0, 3).map((draft) => (
+                      <div key={draft.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                        <button
+                          type="button"
+                          onClick={() => resumeDraft(draft)}
+                          className="no-accent-border"
+                          style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: "transparent", border: 0, padding: 0, textAlign: "left", color: "#f5f5f7" }}
+                        >
+                          <DraftThumb blob={draft.thumbnail} />
+                          <span style={{ minWidth: 0, flex: 1 }}>
+                            <span style={{ display: "block", fontSize: 15, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {draft.dishName?.trim() || (language === "it" ? "Piatto senza nome" : "Untitled dish")}
+                            </span>
+                            <span style={{ display: "block", fontSize: 12.5, color: "rgba(245,245,247,0.55)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {[draft.restaurant?.name, timeAgo(draft.savedAt, language)].filter(Boolean).join(" · ")}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => discardDraft(draft.id)}
+                          aria-label={language === "it" ? "Elimina bozza" : "Delete draft"}
+                          className="no-accent-border"
+                          style={{ width: 30, height: 30, flex: "none", borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.07)", border: 0, color: "rgba(245,245,247,0.6)" }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    {drafts.length > 3 ? (
+                      <div style={{ paddingTop: 4, fontSize: 12, color: "rgba(245,245,247,0.45)" }}>
+                        {language === "it" ? `+ altre ${drafts.length - 3}` : `+ ${drafts.length - 3} more`}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             </>
           ) : null}
@@ -1479,7 +1777,16 @@ export default function UploadPage() {
                     {isRestaurantUpload ? (
                       <>
                         <div className={claudeUI ? "cv-edit-place" : ""}>
-                          <RestaurantPlacePicker value={restaurant} onChange={setRestaurant} placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"} label="" accent="restaurant" />
+                          <RestaurantPlacePicker
+                            value={restaurant}
+                            onChange={setRestaurant}
+                            placeholder={language === "it" ? "Cerca ristorante" : "Search restaurant"}
+                            label=""
+                            accent="restaurant"
+                            suggestions={restaurantSuggestions}
+                            suggestionsTitle={captureLocation ? (language === "it" ? "Vicino a te e recenti" : "Near you and recent") : (language === "it" ? "Recenti" : "Recent")}
+                            onSuggestionPicked={(suggestion) => trackEvent("restaurant_suggestion_picked", { source: suggestion.source })}
+                          />
                         </div>
                         {!mediaRestaurantDetailsOpen && claudeUI ? (
                           <>

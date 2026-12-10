@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import AuthPromptModal from "./AuthPromptModal";
 import { useLanguage } from "./LanguageProvider";
 import { DISH_MODE_COOKING } from "./DishModeControls";
+import { DRAFTS_CHANGED_EVENT, listDrafts } from "../app/lib/uploadDrafts";
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -16,6 +17,27 @@ export default function BottomNav() {
   const [globalDishMode, setGlobalDishModeState] = useState("");
   const profileHref = "/profile";
   const showShoppingListTab = globalDishMode === DISH_MODE_COOKING;
+  const [draftCount, setDraftCount] = useState(0);
+
+  // Unfinished dishes saved on this phone: shown as a small count on the + button.
+  useEffect(() => {
+    if (!user?.uid) {
+      setDraftCount(0);
+      return undefined;
+    }
+    let active = true;
+    const refresh = () => {
+      listDrafts(user.uid).then((items) => {
+        if (active) setDraftCount(items.length);
+      });
+    };
+    refresh();
+    window.addEventListener(DRAFTS_CHANGED_EVENT, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(DRAFTS_CHANGED_EVENT, refresh);
+    };
+  }, [user?.uid]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -94,7 +116,16 @@ export default function BottomNav() {
               className={wrapperClass}
             >
               <div className="flex items-center justify-center">
-                <div className={iconClass}>
+                <div className={iconClass} style={item.prominent && draftCount > 0 ? { position: "relative" } : undefined}>
+                  {item.prominent && draftCount > 0 ? (
+                    <span
+                      aria-label={`${draftCount} drafts`}
+                      className="no-accent-border"
+                      style={{ position: "absolute", top: -6, right: -6, minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, background: "#F59E0B", color: "#111", fontSize: 11, fontWeight: 800, display: "grid", placeItems: "center", lineHeight: 1 }}
+                    >
+                      {draftCount}
+                    </span>
+                  ) : null}
                   {item.label === "profile" && user?.photoURL ? (
                     <img
                       src={user.photoURL}

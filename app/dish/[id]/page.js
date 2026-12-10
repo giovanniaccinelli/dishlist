@@ -43,6 +43,8 @@ import { TAG_OPTIONS, getDarkTagChipClass, getTagChipClass } from "../../lib/tag
 import { suggestDishTagsFromName } from "../../lib/dishTagSuggestions";
 import SaversModal from "../../../components/SaversModal";
 import ShareModal from "../../../components/ShareModal";
+import ExternalShareSheet from "../../../components/ExternalShareSheet";
+import { rememberShareReferral, trackEvent } from "../../lib/analytics";
 import DishlistPickerModal from "../../../components/DishlistPickerModal";
 import IngredientBulletTextarea from "../../../components/IngredientBulletTextarea";
 import { CookingHomeIcon, DISH_MODE_COOKING, DISH_MODE_RESTAURANT, RestaurantForkKnifeIcon, RestaurantMapIcon } from "../../../components/DishModeControls";
@@ -94,6 +96,12 @@ export default function DishDetail() {
   const deckIds = searchParams.get("deckIds") || "";
   const openEditOnLoad = searchParams.get("edit") === "1";
   const dishId = Array.isArray(id) ? id[0] : id;
+  useEffect(() => {
+    if (!dishId) return;
+    if (rememberShareReferral("dish", dishId)) {
+      trackEvent("public_page_viewed", { content_type: "dish", content_id: dishId });
+    }
+  }, [dishId]);
   const userId = user?.uid || null;
   const listOwnerId = profileId || userId;
   const [dish, setDish] = useState(null);
@@ -145,6 +153,7 @@ export default function DishDetail() {
   const [saversUsers, setSaversUsers] = useState([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareDish, setShareDish] = useState(null);
+  const [externalShareDish, setExternalShareDish] = useState(null);
   const [storyPushStats, setStoryPushStats] = useState({});
   const [storyMealTagDish, setStoryMealTagDish] = useState(null);
   // Ignore the tap that opened the "…" menu so it can't land on a menu option.
@@ -859,7 +868,8 @@ export default function DishDetail() {
 
   const handleShare = (dishCard) => {
     if (!userId) {
-      alert("Please sign in to share.");
+      // Logged-out visitors (e.g. from a shared link) can still pass the dish on.
+      if (dishCard?.id && dishCard.isPublic !== false) setExternalShareDish(dishCard);
       return;
     }
     setShareDish(dishCard);
@@ -2080,6 +2090,16 @@ export default function DishDetail() {
         loading={saversLoading}
         users={saversUsers}
         currentUserId={user?.uid}
+      />
+      <ExternalShareSheet
+        open={Boolean(externalShareDish)}
+        onClose={() => setExternalShareDish(null)}
+        kind="dish"
+        id={externalShareDish?.id}
+        data={externalShareDish}
+        title={externalShareDish?.name || ""}
+        subtitle={externalShareDish?.restaurant?.name || ""}
+        language={language}
       />
       <ShareModal
         open={shareOpen}

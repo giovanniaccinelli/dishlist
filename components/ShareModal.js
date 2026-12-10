@@ -10,6 +10,7 @@ import { useClaudeUIEnabled } from "../app/lib/claudeUI";
 import { Search, Send, X } from "lucide-react";
 import { getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
+import ExternalShareRow from "./ExternalShareRow";
 
 export default function ShareModal({ open, onClose, dish, currentUser, suggestFollowing = false }) {
   const { t, darkMode, language } = useLanguage();
@@ -131,6 +132,11 @@ export default function ShareModal({ open, onClose, dish, currentUser, suggestFo
                     <X size={17} />
                   </button>
                 </div>
+                {dish?.id && dish.isPublic !== false ? (
+                  <div style={{ marginTop: 16 }}>
+                    <ExternalShareRow kind="dish" id={dish.id} data={dish} language={language} accent={accent} />
+                  </div>
+                ) : null}
                 <label style={{ marginTop: 16, marginBottom: 12, height: 48, borderRadius: 16, background: "#16161a", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", gap: 10, padding: "0 14px" }}>
                   <Search size={17} color="rgba(245,245,247,0.45)" />
                   <input
@@ -213,6 +219,11 @@ export default function ShareModal({ open, onClose, dish, currentUser, suggestFo
                 {t("Close")}
               </button>
             </div>
+            {dish?.id && dish.isPublic !== false ? (
+              <div className="mb-3">
+                <ExternalShareRow kind="dish" id={dish.id} data={dish} language={language} />
+              </div>
+            ) : null}
             <input
               type="text"
               placeholder={t("Search people...")}

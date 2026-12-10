@@ -33,36 +33,32 @@ function getQuestionTone(question) {
 // The card fills the space between the header and the bottom bar, never more, so the
 // answer box at its bottom is always fully visible and the answers list scrolls inside.
 const LEADERBOARD_CARD_HEIGHT =
-  "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2.35rem - 4.5rem - 3.5rem)";
+  "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.5rem - 3.75rem - 3.5rem)";
 
 function voteCount(answer) {
   return Array.isArray(answer?.votes) ? answer.votes.length : 0;
 }
 
-// Three ways to read a leaderboard, so a restaurant can't buy the ranking with
-// mass sign-ups:
-// - following:   votes from people you follow (anonymous votes are not counted, to
-//                keep them anonymous), plus your own vote,
-// - experienced: votes from people who posted a dish from that restaurant,
-// - everyone:    every signed-in vote.
-const RANK_MODES = ["following", "experienced", "everyone"];
+// Two ways to read a leaderboard:
+// - everyone:  every signed-in vote,
+// - following: only votes from people you follow (plus your own). Anonymous votes
+//              are not counted there, otherwise they could be identified.
+// The choice is remembered on the device.
+const RANK_MODES = ["everyone", "following"];
 const RANK_MODE_LABELS = {
-  it: { following: "Chi segui", experienced: "Ci sono stati", everyone: "Tutti" },
-  en: { following: "Following", experienced: "Been there", everyone: "Everyone" },
+  it: { everyone: "Tutti", following: "Chi segui" },
+  en: { everyone: "Everyone", following: "Following" },
 };
-const RANK_MODE_HINTS = {
-  it: {
-    following: "Voti delle persone che segui",
-    experienced: "Voti di chi ha pubblicato un piatto da quel ristorante",
-    everyone: "Tutti i voti",
-  },
-  en: {
-    following: "Votes from people you follow",
-    experienced: "Votes from people who posted a dish from that restaurant",
-    everyone: "All votes",
-  },
-};
-const MIN_EXPERIENCED_VOTES_FOR_DEFAULT = 3;
+const RANK_MODE_STORAGE_KEY = "dishlist:leaderboard-view";
+
+function readStoredRankMode() {
+  if (typeof window === "undefined") return "everyone";
+  try {
+    return window.localStorage.getItem(RANK_MODE_STORAGE_KEY) === "following" ? "following" : "everyone";
+  } catch {
+    return "everyone";
+  }
+}
 
 function PodiumIcon({ className = "h-6 w-6" }) {
   return (
@@ -99,9 +95,9 @@ export default function LeaderboardQuestionPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [pendingVoteAnswerId, setPendingVoteAnswerId] = useState("");
   const [rankMode, setRankMode] = useState("everyone");
-  const [rankModeTouched, setRankModeTouched] = useState(false);
   const [followingIds, setFollowingIds] = useState(() => new Set());
-  const [experience, setExperience] = useState({ questionId: "", counts: {}, eligibleAnswers: 0 });
+  const [followedNames, setFollowedNames] = useState({});
+  const [answerBoxOpen, setAnswerBoxOpen] = useState(false);
   const dragX = useMotionValue(0);
   const cardRotate = useTransform(dragX, [-240, 0, 240], [-14, 0, 14]);
 
@@ -110,27 +106,23 @@ export default function LeaderboardQuestionPage() {
     [activeQuestionId, questions]
   );
   const accent = getQuestionTone(question);
-  const isHomeQuestion = question?.dishMode === "home";
-  const experienceCounts = experience.questionId === activeQuestionId ? experience.counts : {};
-  const availableRankModes = useMemo(
-    () => RANK_MODES.filter((mode) => (mode === "following" ? Boolean(user?.uid) : mode === "experienced" ? !isHomeQuestion : true)),
-    [isHomeQuestion, user?.uid]
-  );
-  const effectiveRankMode = availableRankModes.includes(rankMode) ? rankMode : "everyone";
-  const viewVoteCount = (answer) => {
-    const votes = Array.isArray(answer?.votes) ? answer.votes : [];
-    if (effectiveRankMode === "following") {
-      return votes.filter((voterId) =>
-        voterId === user?.uid || (followingIds.has(String(voterId)) && !answer?.voteAnonymous?.[voterId])
-      ).length;
-    }
-    if (effectiveRankMode === "experienced") return Number(experienceCounts[answer?.id] || 0);
-    return votes.length;
-  };
-  const rankedAnswers = useMemo(
+  const effectiveRankMode = rankMode === "following" && user?.uid ? "following" : "everyone";
+  // Voters of an answer that count in the "following" view.
+  const followedVotersOf = (answer) =>
+    (Array.isArray(answer?.votes) ? answer.votes : []).filter(
+      (voterId) => voterId === user?.uid || (followingIds.has(String(voterId)) && !answer?.voteAnonymous?.[voterId])
+    );
+  const allRankedAnswers = useMemo(
     () =>
       answers
-        .map((answer) => ({ ...answer, viewVotes: viewVoteCount(answer) }))
+        .map((answer) => {
+          const followedVoters = followedVotersOf(answer);
+          return {
+            ...answer,
+            followedVoters,
+            viewVotes: effectiveRankMode === "following" ? followedVoters.length : voteCount(answer),
+          };
+        })
         .sort(
           (a, b) =>
             b.viewVotes - a.viewVotes ||
@@ -138,8 +130,14 @@ export default function LeaderboardQuestionPage() {
             (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)
         ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [answers, effectiveRankMode, followingIds, experienceCounts, user?.uid]
+    [answers, effectiveRankMode, followingIds, user?.uid]
   );
+  // In "following", answers nobody you follow voted are hidden (count shown below the list).
+  const rankedAnswers = useMemo(
+    () => (effectiveRankMode === "following" ? allRankedAnswers.filter((answer) => answer.viewVotes > 0) : allRankedAnswers),
+    [allRankedAnswers, effectiveRankMode]
+  );
+  const hiddenAnswerCount = allRankedAnswers.length - rankedAnswers.length;
   const totalVotes = answers.reduce((sum, answer) => sum + voteCount(answer), 0);
   const viewTotalVotes = rankedAnswers.reduce((sum, answer) => sum + answer.viewVotes, 0);
   const hot = Number(question?.recentVotes || 0) > 0;
@@ -223,47 +221,42 @@ export default function LeaderboardQuestionPage() {
     };
   }, [user?.uid]);
 
-  // Votes from people who posted a dish from each restaurant (computed server-side).
-  const answersVoteSignature = answers.map((answer) => `${answer.id}:${voteCount(answer)}`).join("|");
+  // Remembered view (Tutti / Chi segui).
   useEffect(() => {
-    if (!activeQuestionId || isHomeQuestion || !answers.length) return undefined;
+    setRankMode(readStoredRankMode());
+  }, []);
+  const chooseRankMode = (mode) => {
+    setRankMode(mode);
+    try {
+      window.localStorage.setItem(RANK_MODE_STORAGE_KEY, mode);
+    } catch {}
+    trackEvent("leaderboard_view_changed", { content_id: activeQuestionId, view: mode });
+  };
+
+  // Names of the people you follow who voted, shown on each row in "Chi segui".
+  const followedVoterIdsKey = Array.from(
+    new Set(allRankedAnswers.flatMap((answer) => answer.followedVoters).filter((id) => id && id !== user?.uid))
+  ).sort().join(",");
+  useEffect(() => {
+    if (effectiveRankMode !== "following" || !followedVoterIdsKey) return undefined;
+    const missing = followedVoterIdsKey.split(",").filter((id) => !followedNames[id]);
+    if (!missing.length) return undefined;
     let active = true;
-    fetch(`/api/leaderboard/experience?questionId=${encodeURIComponent(activeQuestionId)}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        setExperience({ questionId: activeQuestionId, counts: data.counts || {}, eligibleAnswers: Number(data.eligibleAnswers || 0) });
-      })
-      .catch(() => {});
+    getUsersByIds(missing).then((users) => {
+      if (!active) return;
+      setFollowedNames((previous) => {
+        const next = { ...previous };
+        users.forEach((item) => {
+          next[item.id] = item.displayName || item.name || "User";
+        });
+        return next;
+      });
+    });
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeQuestionId, isHomeQuestion, answersVoteSignature]);
-
-  // Default view per question, until the user picks one: your network first, then
-  // people who have been there, then everyone.
-  useEffect(() => {
-    setRankModeTouched(false);
-  }, [activeQuestionId]);
-  useEffect(() => {
-    if (rankModeTouched || !answers.length) return;
-    const followingVotes = user?.uid
-      ? answers.reduce(
-          (sum, answer) =>
-            sum +
-            (Array.isArray(answer.votes) ? answer.votes : []).filter(
-              (voterId) => followingIds.has(String(voterId)) && !answer?.voteAnonymous?.[voterId]
-            ).length,
-          0
-        )
-      : 0;
-    const experiencedVotes = Object.values(experienceCounts).reduce((sum, count) => sum + Number(count || 0), 0);
-    if (followingVotes > 0) setRankMode("following");
-    else if (!isHomeQuestion && experiencedVotes >= MIN_EXPERIENCED_VOTES_FOR_DEFAULT) setRankMode("experienced");
-    else setRankMode("everyone");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers, followingIds, experience, rankModeTouched, user?.uid, isHomeQuestion]);
+  }, [effectiveRankMode, followedVoterIdsKey]);
 
   // Signed in from the prompt on this page: close it. The pending vote/answer is
   // applied by <PendingActionRunner/> in the root layout, which then notifies us.
@@ -330,6 +323,7 @@ export default function LeaderboardQuestionPage() {
     const ok = await addLeaderboardAnswer(activeQuestionId, user, { text: finalText, anonymous, restaurant: question?.dishMode === "home" ? null : answerRestaurant });
     if (ok) {
       dispatchPushEvent("leaderboard_answer", { questionId: activeQuestionId, answerId: ok }).catch(() => {});
+      setAnswerBoxOpen(false);
       setAnswerText("");
       setAnswerRestaurant(null);
       clearSessionPageCache("explore:");
@@ -445,58 +439,53 @@ export default function LeaderboardQuestionPage() {
     );
   }
 
-  const sparseView = effectiveRankMode !== "everyone" && viewTotalVotes > 0 && viewTotalVotes < MIN_EXPERIENCED_VOTES_FOR_DEFAULT;
-  const rankModeSwitcher = availableRankModes.length > 1 ? (
-    <div
+  // Compact Tutti / Chi segui switch, on the same line as the vote count.
+  const rankModeSwitcher = user?.uid ? (
+    <span
       data-no-question-swipe="true"
       onPointerDownCapture={stopCardDrag}
       onTouchStartCapture={stopCardDrag}
-      style={{ marginTop: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}
+      style={{ display: "inline-flex", gap: 2, padding: 2, borderRadius: 999, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.08)", verticalAlign: "middle" }}
     >
-      <div style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
-        {availableRankModes.map((mode) => {
-          const selected = mode === effectiveRankMode;
-          return (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => {
-                setRankMode(mode);
-                setRankModeTouched(true);
-                trackEvent("leaderboard_view_changed", { content_id: question.id, view: mode });
-              }}
-              className="no-accent-border"
-              style={{
-                height: 30,
-                padding: "0 12px",
-                borderRadius: 999,
-                border: 0,
-                fontSize: 12.5,
-                fontWeight: 750,
-                background: selected ? accent.main : "transparent",
-                color: selected ? "#050505" : "rgba(245,245,247,0.7)",
-              }}
-            >
-              {RANK_MODE_LABELS[lang][mode]}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ fontSize: 11.5, color: "rgba(245,245,247,0.45)", textAlign: "center" }}>
-        {RANK_MODE_HINTS[lang][effectiveRankMode]}
-        {effectiveRankMode !== "everyone" && viewTotalVotes === 0
-          ? lang === "it" ? " · ancora nessuno" : " · none yet"
-          : sparseView
-            ? lang === "it" ? ` · solo ${viewTotalVotes} ${viewTotalVotes === 1 ? "voto" : "voti"}` : ` · only ${viewTotalVotes} ${viewTotalVotes === 1 ? "vote" : "votes"}`
-            : ""}
-      </div>
-    </div>
+      {RANK_MODES.map((mode) => {
+        const selected = mode === effectiveRankMode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => chooseRankMode(mode)}
+            className="no-accent-border"
+            style={{
+              height: 24,
+              padding: "0 10px",
+              borderRadius: 999,
+              border: 0,
+              fontSize: 12,
+              fontWeight: 750,
+              background: selected ? accent.main : "transparent",
+              color: selected ? "#050505" : "rgba(245,245,247,0.7)",
+            }}
+          >
+            {RANK_MODE_LABELS[lang][mode]}
+          </button>
+        );
+      })}
+    </span>
   ) : null;
+  const countLine =
+    effectiveRankMode === "following"
+      ? `${viewTotalVotes} ${viewTotalVotes === 1 ? "voto" : "voti"} di chi segui`
+      : `${Math.max(0, totalVotes)} voti · ${allRankedAnswers.length} risposte`;
+  const followedVotersLabel = (answer) => {
+    const names = answer.followedVoters.map((id) => (id === user?.uid ? (lang === "it" ? "Tu" : "You") : followedNames[id] || "")).filter(Boolean);
+    if (!names.length) return "";
+    return names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+  };
 
   return (
     <div className="min-h-[100dvh] bg-[#050505] text-white">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-8 pt-[calc(env(safe-area-inset-top)+2.35rem)]">
-        <div className="flex items-center justify-between py-3">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-8 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+        <div className="flex items-center justify-between py-2">
           <button type="button" onClick={() => router.back()} aria-label="Back" className={claudeUI ? "no-accent-border flex items-center justify-center" : "flex h-12 w-12 items-center justify-center rounded-[1rem] bg-white/8"} style={claudeUI ? { width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(10,10,11,0.5)", color: "#f5f5f7" } : undefined}>
             <ArrowLeft size={claudeUI ? 19 : 24} />
           </button>
@@ -539,29 +528,31 @@ export default function LeaderboardQuestionPage() {
           >
             <div className="-mx-1 mb-3 min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {claudeUI ? (
-              <div style={{ textAlign: "center", marginBottom: 16, padding: "6px 4px 0 4px" }}>
+              <div style={{ textAlign: "center", marginBottom: 10, padding: "0 4px" }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: accent.main }}>
                   {hot ? <Flame size={14} fill="currentColor" /> : null}
                   {question.label || "IN TREND"}
                 </div>
-                <h1 style={{ margin: "8px 0 0 0", fontSize: 28, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.04em" }}>{question.title}</h1>
-                <div style={{ marginTop: 8, fontSize: 14, color: "rgba(245,245,247,0.6)" }}>{Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte</div>
-                {rankModeSwitcher}
+                <h1 style={{ margin: "4px 0 0 0", fontSize: 26, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.04em" }}>{question.title}</h1>
+                <div style={{ marginTop: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", fontSize: 13.5, color: "rgba(245,245,247,0.6)" }}>
+                  <span>{countLine}</span>
+                  {rankModeSwitcher}
+                </div>
                 {rankedAnswers.length ? (
-                  <div style={{ marginTop: 18, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
+                  <div style={{ marginTop: 12, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
                     {[1, 0, 2].map((rank) => {
                       const answer = rankedAnswers[rank];
                       if (!answer) return <div key={`podium-${rank}`} style={{ width: 96 }} />;
                       const tone = [
-                        { h: 104, from: "#5a4313", to: "#241b08", line: "rgba(255,204,77,0.45)", num: "#ffcc4d", glow: "0 0 36px rgba(255,204,77,0.22)" },
-                        { h: 74, from: "#3a3d44", to: "#1c1d21", line: "rgba(220,225,232,0.25)", num: "#dde2ea", glow: "none" },
-                        { h: 58, from: "#4a2c1b", to: "#1f140d", line: "rgba(217,149,102,0.35)", num: "#e0a37a", glow: "none" },
+                        { h: 70, from: "#5a4313", to: "#241b08", line: "rgba(255,204,77,0.45)", num: "#ffcc4d", glow: "0 0 36px rgba(255,204,77,0.22)" },
+                        { h: 52, from: "#3a3d44", to: "#1c1d21", line: "rgba(220,225,232,0.25)", num: "#dde2ea", glow: "none" },
+                        { h: 40, from: "#4a2c1b", to: "#1f140d", line: "rgba(217,149,102,0.35)", num: "#e0a37a", glow: "none" },
                       ][rank];
                       return (
                         <div key={`podium-${rank}`} style={{ width: rank === 0 ? 112 : 96, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                           <span style={{ fontSize: rank === 0 ? 14 : 12.5, fontWeight: rank === 0 ? 800 : 700, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{answer.text}</span>
                           <div style={{ width: "100%", height: tone.h, borderRadius: "18px 18px 8px 8px", background: `linear-gradient(180deg, ${tone.from}, ${tone.to})`, border: `1px solid ${tone.line}`, boxShadow: tone.glow, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                            <span style={{ fontSize: rank === 0 ? 30 : 22, fontWeight: 800, color: tone.num }}>{rank + 1}</span>
+                            <span style={{ fontSize: rank === 0 ? 24 : 19, fontWeight: 800, lineHeight: 1, color: tone.num }}>{rank + 1}</span>
                             <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)" }}>{answer.viewVotes} voti</span>
                           </div>
                         </div>
@@ -577,10 +568,10 @@ export default function LeaderboardQuestionPage() {
                 {question.label || "IN TREND"}
               </div>
               <h1 className="max-w-[94%] text-[1.95rem] font-black leading-[1.06] tracking-[-0.04em]">{question.title}</h1>
-              <div className="mt-3 text-sm font-semibold text-white/42">
-                {Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm font-semibold text-white/42">
+                <span>{countLine}</span>
+                {rankModeSwitcher}
               </div>
-              {rankModeSwitcher}
             </div>
             )}
 
@@ -642,7 +633,9 @@ export default function LeaderboardQuestionPage() {
                         <div className="truncate text-[0.95rem] font-black">{answer.text}</div>
                       )}
                       <div className="mt-1 truncate text-xs text-white/45">
-                        {answer.anonymous ? "Anonimo" : answer.userName || "User"}
+                        {effectiveRankMode === "following" && followedVotersLabel(answer)
+                          ? `${lang === "it" ? "Votato da" : "Voted by"} ${followedVotersLabel(answer)}`
+                          : answer.anonymous ? "Anonimo" : answer.userName || "User"}
                       </div>
                     </div>
                     <div className="flex items-center justify-center text-white/45">
@@ -656,16 +649,62 @@ export default function LeaderboardQuestionPage() {
                   </div>
                 );
               })}
+              {effectiveRankMode === "following" && !rankedAnswers.length ? (
+                <div className="rounded-[1.1rem] border border-white/8 bg-white/[0.03] px-4 py-5 text-center text-sm text-white/55">
+                  {lang === "it" ? "Nessuno che segui ha ancora votato qui." : "Nobody you follow has voted here yet."}
+                </div>
+              ) : null}
+              {effectiveRankMode === "following" && hiddenAnswerCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => chooseRankMode("everyone")}
+                  data-no-question-swipe="true"
+                  onPointerDownCapture={stopCardDrag}
+                  className="no-accent-border w-full py-2 text-center text-xs font-semibold text-white/45"
+                >
+                  {lang === "it"
+                    ? `+ ${hiddenAnswerCount} ${hiddenAnswerCount === 1 ? "risposta" : "risposte"} senza voti di chi segui · vedi tutte`
+                    : `+ ${hiddenAnswerCount} more without votes from people you follow · see all`}
+                </button>
+              ) : null}
             </div>
 
             </div>
 
+            {!answerBoxOpen && !answerText.trim() && !answerRestaurant ? (
+              <button
+                type="button"
+                onClick={() => setAnswerBoxOpen(true)}
+                onPointerDownCapture={stopCardDrag}
+                onTouchStartCapture={stopCardDrag}
+                data-no-question-swipe="true"
+                className="no-accent-border shrink-0 w-full rounded-[1.1rem] border border-white/10 bg-[#0B0B0B] py-3 text-sm font-black"
+                style={{ color: accent.main }}
+              >
+                + {lang === "it" ? "Aggiungi la tua risposta" : "Add your answer"}
+              </button>
+            ) : (
             <div
               className="shrink-0 rounded-[1.25rem] border border-white/10 bg-[#0B0B0B] p-3"
               onPointerDownCapture={stopCardDrag}
               onTouchStartCapture={stopCardDrag}
             >
-              <div className="mb-2 text-base font-black">Aggiungi la tua risposta</div>
+              <div className="mb-2 flex items-center justify-between">
+                <div className="text-base font-black">Aggiungi la tua risposta</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnswerBoxOpen(false);
+                    setAnswerText("");
+                    setAnswerRestaurant(null);
+                  }}
+                  aria-label="Close"
+                  data-no-question-swipe="true"
+                  className="no-accent-border flex h-7 w-7 items-center justify-center rounded-full bg-white/8 text-white/60"
+                >
+                  <X size={14} />
+                </button>
+              </div>
               {question?.dishMode === "home" ? (
                 <input
                   data-no-question-swipe="true"
@@ -714,9 +753,10 @@ export default function LeaderboardQuestionPage() {
                 {anonymous ? "Il tuo voto è anonimo" : "Risposta visibile sul profilo"}
               </button>
             </div>
+            )}
           </motion.div>
           {questions.length > 1 ? (
-            <div className="mt-4 text-center text-xs font-semibold text-white/28">
+            <div className="mt-2 text-center text-xs font-semibold text-white/28">
               {t("Swipe between leaderboard questions")}
             </div>
           ) : null}

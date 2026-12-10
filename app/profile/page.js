@@ -6482,7 +6482,7 @@ export default function Profile() {
       <AnimatePresence>
         {profileCalendarOpen ? (
           <motion.div
-            className={`${claudeUIEnabled ? "cv-calendar-overlay " : ""}fixed inset-0 z-[90] flex items-start justify-center bg-black/45 px-4 pb-[5.75rem] pt-[5.35rem] backdrop-blur-sm`}
+            className={`${claudeUIEnabled ? "cv-calendar-overlay pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] " : "pb-[5.75rem] "}fixed inset-0 z-[90] flex items-start justify-center bg-black/45 px-4 pt-[5.35rem] backdrop-blur-sm`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -6725,7 +6725,8 @@ export default function Profile() {
                           overflowX: single ? "visible" : "auto",
                           scrollSnapType: single ? undefined : "x mandatory",
                           margin: single ? 0 : "0 -16px",
-                          padding: single ? "4px 0 10px" : "4px 16px 10px",
+                          padding: single ? "2px 0 4px" : "2px 16px 4px",
+                          scrollPaddingLeft: 16,
                           WebkitOverflowScrolling: "touch",
                         }}
                       >
@@ -6744,60 +6745,63 @@ export default function Profile() {
                           const card = (
                             <div
                               style={{
-                                position: "relative",
-                                width: "100%",
-                                aspectRatio: single ? "4 / 3" : "3 / 4",
-                                borderRadius: 24,
-                                overflow: "hidden",
-                                background: "#141417",
-                                border: `1.5px solid ${item.calendarOnly ? "rgba(255,255,255,0.14)" : accent}`,
-                                boxShadow: item.calendarOnly ? "none" : `0 0 26px ${isRestaurant ? "rgba(255,77,94,0.28)" : "rgba(255,176,32,0.26)"}, 0 14px 30px rgba(0,0,0,0.35)`,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 12,
+                                height: 84,
+                                padding: 6,
+                                paddingRight: 12,
+                                borderRadius: 20,
+                                background: darkMode ? "#161619" : "#fff",
+                                border: `1.5px solid ${item.calendarOnly ? (darkMode ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)") : accent}`,
+                                boxShadow: item.calendarOnly ? "none" : `0 0 18px ${isRestaurant ? "rgba(255,77,94,0.22)" : "rgba(255,176,32,0.2)"}`,
                               }}
                             >
-                              {hasPhoto ? (
-                                <img
-                                  src={getDishImageUrl(item.imageDish, "card")}
-                                  alt={item.name}
-                                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
-                                  onError={(event) => {
-                                    event.currentTarget.src = DEFAULT_DISH_IMAGE;
-                                  }}
-                                />
-                              ) : item.calendarOnly ? (
-                                <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "radial-gradient(circle at 30% 18%, rgba(43,211,107,0.22), transparent 62%)", color: "#2bd36b" }}>
-                                  <CalendarDays size={40} strokeWidth={1.8} />
-                                </div>
-                              ) : (
-                                <div style={{ position: "absolute", inset: 0 }}>
-                                  <MiniNoPhotoDishPreview dish={item.imageDish} darkMode={darkMode} />
-                                </div>
-                              )}
-                              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.32) 40%, rgba(0,0,0,0) 62%), linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%)" }} />
-                              <div style={{ position: "absolute", top: 11, left: 11, right: 11, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                                {mealTagLabel ? (
-                                  <span style={{ padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 800, background: mealTagOption?.bg || "#102818", color: mealTagOption?.text || "#BBF7D0", boxShadow: `0 0 0 1px ${mealTagOption?.color || "#22C55E"}aa` }}>
-                                    {mealTagLabel}
-                                  </span>
-                                ) : <span />}
-                                {timeLabel ? (
-                                  <span style={{ padding: "5px 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 750, color: "#fff", background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.18)" }}>
-                                    {timeLabel}
-                                  </span>
-                                ) : null}
+                              <div style={{ position: "relative", width: 72, height: 72, flex: "none", borderRadius: 15, overflow: "hidden", background: "#0d0d0f" }}>
+                                {hasPhoto ? (
+                                  <img
+                                    src={getDishImageUrl(item.imageDish, "thumb")}
+                                    alt={item.name}
+                                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                                    onError={(event) => {
+                                      event.currentTarget.src = DEFAULT_DISH_IMAGE;
+                                    }}
+                                  />
+                                ) : item.calendarOnly ? (
+                                  <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(43,211,107,0.12)", color: "#2bd36b" }}>
+                                    <CalendarDays size={26} strokeWidth={1.9} />
+                                  </div>
+                                ) : (
+                                  <div style={{ position: "absolute", inset: 0 }}>
+                                    <MiniNoPhotoDishPreview dish={item.imageDish} darkMode={darkMode} />
+                                  </div>
+                                )}
                               </div>
-                              <div style={{ position: "absolute", left: 14, right: 14, bottom: 13, color: "#fff" }}>
-                                <div style={{ fontSize: single ? 24 : 19, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.08, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textShadow: "0 2px 8px rgba(0,0,0,0.5)" }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {item.name}
                                 </div>
                                 {subtitle ? (
-                                  <div style={{ marginTop: 4, fontSize: 13, fontWeight: 750, color: item.calendarOnly ? "rgba(255,255,255,0.6)" : accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  <div style={{ marginTop: 2, fontSize: 12.5, fontWeight: 700, color: item.calendarOnly ? (darkMode ? "rgba(245,245,247,0.5)" : "rgba(0,0,0,0.45)") : accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                     {subtitle}
+                                  </div>
+                                ) : null}
+                                {mealTagLabel || timeLabel ? (
+                                  <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                                    {mealTagLabel ? (
+                                      <span style={{ padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 800, background: mealTagOption?.bg || "#102818", color: mealTagOption?.text || "#BBF7D0", boxShadow: `0 0 0 1px ${mealTagOption?.color || "#22C55E"}aa`, whiteSpace: "nowrap" }}>
+                                        {mealTagLabel}
+                                      </span>
+                                    ) : null}
+                                    {timeLabel ? (
+                                      <span style={{ fontSize: 11.5, fontWeight: 700, color: darkMode ? "rgba(245,245,247,0.45)" : "rgba(0,0,0,0.42)" }}>{timeLabel}</span>
+                                    ) : null}
                                   </div>
                                 ) : null}
                               </div>
                             </div>
                           );
-                          const wrapStyle = { display: "block", flex: single ? "1 1 auto" : "0 0 68%", scrollSnapAlign: "start", color: "inherit" };
+                          const wrapStyle = { display: "block", flex: single ? "1 1 auto" : "0 0 84%", minWidth: 0, scrollSnapAlign: "start", color: "inherit" };
                           return item.calendarOnly || !item.dishId ? (
                             <div key={item.id} style={wrapStyle}>{card}</div>
                           ) : (

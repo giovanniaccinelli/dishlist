@@ -41,12 +41,14 @@ export const metadata = {
   },
 };
 
+// IMPORTANT: keep this exactly as is. Before this layout became a Server Component the page
+// sent TWO viewport tags: the full one written in <head> below, then Next's plain default
+// ("width=device-width, initial-scale=1"). iOS obeys the last one, so the app has always run
+// WITHOUT viewport-fit=cover, and every nav/safe-area position is tuned for that. Sending only
+// the cover tag moved the top and bottom navs toward the centre on iPhone.
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  viewportFit: "cover",
   themeColor: "#111111",
 };
 
@@ -68,6 +70,7 @@ export default function RootLayout({ children }) {
             gtag('config', 'G-RK0GKK67BN');
           `}
         </Script>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

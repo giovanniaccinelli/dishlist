@@ -2564,7 +2564,8 @@ html.claude-ui.claude-ui .cv-rb-cart {
   to { transform: scaleX(1); }
 }
 
-/* TikTok layout: liked heart glows in its own colour (beats the default dark drop shadow). */
+/* TikTok layout: liked heart keeps the same dark shadow as every other button, a touch
+   stronger so the colour separates from bright food photos. */
 html.claude-ui.claude-ui.claude-ui .cv-count-btn.cv-count-btn--stack > svg.cv-heart-liked {
-  filter: drop-shadow(0 0 7px var(--cv-heart-glow)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
 }

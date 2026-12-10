@@ -492,22 +492,16 @@ function ClaudeAddCue({ dragX = null, full = false, lock = 88, label = "" }) {
   );
 }
 
-// TikTok layout heart: liked = vivid fill + thin white outline + glow in its colour, so it reads
-// on any photo (the old mustard yellow disappeared on food). Shared by live and preview cards.
-const STACK_LIKED_RECIPE = "#FFB800";
-const STACK_LIKED_RESTAURANT = "#FF2D55";
+// TikTok layout heart: liked = one solid colour, no outline, same dark shadow as the other
+// buttons (clean like TikTok). Shared by live and preview cards.
+const STACK_LIKED_RECIPE = "#FFC21A";
+const STACK_LIKED_RESTAURANT = "#FF3B4E";
 function getStackHeartProps(liked, isRestaurant) {
   if (!liked) {
     return { strokeWidth: 2.2, className: "text-white", fill: "currentColor", color: "currentColor" };
   }
   const accent = isRestaurant ? STACK_LIKED_RESTAURANT : STACK_LIKED_RECIPE;
-  return {
-    strokeWidth: 1.5,
-    className: "cv-heart-liked",
-    fill: accent,
-    color: "#ffffff",
-    style: { "--cv-heart-glow": isRestaurant ? "rgba(255,45,85,0.75)" : "rgba(255,184,0,0.75)" },
-  };
+  return { strokeWidth: 2.2, className: "cv-heart-liked", fill: accent, color: accent };
 }
 
 // Live card overlay blocks are promoted to their own GPU layers with these exact styles; the

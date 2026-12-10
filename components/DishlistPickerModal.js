@@ -130,6 +130,8 @@ export default function DishlistPickerModal({
   onTogglePublicDish,
   onDiscard,
   onShoppingListAdd,
+  queueCount = 0,
+  upcomingDishes = [],
 }) {
   const { darkMode, t, language } = useLanguage();
   const claudeUI = useClaudeUIEnabled();
@@ -191,6 +193,307 @@ export default function DishlistPickerModal({
     }
     onToggle?.({ id: "shopping_list", name: t("Shopping list"), type: "special" });
   };
+
+  if (claudeUI && isSortingCard) {
+    const dish = dishPreview || resolvedDishData;
+    const isRestaurantDish = String(dish?.dishMode || "").toLowerCase() === "restaurant";
+    const accent = isRestaurantDish ? "#ff4d5e" : "#ffb020";
+    const accentSoft = isRestaurantDish ? "rgba(255,77,94,0.32)" : "rgba(255,176,32,0.3)";
+    const restaurantName = String(dish?.restaurant?.name || dish?.restaurantName || "").trim();
+    const selectedCount = selectedIds.filter((id) => !lockedSet.has(id)).length;
+    const it = language === "it";
+    const remaining = Math.max(1, Number(queueCount) || 1);
+    const listCover = (dishlist) => {
+      if (dishlist.coverThumbURL || dishlist.coverCardURL || dishlist.coverURL) return dishlist.coverThumbURL || dishlist.coverCardURL || dishlist.coverURL;
+      const first = (Array.isArray(dishlist.dishes) ? dishlist.dishes : []).find((item) => item && hasDishMedia(item));
+      return first ? getDishImageUrl(first, "thumb") : "";
+    };
+    const peek = (Array.isArray(upcomingDishes) ? upcomingDishes : []).slice(0, 2);
+    return (
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="fixed inset-0 z-[120] flex items-end justify-center"
+            style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", padding: "0 8px 8px" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          >
+            <motion.div
+              className="no-accent-border relative flex w-full max-w-md flex-col overflow-hidden"
+              style={{ height: "min(92dvh, 52rem)", borderRadius: 32, background: "#0b0b0d", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 40px 90px rgba(0,0,0,0.75)", color: "#f5f5f7" }}
+              initial={{ y: 50, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {/* Header: queue counter + close */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px 12px" }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: "#2bd36b" }}>
+                    {it ? "Da smistare" : "To sort"}
+                  </div>
+                  <div style={{ marginTop: 2, fontSize: 20, fontWeight: 800, letterSpacing: "-0.03em" }}>
+                    {it ? `${remaining} ${remaining === 1 ? "piatto" : "piatti"} in Tutti` : `${remaining} ${remaining === 1 ? "dish" : "dishes"} in All`}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t("Close")}
+                  className="no-accent-border"
+                  style={{ width: 38, height: 38, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}
+                >
+                  <X size={17} />
+                </button>
+              </div>
+
+              {/* Hero: the dish, with the next ones peeking behind */}
+              <div style={{ position: "relative", flex: "none", height: "min(34dvh, 17rem)", margin: "0 16px", marginTop: peek.length ? 10 : 0 }}>
+                {peek.map((item, index) => (
+                  <div
+                    key={item.id || index}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: 26,
+                      overflow: "hidden",
+                      transform: `translateY(${-(index + 1) * 9}px) scale(${1 - (index + 1) * 0.055})`,
+                      opacity: index === 0 ? 0.55 : 0.3,
+                      background: "#1a1a1e",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      zIndex: 2 - index,
+                    }}
+                  >
+                    {hasDishMedia(item) ? (
+                      <img src={getDishImageUrl(item, "thumb")} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.6)" }} />
+                    ) : null}
+                  </div>
+                ))}
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div
+                    key={dish?.id || "dish"}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      zIndex: 5,
+                      borderRadius: 26,
+                      overflow: "hidden",
+                      background: "#000",
+                      border: `2px solid ${accent}`,
+                      boxShadow: `0 0 34px ${accentSoft}, 0 18px 40px rgba(0,0,0,0.5)`,
+                    }}
+                    initial={{ x: 60, opacity: 0, scale: 0.94 }}
+                    animate={{ x: 0, opacity: 1, scale: 1 }}
+                    exit={{ x: -80, opacity: 0, scale: 0.94, transition: { duration: 0.22 } }}
+                    transition={{ type: "spring", stiffness: 320, damping: 30 }}
+                  >
+                    {dish && hasDishMedia(dish) ? (
+                      <img
+                        src={getDishImageUrl(dish)}
+                        alt={dish?.name || dishName}
+                        className="no-accent-border"
+                        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                        onError={(event) => {
+                          event.currentTarget.src = DEFAULT_DISH_IMAGE;
+                        }}
+                      />
+                    ) : (
+                      <NoPhotoDishPreview dish={dish} />
+                    )}
+                    <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.35) 38%, rgba(0,0,0,0) 62%)" }} />
+                    <div style={{ position: "absolute", left: 16, right: 16, bottom: 14 }}>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          maxWidth: "100%",
+                          padding: "4px 10px",
+                          borderRadius: 999,
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          background: isRestaurantDish ? "rgba(255,77,94,0.2)" : "rgba(255,176,32,0.2)",
+                          border: `1px solid ${accent}`,
+                          color: isRestaurantDish ? "#ffd2d6" : "#ffe2a8",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {isRestaurantDish ? restaurantName || (it ? "Ristorante" : "Restaurant") : it ? "Ricetta" : "Recipe"}
+                      </span>
+                      <div style={{ marginTop: 7, fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}>
+                        {dish?.name || dishName}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Where does it go? */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "18px 16px 10px" }}>
+                <div style={{ flex: "none", fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em" }}>{it ? "Dove lo metti?" : "Where does it go?"}</div>
+                <input
+                  type="text"
+                  value={sortingSearch}
+                  onChange={(event) => setSortingSearch(event.target.value)}
+                  placeholder={sortingSearchPlaceholder}
+                  className="no-accent-border"
+                  style={{ flex: 1, minWidth: 0, height: 36, padding: "0 13px", borderRadius: 999, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", color: "#f5f5f7", fontSize: 16, fontWeight: 600, outline: "none" }}
+                />
+              </div>
+
+              {saving ? <DishlistPickerLoadingState label={t("Saving...")} overlay /> : null}
+              <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", padding: "2px 16px 16px", WebkitOverflowScrolling: "touch" }}>
+                {showShoppingListOption ? (
+                  <button
+                    type="button"
+                    onClick={handleShoppingListPress}
+                    disabled={shoppingListSaving}
+                    className="no-accent-border"
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 11, padding: "10px 12px", marginBottom: 10, borderRadius: 18, textAlign: "left", background: shoppingListAdded ? "rgba(43,211,107,0.16)" : "#151518", border: `1.5px solid ${shoppingListAdded ? "#2bd36b" : "rgba(43,211,107,0.26)"}`, color: "#f5f5f7", opacity: shoppingListSaving ? 0.7 : 1 }}
+                  >
+                    <span style={{ width: 34, height: 34, borderRadius: 11, flex: "none", display: "grid", placeItems: "center", background: shoppingListAdded ? "#2bd36b" : "rgba(43,211,107,0.14)", color: shoppingListAdded ? "#04140a" : "#2bd36b" }}>
+                      {shoppingListSaving ? <span className="dishlist-action-spinner h-3.5 w-3.5" /> : shoppingListAdded ? <Check size={17} strokeWidth={2.8} /> : <ShoppingCart size={17} strokeWidth={2.3} />}
+                    </span>
+                    <span style={{ fontSize: 14, fontWeight: 700 }}>{t("Shopping list")}</span>
+                  </button>
+                ) : null}
+                {loading ? (
+                  <DishlistPickerLoadingState label={t("Loading")} darkMode />
+                ) : displayedLists.length === 0 ? (
+                  <div style={{ borderRadius: 20, padding: "28px 16px", textAlign: "center", fontSize: 14, background: "#151518", color: "rgba(245,245,247,0.6)" }}>
+                    {sortingSearch.trim() ? t("No results") : t("No dishlists yet.")}
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+                    {displayedLists.map((dishlist) => {
+                      const selected = selectedSet.has(dishlist.id);
+                      const locked = lockedSet.has(dishlist.id);
+                      const tag = isTagDishlistId(dishlist.id) ? getTagForDishlistId(dishlist.id) : "";
+                      const TagIcon = tag ? TAG_DECOR[tag]?.icon : null;
+                      const cover = TagIcon ? "" : listCover(dishlist);
+                      const name = getDishlistDisplayName(dishlist, t);
+                      return (
+                        <motion.button
+                          key={dishlist.id}
+                          type="button"
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => {
+                            if (locked) return;
+                            onToggle?.(dishlist);
+                          }}
+                          className="no-accent-border"
+                          style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, padding: 0, background: "transparent", border: 0, textAlign: "left", minWidth: 0, color: "#f5f5f7", opacity: locked && !selected ? 0.55 : 1 }}
+                        >
+                          <span
+                            style={{
+                              position: "relative",
+                              width: "100%",
+                              aspectRatio: "1 / 1",
+                              borderRadius: 18,
+                              overflow: "hidden",
+                              display: "grid",
+                              placeItems: "center",
+                              background: "#1a1a1e",
+                              boxShadow: selected ? "0 0 0 2.5px #2bd36b, 0 8px 22px rgba(43,211,107,0.32)" : "0 0 0 1px rgba(255,255,255,0.08)",
+                              transition: "box-shadow 160ms ease",
+                            }}
+                          >
+                            {TagIcon ? (
+                              <TagIcon className={`h-8 w-8 ${TAG_DECOR[tag]?.iconClass || ""}`} strokeWidth={2.1} />
+                            ) : cover ? (
+                              <img src={cover} alt="" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                            ) : dishlist.id === "saved" ? (
+                              <Star size={26} className="text-[#D9B550] fill-[#F3D88C]" />
+                            ) : (
+                              <span style={{ fontSize: 26, fontWeight: 800, color: "rgba(245,245,247,0.55)" }}>{name.slice(0, 1).toUpperCase()}</span>
+                            )}
+                            {selected ? <span style={{ position: "absolute", inset: 0, background: "rgba(43,211,107,0.22)" }} /> : null}
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: 7,
+                                right: 7,
+                                width: 24,
+                                height: 24,
+                                borderRadius: 999,
+                                display: "grid",
+                                placeItems: "center",
+                                background: selected ? "#2bd36b" : "rgba(0,0,0,0.45)",
+                                border: selected ? "0" : "1.5px solid rgba(255,255,255,0.6)",
+                                color: "#04140a",
+                                boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
+                              }}
+                            >
+                              {locked ? <Lock size={12} color={selected ? "#04140a" : "#f5f5f7"} /> : selected ? <Check size={15} strokeWidth={3} /> : null}
+                            </span>
+                          </span>
+                          <span style={{ display: "block", padding: "0 2px" }}>
+                            <span style={{ display: "block", fontSize: 13, fontWeight: 750, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: selected ? "#7cf2ae" : "#f5f5f7" }}>{name}</span>
+                            <span style={{ display: "block", marginTop: 1, fontSize: 11.5, color: "rgba(245,245,247,0.45)" }}>{Number(dishlist.count || 0)} {t("dishes")}</span>
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px)", borderTop: "1px solid rgba(255,255,255,0.08)", background: "#0b0b0d" }}>
+                {onDiscard ? (
+                  <button
+                    type="button"
+                    onClick={onDiscard}
+                    disabled={saving}
+                    aria-label={t("Remove saved dish")}
+                    className="no-accent-border"
+                    style={{ height: 52, padding: "0 16px", borderRadius: 18, flex: "none", display: "flex", alignItems: "center", gap: 7, background: "rgba(255,77,94,0.1)", border: "1px solid rgba(255,77,94,0.35)", color: "#ff6b78", fontSize: 14, fontWeight: 750 }}
+                  >
+                    <Trash2 size={17} strokeWidth={2.2} />
+                    {it ? "Rimuovi" : "Remove"}
+                  </button>
+                ) : null}
+                <motion.button
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={saving}
+                  whileTap={{ scale: 0.97 }}
+                  className="no-accent-border"
+                  style={{
+                    flex: 1,
+                    height: 52,
+                    borderRadius: 18,
+                    border: selectedCount > 0 ? 0 : "1px solid rgba(255,255,255,0.14)",
+                    background: selectedCount > 0 ? "#2bd36b" : "rgba(255,255,255,0.08)",
+                    color: selectedCount > 0 ? "#04140a" : "#f5f5f7",
+                    fontSize: 16,
+                    fontWeight: 800,
+                    boxShadow: selectedCount > 0 ? "0 12px 30px rgba(43,211,107,0.32)" : "none",
+                    opacity: saving ? 0.6 : 1,
+                    transition: "background 160ms ease, color 160ms ease, box-shadow 160ms ease",
+                  }}
+                >
+                  {saving
+                    ? t("Saving...")
+                    : selectedCount > 0
+                      ? it
+                        ? `Aggiungi a ${selectedCount} ${selectedCount === 1 ? "dishlist" : "dishlist"}`
+                        : `Add to ${selectedCount} ${selectedCount === 1 ? "dishlist" : "dishlists"}`
+                      : it
+                        ? "Salta, lascialo in Tutti"
+                        : "Skip, keep it in All"}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    );
+  }
 
   if (claudeUI && !isSortingCard) {
     const previewDish = dishPreview || resolvedDishData;

@@ -6474,6 +6474,8 @@ export default function Profile() {
         saving={dishlistPickerSaving}
         variant={dishlistPickerSource === "pending" ? "sorting" : "sheet"}
         dishPreview={dishlistPickerSource === "pending" ? dishlistPickerDish : null}
+        queueCount={dishlistPickerSource === "pending" ? pendingQueueCount : 0}
+        upcomingDishes={dishlistPickerSource === "pending" ? pendingQueueDishes.filter((item) => item.id !== dishlistPickerDish?.id).slice(0, 2) : []}
         dishData={dishlistPickerDish}
         onShoppingListAdd={handleAddDishToShoppingList}
       />

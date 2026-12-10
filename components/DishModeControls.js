@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Pin, Shuffle, Utensils, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hapticImpact, hapticSelection } from "../app/lib/haptics";
 import { useLanguage } from "./LanguageProvider";
@@ -140,11 +140,26 @@ export function dishModeMatches(dish, selectedMode) {
   return mode === selectedMode;
 }
 
+function readStoredDishMode() {
+  try {
+    const stored = String(window.localStorage.getItem(GLOBAL_DISH_MODE_KEY) || "").trim().toLowerCase();
+    return [DISH_MODE_ALL, DISH_MODE_COOKING, DISH_MODE_RESTAURANT].includes(stored) ? stored : "";
+  } catch {
+    return "";
+  }
+}
+
+// Once the app has hydrated, later mounts (client-side page changes) can read the saved mode
+// synchronously. Starting with the right mode avoids a first frame in the wrong mode (Explore's
+// "Most saved" used to flash the restaurant top 3, then swap).
+let dishModeHydrated = false;
+
 export function usePersistentDishMode(storageKey, defaultMode = DISH_MODE_RESTAURANT) {
   const initialMode = defaultMode === DISH_MODE_ALL ? DISH_MODE_RESTAURANT : defaultMode;
-  const [mode, setMode] = useState(initialMode);
+  const [mode, setMode] = useState(() => (dishModeHydrated && typeof window !== "undefined" ? readStoredDishMode() || initialMode : initialMode));
 
   useEffect(() => {
+    dishModeHydrated = true;
     if (typeof window === "undefined") return;
     try {
       const stored = String(window.localStorage.getItem(GLOBAL_DISH_MODE_KEY) || "").trim().toLowerCase();
@@ -161,8 +176,14 @@ export function usePersistentDishMode(storageKey, defaultMode = DISH_MODE_RESTAU
     } catch {}
   }, []);
 
+  // Skip the first run: it would write the not-yet-restored default and flip other screens.
+  const skipFirstWriteRef = useRef(true);
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (skipFirstWriteRef.current) {
+      skipFirstWriteRef.current = false;
+      return;
+    }
     try {
       setGlobalDishMode(mode || DISH_MODE_RESTAURANT);
     } catch {}

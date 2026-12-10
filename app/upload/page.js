@@ -1371,7 +1371,7 @@ export default function UploadPage() {
             <div className="mt-0.5 truncate text-[0.82rem] font-medium leading-none text-white/75">{language === "it" ? "ora" : "now"}</div>
           </div>
         </div>
-        {composerStep >= 1 && isRestaurantUpload && restaurant?.name ? (
+        {composerStep >= 1 && composerStep !== 2 && isRestaurantUpload && restaurant?.name ? (
           <div
             className="pointer-events-none absolute left-4 top-[4.4rem] z-[32] max-w-[13.5rem] truncate rounded-full border border-[#E64646]/18 bg-[rgba(35,12,12,0.76)] px-3.5 py-[0.42rem] text-[12px] font-semibold leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[10px]"
           >

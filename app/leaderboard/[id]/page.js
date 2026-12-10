@@ -3,16 +3,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion, animate, useMotionValue, useTransform } from "framer-motion";
-import { ArrowLeft, Flame, Lock, LockOpen, MapPin, Users, X } from "lucide-react";
+import { ArrowLeft, Flame, Lock, LockOpen, MapPin, Share2, Users, X } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import {
   addLeaderboardAnswer,
   getLeaderboardAnswers,
   getLeaderboardQuestion,
   getLeaderboardQuestions,
+  getFollowingForUser,
   getUsersByIds,
   voteLeaderboardAnswer,
 } from "../../lib/firebaseHelpers";
+import AuthPromptModal from "../../../components/AuthPromptModal";
+import ExternalShareSheet from "../../../components/ExternalShareSheet";
+import { dispatchPushEvent } from "../../lib/pushClient";
+import { getShareReferral, rememberShareReferral, trackEvent } from "../../lib/analytics";
+import { clearPendingAction, PENDING_ACTION_APPLIED_EVENT, savePendingAction } from "../../lib/pendingActions";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { useClaudeUIEnabled } from "../../lib/claudeUI";
 import RestaurantPlacePicker from "../../../components/RestaurantPlacePicker";
@@ -33,6 +39,31 @@ function voteCount(answer) {
   return Array.isArray(answer?.votes) ? answer.votes.length : 0;
 }
 
+// Three ways to read a leaderboard, so a restaurant can't buy the ranking with
+// mass sign-ups:
+// - following:   votes from people you follow (anonymous votes are not counted, to
+//                keep them anonymous), plus your own vote,
+// - experienced: votes from people who posted a dish from that restaurant,
+// - everyone:    every signed-in vote.
+const RANK_MODES = ["following", "experienced", "everyone"];
+const RANK_MODE_LABELS = {
+  it: { following: "Chi segui", experienced: "Ci sono stati", everyone: "Tutti" },
+  en: { following: "Following", experienced: "Been there", everyone: "Everyone" },
+};
+const RANK_MODE_HINTS = {
+  it: {
+    following: "Voti delle persone che segui",
+    experienced: "Voti di chi ha pubblicato un piatto da quel ristorante",
+    everyone: "Tutti i voti",
+  },
+  en: {
+    following: "Votes from people you follow",
+    experienced: "Votes from people who posted a dish from that restaurant",
+    everyone: "All votes",
+  },
+};
+const MIN_EXPERIENCED_VOTES_FOR_DEFAULT = 3;
+
 function PodiumIcon({ className = "h-6 w-6" }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
@@ -48,7 +79,8 @@ export default function LeaderboardQuestionPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const lang = language === "en" ? "en" : "it";
   const claudeUI = useClaudeUIEnabled();
   const questionId = params?.id;
   const [questions, setQuestions] = useState([]);
@@ -63,6 +95,13 @@ export default function LeaderboardQuestionPage() {
   const [isEjecting, setIsEjecting] = useState(false);
   const [votingAnswerId, setVotingAnswerId] = useState("");
   const [voterModal, setVoterModal] = useState(null);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [pendingVoteAnswerId, setPendingVoteAnswerId] = useState("");
+  const [rankMode, setRankMode] = useState("everyone");
+  const [rankModeTouched, setRankModeTouched] = useState(false);
+  const [followingIds, setFollowingIds] = useState(() => new Set());
+  const [experience, setExperience] = useState({ questionId: "", counts: {}, eligibleAnswers: 0 });
   const dragX = useMotionValue(0);
   const cardRotate = useTransform(dragX, [-240, 0, 240], [-14, 0, 14]);
 
@@ -71,11 +110,38 @@ export default function LeaderboardQuestionPage() {
     [activeQuestionId, questions]
   );
   const accent = getQuestionTone(question);
-  const rankedAnswers = useMemo(
-    () => [...answers].sort((a, b) => voteCount(b) - voteCount(a) || (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)),
-    [answers]
+  const isHomeQuestion = question?.dishMode === "home";
+  const experienceCounts = experience.questionId === activeQuestionId ? experience.counts : {};
+  const availableRankModes = useMemo(
+    () => RANK_MODES.filter((mode) => (mode === "following" ? Boolean(user?.uid) : mode === "experienced" ? !isHomeQuestion : true)),
+    [isHomeQuestion, user?.uid]
   );
-  const totalVotes = rankedAnswers.reduce((sum, answer) => sum + voteCount(answer), 0);
+  const effectiveRankMode = availableRankModes.includes(rankMode) ? rankMode : "everyone";
+  const viewVoteCount = (answer) => {
+    const votes = Array.isArray(answer?.votes) ? answer.votes : [];
+    if (effectiveRankMode === "following") {
+      return votes.filter((voterId) =>
+        voterId === user?.uid || (followingIds.has(String(voterId)) && !answer?.voteAnonymous?.[voterId])
+      ).length;
+    }
+    if (effectiveRankMode === "experienced") return Number(experienceCounts[answer?.id] || 0);
+    return votes.length;
+  };
+  const rankedAnswers = useMemo(
+    () =>
+      answers
+        .map((answer) => ({ ...answer, viewVotes: viewVoteCount(answer) }))
+        .sort(
+          (a, b) =>
+            b.viewVotes - a.viewVotes ||
+            voteCount(b) - voteCount(a) ||
+            (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [answers, effectiveRankMode, followingIds, experienceCounts, user?.uid]
+  );
+  const totalVotes = answers.reduce((sum, answer) => sum + voteCount(answer), 0);
+  const viewTotalVotes = rankedAnswers.reduce((sum, answer) => sum + answer.viewVotes, 0);
   const hot = Number(question?.recentVotes || 0) > 0;
 
   const loadQuestions = async () => {
@@ -128,6 +194,100 @@ export default function LeaderboardQuestionPage() {
     loadAnswers(activeQuestionId);
   }, [activeQuestionId, user?.uid]);
 
+  // Arrivals from a shared link or a notification.
+  useEffect(() => {
+    if (!questionId || typeof window === "undefined") return;
+    if (rememberShareReferral("leaderboard", questionId)) {
+      trackEvent("public_page_viewed", { content_type: "leaderboard", content_id: questionId });
+    }
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref === "push") trackEvent("leaderboard_notification_opened", { content_id: questionId });
+  }, [questionId]);
+
+  // People you follow, for the "Following" ranking.
+  useEffect(() => {
+    if (!user?.uid) {
+      setFollowingIds(new Set());
+      return undefined;
+    }
+    let active = true;
+    getFollowingForUser(user.uid)
+      .then((ids) => {
+        if (active) setFollowingIds(new Set((Array.isArray(ids) ? ids : []).map((id) => String(id))));
+      })
+      .catch(() => {
+        if (active) setFollowingIds(new Set());
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid]);
+
+  // Votes from people who posted a dish from each restaurant (computed server-side).
+  const answersVoteSignature = answers.map((answer) => `${answer.id}:${voteCount(answer)}`).join("|");
+  useEffect(() => {
+    if (!activeQuestionId || isHomeQuestion || !answers.length) return undefined;
+    let active = true;
+    fetch(`/api/leaderboard/experience?questionId=${encodeURIComponent(activeQuestionId)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setExperience({ questionId: activeQuestionId, counts: data.counts || {}, eligibleAnswers: Number(data.eligibleAnswers || 0) });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeQuestionId, isHomeQuestion, answersVoteSignature]);
+
+  // Default view per question, until the user picks one: your network first, then
+  // people who have been there, then everyone.
+  useEffect(() => {
+    setRankModeTouched(false);
+  }, [activeQuestionId]);
+  useEffect(() => {
+    if (rankModeTouched || !answers.length) return;
+    const followingVotes = user?.uid
+      ? answers.reduce(
+          (sum, answer) =>
+            sum +
+            (Array.isArray(answer.votes) ? answer.votes : []).filter(
+              (voterId) => followingIds.has(String(voterId)) && !answer?.voteAnonymous?.[voterId]
+            ).length,
+          0
+        )
+      : 0;
+    const experiencedVotes = Object.values(experienceCounts).reduce((sum, count) => sum + Number(count || 0), 0);
+    if (followingVotes > 0) setRankMode("following");
+    else if (!isHomeQuestion && experiencedVotes >= MIN_EXPERIENCED_VOTES_FOR_DEFAULT) setRankMode("experienced");
+    else setRankMode("everyone");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers, followingIds, experience, rankModeTouched, user?.uid, isHomeQuestion]);
+
+  // Signed in from the prompt on this page: close it. The pending vote/answer is
+  // applied by <PendingActionRunner/> in the root layout, which then notifies us.
+  useEffect(() => {
+    if (user?.uid) setShowAuthPrompt(false);
+  }, [user?.uid]);
+  useEffect(() => {
+    const onApplied = (event) => {
+      setPendingVoteAnswerId("");
+      if (event?.detail?.type === "leaderboard_answer") {
+        setAnswerText("");
+        setAnswerRestaurant(null);
+      }
+      const targetQuestionId = event?.detail?.questionId;
+      if (targetQuestionId) {
+        if (targetQuestionId !== activeQuestionId) setActiveQuestionId(targetQuestionId);
+        else loadAnswers(targetQuestionId);
+      }
+    };
+    window.addEventListener(PENDING_ACTION_APPLIED_EVENT, onApplied);
+    return () => window.removeEventListener(PENDING_ACTION_APPLIED_EVENT, onApplied);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeQuestionId]);
+
   const goToQuestion = (direction) => {
     if (!questions.length) return;
     const index = questions.findIndex((item) => item.id === questionId);
@@ -140,16 +300,36 @@ export default function LeaderboardQuestionPage() {
     }
   };
 
+  const askToSignIn = () => {
+    const referral = getShareReferral();
+    trackEvent("auth_started_from_leaderboard", {
+      content_id: activeQuestionId,
+      from_share: Boolean(referral),
+    });
+    if (referral) trackEvent("auth_started_from_share", { content_type: referral.contentType, content_id: referral.contentId });
+    setShowAuthPrompt(true);
+  };
+
   const submitAnswer = async () => {
+    const finalText = answerRestaurant?.name || answerText.trim();
     if (!user?.uid) {
-      router.push("/?auth=1");
+      if (!finalText) return;
+      // Kept until sign-in, then added for them (see app/lib/pendingActions.js).
+      savePendingAction({
+        type: "leaderboard_answer",
+        questionId: activeQuestionId,
+        text: finalText,
+        anonymous,
+        restaurant: question?.dishMode === "home" ? null : answerRestaurant,
+      });
+      askToSignIn();
       return;
     }
-    const finalText = answerRestaurant?.name || answerText.trim();
     if (!finalText || submitting) return;
     setSubmitting(true);
     const ok = await addLeaderboardAnswer(activeQuestionId, user, { text: finalText, anonymous, restaurant: question?.dishMode === "home" ? null : answerRestaurant });
     if (ok) {
+      dispatchPushEvent("leaderboard_answer", { questionId: activeQuestionId, answerId: ok }).catch(() => {});
       setAnswerText("");
       setAnswerRestaurant(null);
       clearSessionPageCache("explore:");
@@ -161,7 +341,13 @@ export default function LeaderboardQuestionPage() {
 
   const vote = async (answer) => {
     if (!user?.uid) {
-      router.push("/?auth=1");
+      if (!answer?.id) return;
+      // Show the choice right away, then ask to sign in. The vote is only written
+      // after sign-in, from the same account (see app/lib/pendingActions.js).
+      setPendingVoteAnswerId(answer.id);
+      savePendingAction({ type: "leaderboard_vote", questionId: activeQuestionId, answerId: answer.id, anonymous });
+      trackEvent("leaderboard_vote_intent", { content_id: activeQuestionId });
+      askToSignIn();
       return;
     }
     if (!answer?.id || votingAnswerId) return;
@@ -174,6 +360,9 @@ export default function LeaderboardQuestionPage() {
       })
     );
     const ok = await voteLeaderboardAnswer(activeQuestionId, answer.id, user.uid, { anonymous, toggle: true });
+    if (ok && !alreadyVoted) {
+      dispatchPushEvent("leaderboard_vote", { questionId: activeQuestionId, answerId: answer.id }).catch(() => {});
+    }
     if (ok) {
       await loadAnswers(activeQuestionId);
     } else {
@@ -256,6 +445,54 @@ export default function LeaderboardQuestionPage() {
     );
   }
 
+  const sparseView = effectiveRankMode !== "everyone" && viewTotalVotes > 0 && viewTotalVotes < MIN_EXPERIENCED_VOTES_FOR_DEFAULT;
+  const rankModeSwitcher = availableRankModes.length > 1 ? (
+    <div
+      data-no-question-swipe="true"
+      onPointerDownCapture={stopCardDrag}
+      onTouchStartCapture={stopCardDrag}
+      style={{ marginTop: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}
+    >
+      <div style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        {availableRankModes.map((mode) => {
+          const selected = mode === effectiveRankMode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => {
+                setRankMode(mode);
+                setRankModeTouched(true);
+                trackEvent("leaderboard_view_changed", { content_id: question.id, view: mode });
+              }}
+              className="no-accent-border"
+              style={{
+                height: 30,
+                padding: "0 12px",
+                borderRadius: 999,
+                border: 0,
+                fontSize: 12.5,
+                fontWeight: 750,
+                background: selected ? accent.main : "transparent",
+                color: selected ? "#050505" : "rgba(245,245,247,0.7)",
+              }}
+            >
+              {RANK_MODE_LABELS[lang][mode]}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11.5, color: "rgba(245,245,247,0.45)", textAlign: "center" }}>
+        {RANK_MODE_HINTS[lang][effectiveRankMode]}
+        {effectiveRankMode !== "everyone" && viewTotalVotes === 0
+          ? lang === "it" ? " · ancora nessuno" : " · none yet"
+          : sparseView
+            ? lang === "it" ? ` · solo ${viewTotalVotes} ${viewTotalVotes === 1 ? "voto" : "voti"}` : ` · only ${viewTotalVotes} ${viewTotalVotes === 1 ? "vote" : "votes"}`
+            : ""}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="min-h-[100dvh] bg-[#050505] text-white">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-8 pt-[calc(env(safe-area-inset-top)+2.35rem)]">
@@ -271,7 +508,18 @@ export default function LeaderboardQuestionPage() {
               <PodiumIcon className="h-6 w-6 text-[#D7B443]" />
             </div>
           )}
-          <div className="h-12 w-12" />
+          <button
+            type="button"
+            onClick={() => {
+              setShareOpen(true);
+              trackEvent("share_sheet_opened", { content_type: "leaderboard", content_id: question.id });
+            }}
+            aria-label={lang === "it" ? "Condividi" : "Share"}
+            className={claudeUI ? "no-accent-border flex items-center justify-center" : "flex h-12 w-12 items-center justify-center rounded-[1rem] bg-white/8"}
+            style={claudeUI ? { width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(10,10,11,0.5)", color: "#f5f5f7" } : undefined}
+          >
+            <Share2 size={claudeUI ? 18 : 22} />
+          </button>
         </div>
 
         <div className="relative mt-0 flex flex-1 flex-col items-center touch-pan-y select-none">
@@ -298,6 +546,7 @@ export default function LeaderboardQuestionPage() {
                 </div>
                 <h1 style={{ margin: "8px 0 0 0", fontSize: 28, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.04em" }}>{question.title}</h1>
                 <div style={{ marginTop: 8, fontSize: 14, color: "rgba(245,245,247,0.6)" }}>{Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte</div>
+                {rankModeSwitcher}
                 {rankedAnswers.length ? (
                   <div style={{ marginTop: 18, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
                     {[1, 0, 2].map((rank) => {
@@ -313,7 +562,7 @@ export default function LeaderboardQuestionPage() {
                           <span style={{ fontSize: rank === 0 ? 14 : 12.5, fontWeight: rank === 0 ? 800 : 700, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{answer.text}</span>
                           <div style={{ width: "100%", height: tone.h, borderRadius: "18px 18px 8px 8px", background: `linear-gradient(180deg, ${tone.from}, ${tone.to})`, border: `1px solid ${tone.line}`, boxShadow: tone.glow, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                             <span style={{ fontSize: rank === 0 ? 30 : 22, fontWeight: 800, color: tone.num }}>{rank + 1}</span>
-                            <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)" }}>{voteCount(answer)} voti</span>
+                            <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)" }}>{answer.viewVotes} voti</span>
                           </div>
                         </div>
                       );
@@ -331,12 +580,13 @@ export default function LeaderboardQuestionPage() {
               <div className="mt-3 text-sm font-semibold text-white/42">
                 {Math.max(0, totalVotes)} voti · {rankedAnswers.length} risposte
               </div>
+              {rankModeSwitcher}
             </div>
             )}
 
             <div className={`space-y-2 pb-1 transition-opacity ${answersLoading ? "opacity-55" : "opacity-100"}`}>
               {rankedAnswers.map((answer, index) => {
-                const alreadyVoted = user?.uid && Array.isArray(answer.votes) && answer.votes.includes(user.uid);
+                const alreadyVoted = (user?.uid && Array.isArray(answer.votes) && answer.votes.includes(user.uid)) || (!user?.uid && pendingVoteAnswerId === answer.id);
                 return (
                   <div
                     key={answer.id}
@@ -400,7 +650,7 @@ export default function LeaderboardQuestionPage() {
                     </div>
                     <div className="flex items-center gap-1 text-sm font-black" style={{ color: accent.main }}>
                       <Flame size={16} />
-                      {voteCount(answer)}
+                      {answer.viewVotes}
                     </div>
                     {alreadyVoted ? <span className="sr-only">Voted</span> : null}
                   </div>
@@ -506,6 +756,26 @@ export default function LeaderboardQuestionPage() {
           </div>
         </div>
       ) : null}
+      <AuthPromptModal
+        open={showAuthPrompt}
+        title={lang === "it" ? "Accedi per votare" : "Sign in to vote"}
+        onClose={() => {
+          setShowAuthPrompt(false);
+          setPendingVoteAnswerId("");
+          clearPendingAction();
+        }}
+      />
+      <ExternalShareSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="leaderboard"
+        id={question.id}
+        data={question}
+        title={question.title}
+        subtitle={lang === "it" ? "Chi riceve il link vede la classifica e può votare dopo essersi iscritto." : "People who get the link see the ranking and can vote after signing up."}
+        language={lang}
+        accent={accent.main}
+      />
     </div>
   );
 }

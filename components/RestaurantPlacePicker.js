@@ -29,6 +29,11 @@ export default function RestaurantPlacePicker({
   placeholder = "Search restaurant",
   className = "",
   accent = "default",
+  // Optional one-tap shortcuts shown while nothing is typed/selected:
+  // [{ placeId, name, subtitle, source: "nearby" | "recent", restaurant? }]
+  suggestions = [],
+  suggestionsTitle = "",
+  onSuggestionPicked,
 }) {
   const isRestaurantAccent = accent === "restaurant";
   const borderClass = isRestaurantAccent ? "restaurant-accent-border" : "default-accent-border";
@@ -142,6 +147,22 @@ export default function RestaurantPlacePicker({
     );
   };
 
+  const handleSelectSuggestion = (suggestion) => {
+    if (!suggestion?.placeId) return;
+    onSuggestionPicked?.(suggestion);
+    if (suggestion.restaurant) {
+      setQuery(suggestion.restaurant.name);
+      onQueryChange?.(suggestion.restaurant.name);
+      setPredictions([]);
+      setIsFocused(false);
+      onChange?.(suggestion.restaurant);
+      return;
+    }
+    handleSelectPrediction({ place_id: suggestion.placeId });
+  };
+
+  const showSuggestions = !value && !query.trim() && Array.isArray(suggestions) && suggestions.length > 0;
+
   const handleClear = () => {
     setQuery("");
     setPredictions([]);
@@ -223,6 +244,32 @@ export default function RestaurantPlacePicker({
         ) : null}
         {detailsLoading ? (
           <div className="mt-3 text-xs text-black/45">Loading restaurant details...</div>
+        ) : null}
+        {showSuggestions ? (
+          <div className="mt-3">
+            {suggestionsTitle ? (
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-black/45">{suggestionsTitle}</div>
+            ) : null}
+            <div className={`overflow-hidden rounded-[1rem] border-2 ${borderClass} bg-[#FFFCF7]`}>
+              {suggestions.map((suggestion) => (
+                <button
+                  key={`${suggestion.source || "s"}-${suggestion.placeId}`}
+                  type="button"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => handleSelectSuggestion(suggestion)}
+                  className={`flex w-full items-start gap-2 border-b border-black/6 px-3 py-2.5 text-left last:border-b-0 hover:bg-black/[0.03] ${borderClass}`}
+                >
+                  <MapPin size={14} className="mt-0.5 shrink-0 text-[#E64646]" />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-black">{suggestion.name}</div>
+                    {suggestion.subtitle ? <div className="truncate text-xs text-black/45">{suggestion.subtitle}</div> : null}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
         {showPredictions ? (
           <div className={`mt-3 overflow-hidden rounded-[1rem] border-2 ${borderClass} bg-[#FFFCF7]`}>

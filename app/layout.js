@@ -1,5 +1,3 @@
-"use client";
-
 import "./globals.css";
 import "./claude-ui.css";
 import Script from "next/script";
@@ -9,23 +7,54 @@ import ClientCrashRecovery from "../components/ClientCrashRecovery";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import GoogleAnalytics from "../components/GoogleAnalytics";
 import NotificationsManager from "../components/NotificationsManager";
+import PendingActionRunner from "../components/PendingActionRunner";
 import { LanguageProvider } from "../components/LanguageProvider";
-import { CLAUDE_UI_BOOT_SCRIPT, ClaudeUIClassSync } from "./lib/claudeUI";
+import { ClaudeUIClassSync } from "./lib/claudeUI";
 import { AppBackgroundPreloader } from "./lib/backgroundPreload";
 import VideoThumbFallback from "../components/VideoThumbFallback";
+
+// This layout is a Server Component so pages can export per-page link previews
+// (generateMetadata in app/dish/[id], app/leaderboard/[id], app/profile/[id]).
+// Everything interactive below is still a Client Component.
+
+// Same logic as CLAUDE_UI_BOOT_SCRIPT in app/lib/claudeUI.js. It is repeated here
+// because a Server Component can't import a value from a "use client" module.
+// Keep the key ("dishlist:claude-ui") and class ("claude-ui") in sync with that file.
+const CLAUDE_UI_BOOT_SCRIPT = `try{if(localStorage.getItem("dishlist:claude-ui")!=="0")document.documentElement.classList.add("claude-ui")}catch(e){document.documentElement.classList.add("claude-ui")}`;
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://dishlist7.vercel.app";
+const DESCRIPTION = "Save, share and discover the dishes you love, from restaurants and home kitchens.";
+
+export const metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: "DishList",
+  description: DESCRIPTION,
+  openGraph: {
+    siteName: "DishList",
+    title: "DishList",
+    description: DESCRIPTION,
+    images: ["/logo-real.png"],
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#111111",
+};
 
 export default function RootLayout({ children }) {
   return (
     <html lang="it" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: CLAUDE_UI_BOOT_SCRIPT }} />
-        <title>DishList</title>
-        <meta name="description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
-        <meta property="og:site_name" content="DishList" />
-        <meta property="og:title" content="DishList" />
-        <meta property="og:description" content="Save, share and discover the dishes you love, from restaurants and home kitchens." />
-        <meta property="og:image" content="/logo-real.png" />
-        <meta name="twitter:card" content="summary" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-RK0GKK67BN"
           strategy="afterInteractive"
@@ -39,9 +68,7 @@ export default function RootLayout({ children }) {
             gtag('config', 'G-RK0GKK67BN');
           `}
         </Script>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <meta name="theme-color" content="#111111" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="DishList" />
@@ -62,6 +89,7 @@ export default function RootLayout({ children }) {
               <GoogleAnalytics />
               <ServiceWorkerRegister />
               <NotificationsManager />
+              <PendingActionRunner />
               <DebugBanner />
               <AppBackgroundPreloader />
               <VideoThumbFallback />

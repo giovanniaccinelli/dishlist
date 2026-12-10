@@ -255,6 +255,132 @@ async function dispatchDishReaction({ decoded, actorId, dishId = "", reaction = 
   return result;
 }
 
+const NO_PUSH = { sent: 0, failed: 0, skipped: 0 };
+const VOTE_PUSH_COOLDOWN_MS = 6 * 60 * 60 * 1000; // at most one "votes on your answer" push per answer every 6h
+
+function timestampMs(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  if (value instanceof Date) return value.getTime();
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function answerVotes(answer) {
+  return Array.isArray(answer?.votes) ? answer.votes : [];
+}
+
+function rankAnswers(answers = []) {
+  return answers
+    .slice()
+    .sort((a, b) => answerVotes(b).length - answerVotes(a).length || timestampMs(a.createdAt) - timestampMs(b.createdAt));
+}
+
+function shortText(value, max = 60) {
+  const text = String(value || "").trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+// Called by the voter's app after a vote is written. The server re-reads Firestore and
+// only notifies if the vote really exists, so a client can't fake notifications.
+// 1) "X voted your answer"  -> answer author, grouped: one push per answer per 6h.
+// 2) "Your answer lost 1st place" -> author of the previous leader, only when 1st place changes hands.
+async function dispatchLeaderboardVote({ decoded, questionId = "", answerId = "" }) {
+  if (!questionId || !answerId) throw new Error("Missing leaderboard ids.");
+  const db = getAdminDb();
+  const questionRef = db.collection("leaderboardQuestions").doc(String(questionId));
+  const [questionSnap, answersSnap] = await Promise.all([questionRef.get(), questionRef.collection("answers").get()]);
+  if (!questionSnap.exists) return NO_PUSH;
+  const question = questionSnap.data() || {};
+  const answers = answersSnap.docs.map((doc) => ({ id: doc.id, ref: doc.ref, ...doc.data() }));
+  const voted = answers.find((answer) => answer.id === answerId);
+  if (!voted || !answerVotes(voted).includes(decoded.uid)) throw new Error("Vote not found.");
+
+  const url = `/leaderboard/${encodeURIComponent(questionId)}?ref=push`;
+  const results = [];
+
+  const authorId = String(voted.userId || "").trim();
+  if (authorId && authorId !== decoded.uid && Date.now() - timestampMs(voted.lastVotePushAt) > VOTE_PUSH_COOLDOWN_MS) {
+    await voted.ref.set({ lastVotePushAt: new Date() }, { merge: true });
+    const voteIsAnonymous = Boolean(voted.voteAnonymous?.[decoded.uid]);
+    const actorSnap = voteIsAnonymous ? null : await db.collection("users").doc(decoded.uid).get();
+    const actorName = actorSnap?.data()?.displayName || "Someone";
+    const total = answerVotes(voted).length;
+    const tokens = await getEnabledTokensForUserIds([authorId]);
+    if (tokens.length) {
+      const result = await sendApnsNotifications(tokens, {
+        title: `${voteIsAnonymous ? "Someone" : actorName} voted your answer`,
+        body: `${shortText(voted.text)} · ${shortText(question.title)} (${total} ${total === 1 ? "vote" : "votes"})`,
+        url,
+      });
+      results.push(result);
+      await recordPushDispatchDebug([authorId], { type: "leaderboard_vote", questionId, answerId, tokenCount: tokens.length, result });
+    }
+  }
+
+  const ranked = rankAnswers(answers);
+  const leader = ranked[0];
+  const previousLeaderId = String(question.leaderAnswerId || "");
+  if (leader && answerVotes(leader).length > 0 && leader.id !== previousLeaderId) {
+    await questionRef.set({ leaderAnswerId: leader.id, leaderChangedAt: new Date() }, { merge: true });
+    const previous = answers.find((answer) => answer.id === previousLeaderId);
+    const previousAuthorId = String(previous?.userId || "").trim();
+    if (
+      previous &&
+      previousAuthorId &&
+      previousAuthorId !== decoded.uid &&
+      previousAuthorId !== String(leader.userId || "") &&
+      answerVotes(leader).length > answerVotes(previous).length
+    ) {
+      const tokens = await getEnabledTokensForUserIds([previousAuthorId]);
+      if (tokens.length) {
+        const result = await sendApnsNotifications(tokens, {
+          title: "Your answer lost 1st place",
+          body: `${shortText(leader.text, 40)} overtook ${shortText(previous.text, 40)} · ${shortText(question.title)}`,
+          url,
+        });
+        results.push(result);
+        await recordPushDispatchDebug([previousAuthorId], { type: "leaderboard_overtaken", questionId, answerId: leader.id, tokenCount: tokens.length, result });
+      }
+    }
+  }
+
+  return results.reduce(
+    (sum, item) => ({
+      sent: sum.sent + Number(item?.sent || 0),
+      failed: sum.failed + Number(item?.failed || 0),
+      skipped: sum.skipped + Number(item?.skipped || 0),
+    }),
+    { ...NO_PUSH }
+  );
+}
+
+// "X answered your leaderboard" -> the person who created the question.
+async function dispatchLeaderboardAnswer({ decoded, questionId = "", answerId = "" }) {
+  if (!questionId || !answerId) throw new Error("Missing leaderboard ids.");
+  const db = getAdminDb();
+  const questionRef = db.collection("leaderboardQuestions").doc(String(questionId));
+  const [questionSnap, answerSnap] = await Promise.all([questionRef.get(), questionRef.collection("answers").doc(String(answerId)).get()]);
+  if (!questionSnap.exists || !answerSnap.exists) return NO_PUSH;
+  const question = questionSnap.data() || {};
+  const answer = answerSnap.data() || {};
+  if (String(answer.userId || "") !== decoded.uid) throw new Error("Not allowed to dispatch this answer notification.");
+  const creatorId = String(question.createdBy || "").trim();
+  if (!creatorId || creatorId === decoded.uid) return NO_PUSH;
+  const actorSnap = answer.anonymous ? null : await db.collection("users").doc(decoded.uid).get();
+  const actorName = answer.anonymous ? "Someone" : actorSnap?.data()?.displayName || "Someone";
+  const tokens = await getEnabledTokensForUserIds([creatorId]);
+  if (!tokens.length) return NO_PUSH;
+  const result = await sendApnsNotifications(tokens, {
+    title: `${actorName} answered your leaderboard`,
+    body: `${shortText(answer.text)} · ${shortText(question.title)}`,
+    url: `/leaderboard/${encodeURIComponent(questionId)}?ref=push`,
+  });
+  await recordPushDispatchDebug([creatorId], { type: "leaderboard_answer", questionId, answerId, tokenCount: tokens.length, result });
+  return result;
+}
+
 async function dispatchClearBadge({ decoded }) {
   const tokens = await getEnabledTokensForUserIds([decoded.uid]);
   if (!tokens.length) return { sent: 0, failed: 0, skipped: 0 };
@@ -298,6 +424,10 @@ export async function POST(request) {
       result = await dispatchDishReaction({ decoded, ...body, reaction: "save" });
     } else if (type === "dish_liked") {
       result = await dispatchDishReaction({ decoded, ...body, reaction: "like" });
+    } else if (type === "leaderboard_vote") {
+      result = await dispatchLeaderboardVote({ decoded, ...body });
+    } else if (type === "leaderboard_answer") {
+      result = await dispatchLeaderboardAnswer({ decoded, ...body });
     } else if (type === "clear_badge") {
       result = await dispatchClearBadge({ decoded });
     } else {

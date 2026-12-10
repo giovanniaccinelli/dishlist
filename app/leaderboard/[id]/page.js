@@ -33,7 +33,7 @@ function getQuestionTone(question) {
 // The card fills the space between the header and the bottom bar, never more, so the
 // answer box at its bottom is always fully visible and the answers list scrolls inside.
 const LEADERBOARD_CARD_HEIGHT =
-  "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.5rem - 3.75rem - 3.5rem)";
+  "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 3.75rem - 2.25rem)";
 
 function voteCount(answer) {
   return Array.isArray(answer?.votes) ? answer.votes.length : 0;
@@ -484,7 +484,7 @@ export default function LeaderboardQuestionPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#050505] text-white">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-8 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-none flex-col px-3 pb-3 pt-[calc(env(safe-area-inset-top)+1.75rem)]">
         <div className="flex items-center justify-between py-2">
           <button type="button" onClick={() => router.back()} aria-label="Back" className={claudeUI ? "no-accent-border flex items-center justify-center" : "flex h-12 w-12 items-center justify-center rounded-[1rem] bg-white/8"} style={claudeUI ? { width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(10,10,11,0.5)", color: "#f5f5f7" } : undefined}>
             <ArrowLeft size={claudeUI ? 19 : 24} />

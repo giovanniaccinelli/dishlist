@@ -1035,3 +1035,9 @@ input, textarea, select {
 .pinch-zoom-active .pinch-zoom-media > img {
   visibility: visible !important;
 }
+
+/* Upload (classic look): Next is dimmed until the step's required field is filled. */
+.dish-modal-next-btn[data-ready="false"]:not([data-cv-final="true"]) {
+  opacity: 0.4;
+  filter: saturate(0.3);
+}

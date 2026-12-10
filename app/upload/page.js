@@ -963,6 +963,11 @@ export default function UploadPage() {
     });
   };
 
+  // Required per step: a name on the photo step, the restaurant on the details step (restaurant
+  // dishes). Every other step is optional, so Next is lit there from the start.
+  const composerStepReady =
+    composerStep === 1 ? Boolean(dishName.trim()) : composerStep === 2 && isRestaurantUpload ? Boolean(restaurant?.placeId) : true;
+
   const goToNextComposerStep = () => {
     if (composerStep === 1 && !dishName.trim()) {
       setToastVariant("error");
@@ -2153,6 +2158,7 @@ export default function UploadPage() {
                 onClick={showReviewStep ? openDishlistPicker : goToNextComposerStep}
                 disabled={loadingUpload}
                 data-cv-final={showReviewStep ? "true" : undefined}
+                data-ready={composerStepReady ? "true" : "false"}
                 className="dish-modal-next-btn flex h-14 w-14 items-center justify-center rounded-full transition"
                 aria-label={showReviewStep ? "Choose dishlists" : "Next"}
               >

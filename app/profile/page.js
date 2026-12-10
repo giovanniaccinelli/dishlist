@@ -6500,12 +6500,20 @@ export default function Profile() {
               {claudeUIEnabled ? (
                 <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, padding: "4px 4px 14px" }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", color: "#2bd36b", textTransform: "uppercase" }}>{t("What you ate")}</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", color: "#2bd36b", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+                      {t("What you ate")} · {profileCalendarMonthDate.getFullYear()}
+                    </div>
+                    {/* Month name only (the year is in the line above). The native picker sits invisibly on top. */}
+                    <div style={{ position: "relative", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%" }}>
+                      <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05, textTransform: "capitalize", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {profileCalendarMonthDate.toLocaleDateString(language === LANGUAGE_IT ? "it-IT" : "en-US", { month: "long" })}
+                      </span>
+                      <ChevronDown size={18} strokeWidth={2.6} style={{ flex: "none", opacity: 0.5 }} />
                     <select
                       value={getCalendarMonthValue(profileCalendarMonthDate)}
                       onChange={(event) => setProfileCalendarMonthDate(parseCalendarMonthValue(event.target.value))}
                       className="cv-cal-month no-accent-border"
-                      style={{ marginTop: 4, marginLeft: -2, padding: 0, border: 0, background: "transparent", color: "inherit", fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em", textTransform: "capitalize", appearance: "none", WebkitAppearance: "none", outline: "none", maxWidth: "100%" }}
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, fontSize: 16, appearance: "none", WebkitAppearance: "none" }}
                       aria-label="Choose month"
                     >
                       {profileCalendarMonthOptions.map((option) => (
@@ -6514,8 +6522,9 @@ export default function Profile() {
                         </option>
                       ))}
                     </select>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                  <div style={{ display: "flex", gap: 6, flex: "none" }}>
                     {[
                       { key: "prev", label: "Previous month", onClick: () => changeProfileCalendarMonth(-1), icon: <ChevronLeft size={16} /> },
                       { key: "next", label: "Next month", onClick: () => changeProfileCalendarMonth(1), icon: <ChevronLeft size={16} className="rotate-180" /> },
@@ -6527,7 +6536,7 @@ export default function Profile() {
                         onClick={btn.onClick}
                         aria-label={btn.label}
                         className="no-accent-border"
-                        style={{ width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`, background: darkMode ? "#1b1b1f" : "#fff", color: "inherit" }}
+                        style={{ width: 36, height: 36, borderRadius: 999, display: "grid", placeItems: "center", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`, background: darkMode ? "#1b1b1f" : "#fff", color: "inherit" }}
                       >
                         {btn.icon}
                       </button>
@@ -6680,6 +6689,137 @@ export default function Profile() {
                   </div>
                 </div>
               </div>
+              {claudeUIEnabled ? (() => {
+                const dayDate = new Date(`${profileCalendarSelectedDay}T12:00:00`);
+                const locale = language === LANGUAGE_IT ? "it-IT" : "en-US";
+                const items = profileCalendarSelectedItems;
+                const single = items.length === 1;
+                const isTodaySelected = profileCalendarSelectedDay === getStoryCalendarKey(Date.now());
+                return (
+                  <div style={{ marginTop: 18, padding: "0 2px 4px" }}>
+                    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: "#2bd36b" }}>
+                          {isTodaySelected ? (language === LANGUAGE_IT ? "Oggi" : "Today") : dayDate.toLocaleDateString(locale, { weekday: "long" })}
+                        </div>
+                        <div style={{ marginTop: 2, fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.05 }}>
+                          {dayDate.toLocaleDateString(locale, { day: "numeric", month: "long" })}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openMealCalendarEntry(profileCalendarSelectedDay)}
+                        className="no-accent-border"
+                        style={{ flex: "none", display: "flex", alignItems: "center", gap: 5, height: 34, padding: "0 13px", borderRadius: 999, background: "rgba(43,211,107,0.14)", border: "1px solid rgba(43,211,107,0.55)", color: "#2bd36b", fontSize: 13, fontWeight: 800 }}
+                      >
+                        <Plus size={15} strokeWidth={2.6} />
+                        {t("Add")}
+                      </button>
+                    </div>
+                    {items.length ? (
+                      <div
+                        className="scrollbar-hide"
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          overflowX: single ? "visible" : "auto",
+                          scrollSnapType: single ? undefined : "x mandatory",
+                          margin: single ? 0 : "0 -16px",
+                          padding: single ? "4px 0 10px" : "4px 16px 10px",
+                          WebkitOverflowScrolling: "touch",
+                        }}
+                      >
+                        {items.map((item) => {
+                          const dish = item.imageDish || {};
+                          const isRestaurant = String(dish.dishMode || "").toLowerCase() === "restaurant";
+                          const accent = isRestaurant ? "#ff4d5e" : "#ffb020";
+                          const restaurantName = String(dish?.restaurant?.name || dish?.restaurantName || "").trim();
+                          const mealTagLabel = getStoryMealTagLabel(item.storyMealTag, language, { showOther: false });
+                          const mealTagOption = getStoryMealTagOption(item.storyMealTag);
+                          const hasPhoto = !item.calendarOnly && hasDishMedia(item.imageDish);
+                          const timeLabel = item.calendarOnly
+                            ? ""
+                            : new Date(item.ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+                          const subtitle = item.calendarOnly ? t("Calendar only") : isRestaurant ? restaurantName : language === LANGUAGE_IT ? "Ricetta" : "Recipe";
+                          const card = (
+                            <div
+                              style={{
+                                position: "relative",
+                                width: "100%",
+                                aspectRatio: single ? "4 / 3" : "3 / 4",
+                                borderRadius: 24,
+                                overflow: "hidden",
+                                background: "#141417",
+                                border: `1.5px solid ${item.calendarOnly ? "rgba(255,255,255,0.14)" : accent}`,
+                                boxShadow: item.calendarOnly ? "none" : `0 0 26px ${isRestaurant ? "rgba(255,77,94,0.28)" : "rgba(255,176,32,0.26)"}, 0 14px 30px rgba(0,0,0,0.35)`,
+                              }}
+                            >
+                              {hasPhoto ? (
+                                <img
+                                  src={getDishImageUrl(item.imageDish, "card")}
+                                  alt={item.name}
+                                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                                  onError={(event) => {
+                                    event.currentTarget.src = DEFAULT_DISH_IMAGE;
+                                  }}
+                                />
+                              ) : item.calendarOnly ? (
+                                <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "radial-gradient(circle at 30% 18%, rgba(43,211,107,0.22), transparent 62%)", color: "#2bd36b" }}>
+                                  <CalendarDays size={40} strokeWidth={1.8} />
+                                </div>
+                              ) : (
+                                <div style={{ position: "absolute", inset: 0 }}>
+                                  <MiniNoPhotoDishPreview dish={item.imageDish} darkMode={darkMode} />
+                                </div>
+                              )}
+                              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.32) 40%, rgba(0,0,0,0) 62%), linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%)" }} />
+                              <div style={{ position: "absolute", top: 11, left: 11, right: 11, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                                {mealTagLabel ? (
+                                  <span style={{ padding: "5px 10px", borderRadius: 999, fontSize: 11.5, fontWeight: 800, background: mealTagOption?.bg || "#102818", color: mealTagOption?.text || "#BBF7D0", boxShadow: `0 0 0 1px ${mealTagOption?.color || "#22C55E"}aa` }}>
+                                    {mealTagLabel}
+                                  </span>
+                                ) : <span />}
+                                {timeLabel ? (
+                                  <span style={{ padding: "5px 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 750, color: "#fff", background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.18)" }}>
+                                    {timeLabel}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div style={{ position: "absolute", left: 14, right: 14, bottom: 13, color: "#fff" }}>
+                                <div style={{ fontSize: single ? 24 : 19, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.08, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textShadow: "0 2px 8px rgba(0,0,0,0.5)" }}>
+                                  {item.name}
+                                </div>
+                                {subtitle ? (
+                                  <div style={{ marginTop: 4, fontSize: 13, fontWeight: 750, color: item.calendarOnly ? "rgba(255,255,255,0.6)" : accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {subtitle}
+                                  </div>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                          const wrapStyle = { display: "block", flex: single ? "1 1 auto" : "0 0 68%", scrollSnapAlign: "start", color: "inherit" };
+                          return item.calendarOnly || !item.dishId ? (
+                            <div key={item.id} style={wrapStyle}>{card}</div>
+                          ) : (
+                            <Link key={item.id} href={`/dish/${item.dishId}?source=uploaded&mode=single&returnTo=${encodeURIComponent("/profile")}`} style={wrapStyle}>
+                              {card}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openMealCalendarEntry(profileCalendarSelectedDay)}
+                        className="no-accent-border"
+                        style={{ width: "100%", padding: "26px 16px", borderRadius: 22, border: `1.5px dashed ${darkMode ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.16)"}`, background: "transparent", color: darkMode ? "rgba(245,245,247,0.55)" : "rgba(0,0,0,0.5)", fontSize: 14, fontWeight: 650, textAlign: "center" }}
+                      >
+                        {t("No calendar entries that day.")}
+                      </button>
+                    )}
+                  </div>
+                );
+              })() : (
               <div className={`cv-cal-box mt-3 max-h-[22rem] min-h-[16rem] overflow-y-auto rounded-[1rem] border p-3 ${darkMode ? "border-white/10 bg-white/5" : "border-black/8 bg-white/86"}`}>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className={`text-xs font-bold uppercase tracking-[0.14em] ${darkMode ? "text-white/48" : "text-black/45"}`}>
@@ -6847,6 +6987,7 @@ export default function Profile() {
                   </div>
                 )}
               </div>
+              )}
             </motion.div>
           </motion.div>
         ) : null}

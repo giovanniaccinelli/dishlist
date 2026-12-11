@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, MapPin, Navigation, Search as SearchIcon, Users, X } from "lucide-react";
 import { getFollowingForUser } from "../app/lib/firebaseHelpers";
@@ -38,7 +38,7 @@ const MIN_RESTAURANTS_PER_RESTAURANT_CATEGORY = 2;
 const CITY_MERGE_RADIUS_M = 20000; // Milano Marittima -> Cervia, Santa Monica -> Los Angeles
 const MIN_RESTAURANTS_PER_CATEGORY = 3;
 const TOP_CITY_CHIPS = 8;
-const ROW_LIMIT = 20;
+const ROW_LIMIT = 12; // "Vedi tutti" shows the rest
 const TILE = 168;
 
 // Same city under different names (Google returns the local or the English one).
@@ -282,9 +282,7 @@ function CityPill({ label, size = "md" }) {
         gap: 4,
         padding: small ? "3px 7px" : "4px 9px",
         borderRadius: 999,
-        background: "rgba(10,10,11,0.72)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        background: "rgba(10,10,11,0.78)",
         color: "#fff",
         fontSize: small ? 11 : 12,
         fontWeight: 750,
@@ -299,7 +297,7 @@ function CityPill({ label, size = "md" }) {
 }
 
 // Same shape as Explore's dish tile: square photo, red border, stars, text under it.
-function RestaurantTile({ item, tk, showDistance, hideCity, onOpen }) {
+const RestaurantTile = memo(function RestaurantTile({ item, tk, showDistance, hideCity, onOpen }) {
   const dish = item.dish;
   const hasMedia = dish && hasDishMedia(dish);
   const imageUrl = hasMedia ? getDishImageUrl(dish, "thumb") : "";
@@ -317,6 +315,7 @@ function RestaurantTile({ item, tk, showDistance, hideCity, onOpen }) {
           <img
             src={imageUrl}
             alt={dish?.name || item.restaurant.name}
+            loading="lazy"
             decoding="async"
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
             onError={(event) => {
@@ -339,7 +338,7 @@ function RestaurantTile({ item, tk, showDistance, hideCity, onOpen }) {
       </div>
     </div>
   );
-}
+});
 
 function RestaurantRail({ row, tk, showDistance, hideCity, onOpen, onExpand }) {
   return (
@@ -566,16 +565,21 @@ export default function RestaurantExplore({
   appliedTags = [],
   user,
   location,
-  tk,
+  tk: tkProp,
   language = "it",
   t = (value) => value,
   getRowIcon,
   renderLeaderboards,
 }) {
   const router = useRouter();
+  // The parent builds a new tokens object on every render; keep one stable copy so
+  // memoized tiles don't re-render while scrolling.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tk = useMemo(() => tkProp, [tkProp?.bg, tkProp?.text, tkProp?.surface]);
   const lang = language === "en" ? "en" : "it";
   const seeAll = t("See all");
   const [followingIds, setFollowingIds] = useState(() => new Set());
+  const [followingReady, setFollowingReady] = useState(false);
   const [place, setPlace] = useState("");
   const [nearRange, setNearRange] = useState("auto"); // "auto" or a number of km
   const [rangeOpen, setRangeOpen] = useState(false);
@@ -600,6 +604,7 @@ export default function RestaurantExplore({
   useEffect(() => {
     if (!user?.uid) {
       setFollowingIds(new Set());
+      setFollowingReady(true);
       return undefined;
     }
     let active = true;
@@ -607,7 +612,10 @@ export default function RestaurantExplore({
       .then((ids) => {
         if (active) setFollowingIds(new Set((Array.isArray(ids) ? ids : []).map(String)));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setFollowingReady(true);
+      });
     return () => {
       active = false;
     };
@@ -737,7 +745,7 @@ export default function RestaurantExplore({
       output.push({
         key: "most-saved",
         kind: "ranked",
-        title: lang === "it" ? "Ristoranti con i piatti più salvati" : "Restaurants with the most saved dishes",
+        title: lang === "it" ? "Più salvati" : "Most saved",
         icon: getRowIcon ? getRowIcon({ key: "most-saved" }) : null,
         items: savedItems,
       });
@@ -853,7 +861,7 @@ export default function RestaurantExplore({
     }
     return output.map((row) => ({ ...row, seeAllLabel: seeAll }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inPlace, followingIds, user?.uid, showDistance, effectivePlace, lang, getRowIcon, t, seeAll]);
+  }, [inPlace, followingIds, user?.uid, showDistance, effectivePlace, lang, getRowIcon, seeAll]);
 
   const placeLeaderboards = useMemo(() => {
     if (effectivePlace === "all" || effectivePlace === "near") return leaderboardQuestions;
@@ -861,10 +869,13 @@ export default function RestaurantExplore({
     return leaderboardQuestions.filter((question) => cityKey(`${question?.label || ""} ${question?.title || ""}`).split(" ").join(" ").includes(key));
   }, [leaderboardQuestions, effectivePlace]);
 
-  const openRestaurant = (item) => {
-    trackEvent("explore_restaurant_opened", { place_id: item.restaurant.placeId });
-    router.push(`/restaurant/${encodeURIComponent(item.restaurant.placeId)}`);
-  };
+  const openRestaurant = useCallback(
+    (item) => {
+      trackEvent("explore_restaurant_opened", { place_id: item.restaurant.placeId });
+      router.push(`/restaurant/${encodeURIComponent(item.restaurant.placeId)}`);
+    },
+    [router]
+  );
 
   const topCities = cities.slice(0, TOP_CITY_CHIPS);
   const selectedCityOutsideTop = effectivePlace !== "all" && effectivePlace !== "near" && !topCities.some((city) => city.name === effectivePlace);
@@ -936,7 +947,13 @@ export default function RestaurantExplore({
         </div>
       ) : null}
 
-      {inPlace.length ? (
+      {!followingReady ? (
+        <div style={{ display: "flex", gap: 12, overflow: "hidden", margin: "0 -16px 28px", padding: "0 16px" }}>
+          {[0, 1, 2].map((index) => (
+            <span key={index} className="animate-pulse" style={{ width: TILE, height: TILE, flex: "none", borderRadius: 22, background: tk.surface2 }} />
+          ))}
+        </div>
+      ) : inPlace.length ? (
         <>
           {placeLeaderboards.length && renderLeaderboards ? renderLeaderboards(placeLeaderboards) : null}
           {rows.map((row, index) => {

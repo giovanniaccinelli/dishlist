@@ -53,6 +53,7 @@ import {
 } from "../../components/DishModeControls";
 import { useLanguage } from "../../components/LanguageProvider";
 import RestaurantExplore from "../../components/RestaurantExplore";
+import RecipeAiSearch from "../../components/RecipeAiSearch";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHeader, cvTokens, modeAccent } from "../../components/claude/kit";
 
@@ -1130,7 +1131,7 @@ function ClaudeLeaderboardRail({ questions = [], t, tk }) {
   );
 }
 
-function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchChange, onOpenFilters, filtersActive, selectedDishMode, onSelectDishMode }) {
+function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchChange, onSearchSubmit, searchPlaceholder, onOpenFilters, filtersActive, selectedDishMode, onSelectDishMode }) {
   const modes = [
     { value: DISH_MODE_ALL, label: "Mix" },
     { value: DISH_MODE_RESTAURANT, label: t("Restaurants"), accent: { color: CV_RED, soft: "#ff8a8a", tint: "rgba(230,70,70,0.12)" } },
@@ -1144,13 +1145,20 @@ function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchCh
           <Send size={19} />
         </CircleButton>
       </div>
-      <div style={{ height: 50, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", alignItems: "center", gap: 10, padding: "0 7px 0 16px" }}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearchSubmit?.();
+        }}
+        style={{ height: 50, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", alignItems: "center", gap: 10, padding: "0 7px 0 16px" }}
+      >
         <SearchIcon size={18} color={tk.text3} />
         <input
           type="text"
+          enterKeyHint="search"
           value={search}
           onChange={onSearchChange}
-          placeholder={t("Search dishes")}
+          placeholder={searchPlaceholder || t("Search dishes")}
           aria-label={t("Search dishes")}
           className="profile-search-input"
           style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: tk.text, fontSize: 16, fontWeight: 500 }}
@@ -1164,7 +1172,7 @@ function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchCh
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         </button>
-      </div>
+      </form>
       <div style={{ display: "flex", gap: 8 }}>
         {modes.map((mode) => (
           <Chip key={mode.value} tk={tk} active={selectedDishMode === mode.value} accent={mode.accent} onClick={() => onSelectDishMode(mode.value)}>
@@ -1528,6 +1536,14 @@ export default function Explore() {
     return saveDishToUserList(user.uid, dish.id, dish);
   };
   const isSearching = search.trim().length > 0;
+  // Ricette: the search also understands plain requests (components/RecipeAiSearch.js).
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const recipeDishes = useMemo(() => allDishes.filter((dish) => dishModeMatches(dish, DISH_MODE_COOKING)), [allDishes]);
+  const aiSearchEnabled = selectedDishMode === DISH_MODE_COOKING;
+  const submitSearch = () => {
+    if (aiSearchEnabled && search.trim().length >= 3) setSubmittedSearch(search.trim());
+    if (typeof document !== "undefined") document.activeElement?.blur?.();
+  };
 
   // Every image of every category, in page order, ahead of the background queue.
   useEffect(() => {
@@ -1549,8 +1565,11 @@ export default function Explore() {
           onSearchChange={(e) => {
             const nextValue = e.target.value;
             setSearch(nextValue);
+            if (!nextValue.trim()) setSubmittedSearch("");
             router.replace(buildExploreUrl({ search: nextValue }), { scroll: false });
           }}
+          onSearchSubmit={submitSearch}
+          searchPlaceholder={aiSearchEnabled ? (language === "en" ? "What do you feel like? e.g. I have eggs and zucchini" : "Cosa ti va? Es. ho uova e zucchine") : ""}
           onOpenFilters={() => {
             setSelectedTagsDraft(selectedTagsApplied);
             setShowTagsPicker(true);
@@ -1749,7 +1768,22 @@ export default function Explore() {
         <div>
           {isSearching ? (
             claudeUI ? (
-              <ClaudeSearchResults dishes={searchResultDishes} t={t} tk={cvTokens(darkMode)} onDishOpen={openDishDeck} />
+              <>
+                {aiSearchEnabled ? (
+                  <RecipeAiSearch
+                    query={search}
+                    submittedQuery={submittedSearch}
+                    dishes={recipeDishes}
+                    tk={cvTokens(darkMode)}
+                    language={language}
+                    onDishOpen={openDishDeck}
+                    onSubmitHint={submitSearch}
+                  />
+                ) : null}
+                {aiSearchEnabled && submittedSearch && !searchResultDishes.length ? null : (
+                  <ClaudeSearchResults dishes={searchResultDishes} t={t} tk={cvTokens(darkMode)} onDishOpen={openDishDeck} />
+                )}
+              </>
             ) : (
               <SearchResultsGrid dishes={searchResultDishes} t={t} onDishOpen={openDishDeck} />
             )

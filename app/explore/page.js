@@ -540,7 +540,7 @@ function DishPreview({ dish, title, t, priority = false, featuredTrophy = false,
           <img
             src={imageUrl}
             alt={dish.name}
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
             decoding="async"
             className="w-full h-36 object-cover"
@@ -952,7 +952,7 @@ function ClaudeDishTile({ dish, t, tk, priority = false, onOpen, width = 168 }) 
   return (
     <div style={{ width, flex: "none", display: "flex", flexDirection: "column", gap: 8 }}>
       <div
-        className="pressable-card no-accent-border"
+        className="no-accent-border"
         style={{ position: "relative", height: width, borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, background: tk.surface2 }}
       >
         <SafeDishOpenButton href={`/dish/${dish.id}?source=public&mode=single`} label="Open dish card" onOpen={onOpen} />
@@ -961,7 +961,7 @@ function ClaudeDishTile({ dish, t, tk, priority = false, onOpen, width = 168 }) 
           <img
             src={imageUrl}
             alt={dish.name}
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
             decoding="async"
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
@@ -1062,7 +1062,44 @@ function getClaudeRowIcon(row) {
   return <Icon className={`h-[1.3rem] w-[1.3rem] shrink-0 ${decor.iconClass || ""}`} strokeWidth={2.2} />;
 }
 
+// Renders a rail only once it gets near the screen (Explore scrolls in its own container,
+// so observe against that, not the window). Same approach as RestaurantExplore.
+function useNearScroller(initial = false) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(initial);
+  useEffect(() => {
+    if (near) return undefined;
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return undefined;
+    }
+    let root = node.parentElement;
+    while (root && root !== document.body) {
+      const overflowY = window.getComputedStyle(root).overflowY;
+      if (overflowY === "auto" || overflowY === "scroll") break;
+      root = root.parentElement;
+    }
+    if (root === document.body) root = null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { root, rootMargin: "1200px 0px 1200px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near]);
+  return [ref, near];
+}
+
+const EXPLORE_ROW_LIMIT = 12; // "See all" has the rest
+
 function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
+  const [railRef, near] = useNearScroller(rowIndex < 3);
   if (!row.dishes.length) return null;
   if (row.key === "most-saved") {
     return <ClaudeRankedList row={row} t={t} tk={tk} onExpand={onExpand} onDishOpen={onDishOpen} />;
@@ -1071,8 +1108,9 @@ function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
   const openRestaurant = () => {
     if (row.placeId) window.location.href = `/map?placeId=${encodeURIComponent(row.placeId)}`;
   };
+  if (!near) return <section ref={railRef} style={{ height: 270, marginBottom: 28 }} aria-hidden="true" />;
   return (
-    <section style={{ marginBottom: 28 }}>
+    <section ref={railRef} style={{ marginBottom: 28 }}>
       <SectionHeader
         tk={tk}
         title={getClaudeRowTitle(row, t)}
@@ -1080,9 +1118,9 @@ function ClaudeExploreRow({ row, onExpand, t, tk, rowIndex = 0, onDishOpen }) {
         action={isRestaurantRow ? (row.placeId ? t("Map") : null) : row.dishes.length > 3 ? t("See all") : null}
         onAction={isRestaurantRow ? openRestaurant : onExpand}
       />
-      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "0 -16px", padding: "0 16px 6px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}>
-        {row.dishes.map((dish, index) => (
-          <div key={`${row.key}-${dish.id}`} style={{ scrollSnapAlign: "start" }}>
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px 16px" }}>
+        {row.dishes.slice(0, EXPLORE_ROW_LIMIT).map((dish, index) => (
+          <div key={`${row.key}-${dish.id}`}>
             <ClaudeDishTile dish={dish} t={t} tk={tk} priority={rowIndex < 2 && index < 2} onOpen={() => onDishOpen?.(row.dishes, index, row.key)} />
           </div>
         ))}

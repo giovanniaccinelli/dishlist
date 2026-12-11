@@ -119,11 +119,12 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
   const chips = (foodTags.length ? foodTags : person.tags).slice(0, 2);
   return (
     <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", borderRadius: 24, overflow: "hidden", background: tk.surface, border: `1px solid ${tk.hairline}` }}>
+      <div style={{ position: "relative" }}>
       <Link href={`/profile/${encodeURIComponent(person.id)}`} onClick={() => trackEvent("explore_people_open", { person: person.id })} className="no-accent-border" style={{ display: "block", position: "relative", height: 190, textDecoration: "none" }}>
         <img src={cover} alt={person.cover?.name || ""} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.82) 100%)" }} />
         {person.city ? (
-          <span style={{ position: "absolute", top: 10, left: 10, height: 28, maxWidth: "calc(100% - 20px)", padding: "0 11px 0 8px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(10,10,11,0.72)", border: "1px solid rgba(255,255,255,0.16)", color: "#fff", fontSize: 13, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ position: "absolute", top: 10, left: 10, height: 28, maxWidth: "calc(100% - 120px)", padding: "0 11px 0 8px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(10,10,11,0.72)", border: "1px solid rgba(255,255,255,0.16)", color: "#fff", fontSize: 13, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             <MapPin size={14} strokeWidth={2.6} color="#ff5a5a" style={{ flex: "none" }} />
             {person.city}
           </span>
@@ -140,6 +141,22 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
           </span>
         </span>
       </Link>
+        <button
+          type="button"
+          onClick={() => onFollow(person)}
+          aria-pressed={following}
+          className="no-accent-border"
+          style={{
+            position: "absolute", top: 10, right: 10, height: 28, padding: "0 11px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 800,
+            border: following ? "1px solid rgba(255,255,255,0.18)" : "1px solid rgba(43,211,107,0.6)",
+            background: following ? "rgba(10,10,11,0.72)" : "rgba(8,40,20,0.82)",
+            color: following ? "rgba(255,255,255,0.75)" : "#3ee07c",
+          }}
+        >
+          {following ? <Check size={13} strokeWidth={3} /> : <Plus size={13} strokeWidth={3} />}
+          {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
+        </button>
+      </div>
       <div style={{ padding: "11px 12px 12px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0, display: "flex", gap: 6, overflow: "hidden" }}>
           {chips.map((tag) => (
@@ -149,21 +166,6 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
             </span>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => onFollow(person)}
-          aria-pressed={following}
-          className="no-accent-border"
-          style={{
-            flex: "none", height: 30, padding: "0 12px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 800,
-            border: following ? `1px solid ${tk.hairlineStrong}` : "1px solid rgba(43,211,107,0.5)",
-            background: following ? "transparent" : "rgba(43,211,107,0.14)",
-            color: following ? tk.text3 : "#3ee07c",
-          }}
-        >
-          {following ? <Check size={13} strokeWidth={3} /> : <Plus size={13} strokeWidth={3} />}
-          {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
-        </button>
       </div>
     </div>
   );

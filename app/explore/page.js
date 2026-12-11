@@ -1866,7 +1866,20 @@ export default function Explore() {
                   <ClaudeExploreRow row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />
                   {/* Mix only: people, right after the first food row (components/PeopleRail.js). */}
                   {index === 0 && selectedDishMode === DISH_MODE_ALL ? (
-                    <PeopleRail dishes={allDishes} user={user} tk={cvTokens(darkMode)} t={t} language={language} onRequireAuth={() => router.push("/?auth=1")} />
+                    <PeopleRail
+                      dishes={allDishes}
+                      user={user}
+                      tk={cvTokens(darkMode)}
+                      t={t}
+                      language={language}
+                      onRequireAuth={() => router.push("/?auth=1")}
+                      getTagIcon={(tag) => {
+                        const decor = TAG_DECOR[String(tag || "").toLowerCase()];
+                        if (!decor?.icon) return null;
+                        const Icon = decor.icon;
+                        return <Icon size={14} strokeWidth={2.4} className={`shrink-0 ${decor.iconClass || ""}`} />;
+                      }}
+                    />
                   ) : null}
                 </Fragment>
               ))}

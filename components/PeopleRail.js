@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore";
 import { Check, MapPin, UserPlus } from "lucide-react";
 import { db } from "../app/lib/firebase";
 import { deleteFollowActivity, getFollowingForUser, recordFollowActivity } from "../app/lib/firebaseHelpers";
@@ -107,7 +107,7 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
   return people.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
-const PersonCard = memo(function PersonCard({ person, tk, t, lang, following, onFollow }) {
+const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, following, onFollow }) {
   const cover = getDishImageUrl(person.cover, "thumb");
   const reason = [
     person.tag ? (t ? t(person.tag) : person.tag) : "",
@@ -120,7 +120,7 @@ const PersonCard = memo(function PersonCard({ person, tk, t, lang, following, on
         <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%)" }} />
         <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ width: 42, height: 42, flex: "none", borderRadius: 999, overflow: "hidden", border: "2px solid #fff", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 17 }}>
-            {person.photo ? <img src={person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
+            {photo || person.photo ? <img src={photo || person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
           </span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 16.5, fontWeight: 800, color: "#fff", letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
@@ -133,12 +133,10 @@ const PersonCard = memo(function PersonCard({ person, tk, t, lang, following, on
       <div style={{ padding: "11px 12px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ minHeight: 34, display: "flex", flexDirection: "column", gap: 3 }}>
           <span style={{ fontSize: 13, fontWeight: 650, color: tk.text2, textTransform: "capitalize", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{reason}</span>
-          {person.city ? (
-            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden" }}>
-              <MapPin size={12} color="#ff6b6b" style={{ flex: "none" }} />
-              {lang === "it" ? "Mangia a" : "Eats in"} {person.city}
-            </span>
-          ) : null}
+          <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", visibility: person.city ? "visible" : "hidden" }}>
+            <MapPin size={12} color="#ff6b6b" style={{ flex: "none" }} />
+            {lang === "it" ? "Mangia a" : "Eats in"} {person.city || "-"}
+          </span>
         </div>
         <button
           type="button"
@@ -186,6 +184,26 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
     return buildPeople(dishes, exclude);
   }, [dishes, followingIds, user?.uid]);
 
+  // Dishes rarely carry the owner's photo: read it from each person's profile (max 10 reads).
+  const [photos, setPhotos] = useState({});
+  useEffect(() => {
+    let active = true;
+    const missing = people.filter((person) => !person.photo && photos[person.id] === undefined);
+    if (!missing.length) return undefined;
+    Promise.all(
+      missing.map((person) =>
+        getDoc(doc(db, "users", person.id))
+          .then((snap) => [person.id, String(snap.data()?.photoURL || snap.data()?.profilePhotoURL || "")])
+          .catch(() => [person.id, ""])
+      )
+    ).then((entries) => {
+      if (active) setPhotos((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [people]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const follow = async (person) => {
     if (!user?.uid) {
       onRequireAuth?.();
@@ -227,7 +245,7 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
       <SectionHeader tk={tk} title={lang === "it" ? "Persone da seguire" : "People to follow"} action={lang === "it" ? "Vedi tutti" : "See all"} onAction={() => { window.location.href = "/dishlists?search=1"; }} />
       <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px" }}>
         {people.map((person) => (
-          <PersonCard key={person.id} person={person} tk={tk} t={t} lang={lang} following={justFollowed.has(person.id)} onFollow={follow} />
+          <PersonCard key={person.id} person={person} photo={photos[person.id]} tk={tk} t={t} lang={lang} following={justFollowed.has(person.id)} onFollow={follow} />
         ))}
       </div>
     </section>

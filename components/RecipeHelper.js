@@ -222,21 +222,17 @@ function Sheet({ open, tk, title, subtitle, icon, onClose, headerAction, childre
     };
   }, [open, onClose]);
   if (!open) return null;
-  // A floating panel with room around it: below the top nav / notch, above the home indicator,
-  // and it shrinks with the keyboard (visualViewport).
-  const top = `calc(${box ? box.top : 0}px + var(--app-top-nav-offset, 44px) + 4px)`;
-  const bottom = box ? `${Math.max(0, window.innerHeight - box.top - box.height)}px` : "0px";
+  // Full screen, but with room: the header starts below the top nav / notch and the
+  // typing bar sits above the home indicator. Follows the keyboard (visualViewport).
   return (
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99, background: "rgba(0,0,0,0.6)" }} />
       <div
         style={{
-          position: "fixed", left: 10, right: 10, top, bottom: `calc(${bottom} + env(safe-area-inset-bottom, 0px) + 12px)`, zIndex: 100,
-          maxWidth: 520, margin: "0 auto", borderRadius: 28, overflow: "hidden", border: `1px solid ${tk.hairlineStrong}`,
-          background: tk.bg || "#0a0a0b", boxShadow: "0 24px 60px rgba(0,0,0,0.6)", display: "flex", flexDirection: "column", color: tk.text,
+          position: "fixed", left: 0, right: 0, top: box ? box.top : 0, height: box ? box.height : "100dvh", zIndex: 100,
+          background: tk.bg || "#0a0a0b", display: "flex", flexDirection: "column", color: tk.text,
         }}
       >
-        <div style={{ flex: "none", padding: "18px 16px 16px 18px", background: "linear-gradient(180deg, rgba(255,176,32,0.16) 0%, rgba(255,176,32,0.04) 75%, transparent 100%)", borderBottom: `1px solid ${tk.hairline}` }}>
+        <div style={{ flex: "none", padding: "calc(var(--app-top-nav-offset, 44px) + 14px) 16px 16px 18px", background: "linear-gradient(180deg, rgba(255,176,32,0.16) 0%, rgba(255,176,32,0.04) 75%, transparent 100%)", borderBottom: `1px solid ${tk.hairline}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: AMBER, color: "#1a1206", flex: "none", boxShadow: "0 6px 18px rgba(255,176,32,0.3)" }}>{icon}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -579,7 +575,7 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
         event.preventDefault();
         send(draft);
       }}
-      style={{ flex: "none", display: "flex", gap: 8, alignItems: "center", padding: "12px 12px 14px", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
+      style={{ flex: "none", display: "flex", gap: 8, alignItems: "center", padding: "12px 12px calc(env(safe-area-inset-bottom, 0px) + 22px)", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
     >
       <input
         value={draft}

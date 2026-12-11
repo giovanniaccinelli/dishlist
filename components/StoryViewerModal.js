@@ -808,9 +808,69 @@ export default function StoryViewerModal({
             </div>
           </div>
 
+          {storyMealTagLabel || resolvedRestaurant?.name || currentStory.taggedUserName ? (
+            <div
+              className="absolute left-3 right-14 z-40 flex flex-wrap items-center gap-1.5 text-white"
+              style={{ top: "calc(var(--app-top-nav-offset) + 3.65rem)", paddingLeft: "2.875rem" }}
+            >
+              {storyMealTagLabel ? (
+                <span
+                  className="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: storyMealTagOption?.bg || "#102818",
+                    borderColor: `${storyMealTagOption?.color || "#22C55E"}BF`,
+                    color: storyMealTagOption?.text || "#BBF7D0",
+                  }}
+                >
+                  {storyMealTagLabel}
+                </span>
+              ) : null}
+              {resolvedRestaurant?.name ? (
+                <button
+                  type="button"
+                  data-no-story-pause="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (!resolvedRestaurant?.placeId) return;
+                    onClose?.();
+                    router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
+                  }}
+                  className="inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white/90"
+                  style={{ border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.1)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                >
+                  <span className="truncate">{resolvedRestaurant.name}</span>
+                </button>
+              ) : null}
+              {currentStory.taggedUserName ? (
+                <button
+                  type="button"
+                  data-no-story-pause="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (!currentStory.taggedUserId) return;
+                    onClose?.();
+                    router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
+                  }}
+                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white/90"
+                  style={{ border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.1)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                >
+                  @{String(currentStory.taggedUserName).replace(/^@+/, "")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           <div
             className="absolute left-0 z-10 w-1/3"
-            style={{ top: "calc(var(--app-top-nav-offset) + 4.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
+            style={{ top: "calc(var(--app-top-nav-offset) + 5.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
           >
             <button
               type="button"
@@ -823,7 +883,7 @@ export default function StoryViewerModal({
           </div>
           <div
             className="absolute right-0 z-10 w-2/3"
-            style={{ top: "calc(var(--app-top-nav-offset) + 4.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
+            style={{ top: "calc(var(--app-top-nav-offset) + 5.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
           >
             <button
               type="button"
@@ -839,58 +899,6 @@ export default function StoryViewerModal({
             <div className="cv-story-title line-clamp-3 text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.02em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
               {resolvedStoryName}
             </div>
-            {storyMealTagLabel || resolvedRestaurant?.name || currentStory.taggedUserName ? (
-              <div className="mt-2 flex min-w-0 items-center gap-2 whitespace-nowrap text-[14px] [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">
-                {resolvedRestaurant?.name ? (
-                  <button
-                    type="button"
-                    data-no-story-pause="true"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onTouchStart={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      if (!resolvedRestaurant?.placeId) return;
-                      onClose?.();
-                      router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
-                    }}
-                    className="flex min-w-0 items-center gap-[5px] font-semibold text-white/95"
-                    style={{ background: "transparent", border: 0, padding: 0 }}
-                  >
-                    <MapPin size={14} strokeWidth={2.6} className="shrink-0 text-[#ff5a5a]" />
-                    <span className="truncate">{resolvedRestaurant.name}</span>
-                  </button>
-                ) : null}
-                {resolvedRestaurant?.name && storyMealTagLabel ? <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-white/50" /> : null}
-                {storyMealTagLabel ? (
-                  <span className="shrink-0 font-semibold" style={{ color: storyMealTagOption?.color || "#22C55E" }}>{storyMealTagLabel}</span>
-                ) : null}
-                {currentStory.taggedUserName ? (
-                  <>
-                    {resolvedRestaurant?.name || storyMealTagLabel ? <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-white/50" /> : null}
-                    <button
-                      type="button"
-                      data-no-story-pause="true"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        if (!currentStory.taggedUserId) return;
-                        onClose?.();
-                        router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
-                      }}
-                      className="min-w-0 truncate font-semibold text-white/90"
-                      style={{ background: "transparent", border: 0, padding: 0 }}
-                    >
-                      @{String(currentStory.taggedUserName).replace(/^@+/, "")}
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
             {currentStory.description ? (
               <p className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-white/80">
                 {currentStory.description}

@@ -138,7 +138,9 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
         <div style={{ display: "flex", gap: 6, minHeight: 28, overflow: "hidden" }}>
           {chips.map((tag) => (
             <span key={tag} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 28, padding: "0 10px", borderRadius: 999, background: tk.surface2, border: `1px solid ${tk.hairline}`, color: tk.text, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
-              {getTagIcon ? getTagIcon(tag) : null}
+              {getTagIcon ? (
+                <span className="pr-chip-icon" style={{ width: 16, height: 16, flex: "none", display: "inline-grid", placeItems: "center", overflow: "hidden" }}>{getTagIcon(tag)}</span>
+              ) : null}
               {t ? t(tag) : tag}
             </span>
           ))}
@@ -263,6 +265,8 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
   if (!people.length) return null;
   return (
     <section style={{ marginBottom: 28 }}>
+      {/* Tag icons come in different sizes (some are images): pin them to 16px in the chips. */}
+      <style>{`.pr-chip-icon > *, .pr-chip-icon svg, .pr-chip-icon img { width: 16px !important; height: 16px !important; min-width: 0 !important; font-size: 14px !important; line-height: 1 !important; }`}</style>
       <SectionHeader tk={tk} title={lang === "it" ? "Persone da seguire" : "People to follow"} action={lang === "it" ? "Vedi tutti" : "See all"} onAction={() => { window.location.href = "/dishlists?search=1"; }} />
       <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px" }}>
         {people.map((person) => (

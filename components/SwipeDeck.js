@@ -818,6 +818,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     () => (currentTranslationShown ? applyDishTranslation(rawCurrentCard, appLanguage) : rawCurrentCard),
     [rawCurrentCard, currentTranslationShown, appLanguage, translationVersion]
   );
+  // TikTok layout: dragging down brings the previous card in from the top (see below).
+  const rawPrevCard = currentIndex > 0 ? deck[currentIndex - 1] || null : null;
+  const prevCard = rawPrevCard && isDishTranslationShown(rawPrevCard, appLanguage) ? applyDishTranslation(rawPrevCard, appLanguage) : rawPrevCard;
   const rawNextCard = deck[currentIndex + 1] || null;
   const nextCard = rawNextCard && isDishTranslationShown(rawNextCard, appLanguage) ? applyDishTranslation(rawNextCard, appLanguage) : rawNextCard;
   // The live card reads its counts from the same per-dish cache the preview used, so the
@@ -1329,6 +1332,14 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     Boolean(actionLabel);
   const shouldMovePrimaryActionTop = Boolean(!claudeStack && movePrimaryActionToTopRight && showShoppingListAction && actionLabel && !hasBottomActionRow);
   const nextCardScale = useTransform(dragX, [-120, -18, 0, 18, 120], [1, 1, 1, 1, 1]);
+  // While dragging down in the TikTok layout, the previous card slides in from the top of the
+  // card frame, following the finger; on release it lands exactly where the deck switches to
+  // it, so what you see while dragging is the card you end up on.
+  const deckBoxRef = useRef(null);
+  const prevCardY = useTransform(dragY, (value) => {
+    const height = deckBoxRef.current?.clientHeight || (typeof window !== "undefined" ? window.innerHeight : 820);
+    return value > 0 ? value - height : -height - 40;
+  });
 
   const startCardVideo = useCallback((video) => {
     if (!video) return () => {};
@@ -1567,8 +1578,9 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     }
     if (down) {
       setIsEjecting(true);
-      const downDuration = Math.min(0.55, Math.max(0.2, (1.5 * Math.max(120, viewportHeight - dragY.get())) / Math.min(3600, Math.max(900, Math.abs(velocityY)))));
-      animate(dragY, viewportHeight, { type: "tween", duration: downDuration, ease: [0.2, 0.3, 0.5, 1] })
+      const boxHeight = deckBoxRef.current?.clientHeight || viewportHeight;
+      const downDuration = Math.min(0.55, Math.max(0.2, (1.5 * Math.max(120, boxHeight - dragY.get())) / Math.min(3600, Math.max(900, Math.abs(velocityY)))));
+      animate(dragY, boxHeight, { type: "tween", duration: downDuration, ease: [0.2, 0.3, 0.5, 1] })
         .finished.catch(() => {})
         .finally(() => {
           setIsEjecting(false);
@@ -2552,6 +2564,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   return (
     <div className={`flex flex-col items-center justify-center ${fitHeight ? "h-full min-h-0" : "min-h-[72vh]"}`}>
       <div
+        ref={deckBoxRef}
         className={`relative w-full max-w-[29rem] ${fitHeight ? "h-full min-h-0" : "h-[74vh]"}`}
         onPointerDownCapture={(event) => {
           handleDeckMediaUnlock(event);
@@ -2701,6 +2714,28 @@ const SwipeDeck = forwardRef(function SwipeDeck({
             </motion.div>
           ) : null}
         </AnimatePresence>
+        {claudeStack && prevCard ? (
+          <div className="pointer-events-none absolute inset-0 z-[75] overflow-hidden rounded-[28px]">
+            <motion.div
+              className={`dish-card-shell absolute inset-0 overflow-hidden rounded-[28px] ${isRestaurantDish(prevCard) ? "dish-card-shell--restaurant" : "dish-card-shell--default"} ${getColoredCardClass(prevCard)} ${squareCardLayout ? "bg-black" : "bg-white"}`}
+              style={{
+                y: prevCardY,
+                borderColor: isRestaurantDish(prevCard) ? "#E64646" : "#E4B43F",
+                willChange: "transform",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              {squareCardLayout ? (
+                <div className="absolute left-5 right-5 z-0 flex items-center justify-center overflow-hidden" style={{ top: compactMediaBounds.top, bottom: compactMediaBounds.bottom }}>
+                  <div className="aspect-square max-h-full w-full overflow-hidden rounded-[1.45rem] bg-black">{renderImage(prevCard, { preview: true })}</div>
+                </div>
+              ) : (
+                renderImage(prevCard, { preview: true })
+              )}
+              {renderPreviewChrome(prevCard, { compact: squareCardLayout })}
+            </motion.div>
+          </div>
+        ) : null}
         <motion.div
           ref={currentCardShellRef}
           key={currentCard._key}

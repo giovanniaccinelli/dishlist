@@ -559,6 +559,8 @@ const SwipeDeck = forwardRef(function SwipeDeck({
   const claudeUI = useClaudeUIEnabled();
   // "Claude TikTok": vertical side buttons, mode pill top-right, text at the bottom.
   const claudeStack = useClaudeStackEnabled();
+  const claudeStackRef = useRef(claudeStack);
+  claudeStackRef.current = claudeStack;
   const stackTitleRef = useRef(null);
   const [stackTitleExpanded, setStackTitleExpanded] = useState(false);
   const [stackTitleClamped, setStackTitleClamped] = useState(false);
@@ -1340,6 +1342,11 @@ const SwipeDeck = forwardRef(function SwipeDeck({
     const height = deckBoxRef.current?.clientHeight || (typeof window !== "undefined" ? window.innerHeight : 820);
     return value > 0 ? value - height : -height - 40;
   });
+  const prevCardOpacity = useTransform(dragY, (value) => (value > 0 ? 1 : 0));
+  // Exact reverse of swiping up: going forward the live card follows the finger and the next card
+  // waits still underneath; going back the live card stays still and the previous card comes down
+  // over it.
+  const liveCardY = useTransform(dragY, (value) => (claudeStackRef.current && value > 0 ? 0 : value));
 
   const startCardVideo = useCallback((video) => {
     if (!video) return () => {};
@@ -2715,11 +2722,12 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           ) : null}
         </AnimatePresence>
         {claudeStack && prevCard ? (
-          <div className="pointer-events-none absolute inset-0 z-[75] overflow-hidden rounded-[28px]">
+          <div className="pointer-events-none absolute inset-0 z-[75]">
             <motion.div
               className={`dish-card-shell absolute inset-0 overflow-hidden rounded-[28px] ${isRestaurantDish(prevCard) ? "dish-card-shell--restaurant" : "dish-card-shell--default"} ${getColoredCardClass(prevCard)} ${squareCardLayout ? "bg-black" : "bg-white"}`}
               style={{
                 y: prevCardY,
+                opacity: prevCardOpacity,
                 borderColor: isRestaurantDish(prevCard) ? "#E64646" : "#E4B43F",
                 willChange: "transform",
                 backfaceVisibility: "hidden",
@@ -2746,7 +2754,7 @@ const SwipeDeck = forwardRef(function SwipeDeck({
           dragMomentum={false}
           style={{
             x: freezeCurrentMotion ? 0 : dragX,
-            y: freezeCurrentMotion ? 0 : dragY,
+            y: freezeCurrentMotion ? 0 : liveCardY,
             rotate: freezeCurrentMotion ? 0 : cardRotate,
             transformOrigin: "50% 50%",
             willChange: "transform",

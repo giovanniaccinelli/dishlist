@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore";
-import { Check, Plus } from "lucide-react";
+import { Check, MapPin, Plus } from "lucide-react";
 import { db } from "../app/lib/firebase";
 import { deleteFollowActivity, getFollowingForUser, recordFollowActivity } from "../app/lib/firebaseHelpers";
 import { getDishImageUrl } from "../app/lib/dishImage";
@@ -122,6 +122,12 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
       <Link href={`/profile/${encodeURIComponent(person.id)}`} onClick={() => trackEvent("explore_people_open", { person: person.id })} className="no-accent-border" style={{ display: "block", position: "relative", height: 190, textDecoration: "none" }}>
         <img src={cover} alt={person.cover?.name || ""} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.82) 100%)" }} />
+        {person.city ? (
+          <span style={{ position: "absolute", top: 10, left: 10, height: 28, maxWidth: "calc(100% - 20px)", padding: "0 11px 0 8px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(10,10,11,0.72)", border: "1px solid rgba(255,255,255,0.16)", color: "#fff", fontSize: 13, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <MapPin size={14} strokeWidth={2.6} color="#ff5a5a" style={{ flex: "none" }} />
+            {person.city}
+          </span>
+        ) : null}
         <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ width: 46, height: 46, flex: "none", borderRadius: 999, overflow: "hidden", border: "2px solid #fff", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 18 }}>
             {photo || person.photo ? <img src={photo || person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
@@ -130,7 +136,6 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
             <span style={{ display: "block", fontSize: 16.5, fontWeight: 800, color: "#fff", letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
             <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,0.8)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {person.count} {lang === "it" ? "piatti" : "dishes"}
-              {person.city ? ` · ${person.city}` : ""}
             </span>
           </span>
         </span>
@@ -138,7 +143,8 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
       <div style={{ padding: "11px 12px 12px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0, display: "flex", gap: 6, overflow: "hidden" }}>
           {chips.map((tag) => (
-            <span key={tag} style={{ flex: "none", height: 28, padding: "0 11px", borderRadius: 10, display: "inline-flex", alignItems: "center", background: tk.surface2, color: tk.text2, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
+            <span key={tag} style={{ flex: "none", height: 30, padding: "0 11px 0 9px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, background: tk.surface2, border: `1px solid ${tk.hairline}`, color: tk.text, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
+              {getTagIcon ? <span style={{ width: 16, height: 16, flex: "none", display: "inline-grid", placeItems: "center", overflow: "hidden" }}>{getTagIcon(tag)}</span> : null}
               {t ? t(tag) : tag}
             </span>
           ))}

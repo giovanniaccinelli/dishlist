@@ -6537,7 +6537,7 @@ export default function Profile() {
             onClick={() => setProfileCalendarOpen(false)}
           >
             <motion.div
-              className={`${claudeUIEnabled ? "cv-calendar-sheet no-accent-border " : ""}mx-auto flex max-h-full w-full max-w-[30rem] flex-col overflow-y-auto overscroll-contain rounded-[1.35rem] border p-3.5 shadow-2xl ${
+              className={`${claudeUIEnabled ? "cv-calendar-sheet no-accent-border h-full " : ""}mx-auto flex max-h-full w-full max-w-[30rem] flex-col overflow-y-auto overscroll-contain rounded-[1.35rem] border p-3.5 shadow-2xl ${
                 darkMode ? "border-white/12 bg-[#101010] text-white" : "border-black/10 bg-[#FAF7F0] text-black"
               }`}
               initial={{ scale: 0.98, opacity: 0 }}
@@ -6766,16 +6766,11 @@ export default function Profile() {
                     </div>
                     {items.length ? (
                       <div
-                        className="scrollbar-hide"
                         style={{
                           display: "flex",
-                          gap: 12,
-                          overflowX: single ? "visible" : "auto",
-                          scrollSnapType: single ? undefined : "x mandatory",
-                          margin: single ? 0 : "0 -16px",
-                          padding: single ? "2px 0 4px" : "2px 16px 4px",
-                          scrollPaddingLeft: 16,
-                          WebkitOverflowScrolling: "touch",
+                          flexDirection: "column",
+                          gap: 10,
+                          padding: "2px 0 4px",
                         }}
                       >
                         {items.map((item) => {
@@ -6849,7 +6844,7 @@ export default function Profile() {
                               </div>
                             </div>
                           );
-                          const wrapStyle = { display: "block", flex: single ? "1 1 auto" : "0 0 84%", minWidth: 0, scrollSnapAlign: "start", color: "inherit" };
+                          const wrapStyle = { display: "block", flex: "none", width: "100%", minWidth: 0, color: "inherit" };
                           return item.calendarOnly || !item.dishId ? (
                             <div key={item.id} style={wrapStyle}>{card}</div>
                           ) : (

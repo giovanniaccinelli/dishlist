@@ -53,7 +53,7 @@ import {
 } from "../../components/DishModeControls";
 import { useLanguage } from "../../components/LanguageProvider";
 import RestaurantExplore from "../../components/RestaurantExplore";
-import RecipeAiSearch from "../../components/RecipeAiSearch";
+import { CosaCucinoCard, FridgeSheet, RecipeChatSheet } from "../../components/RecipeHelper";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHeader, cvTokens, modeAccent } from "../../components/claude/kit";
 
@@ -1103,7 +1103,7 @@ function ClaudeLeaderboardRail({ questions = [], t, tk }) {
   return (
     <section style={{ marginBottom: 28 }}>
       <SectionHeader tk={tk} title="Leaderboard" />
-      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}>
+      <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", margin: "0 -16px", padding: "0 16px 4px 16px" }}>
         {questions.map((question, index) => {
           const accent = index === 0 ? palette.red : palette[question.accent] || palette.red;
           const votes = Math.max(0, Number(question.totalVotes || 0));
@@ -1112,7 +1112,7 @@ function ClaudeLeaderboardRail({ questions = [], t, tk }) {
               key={question.id}
               href={`/leaderboard/${question.id}`}
               className="no-accent-border"
-              style={{ scrollSnapAlign: "start", width: 168, flex: "none", minHeight: 116, boxSizing: "border-box", borderRadius: 22, padding: 14, background: `linear-gradient(150deg, ${accent.from} 0%, ${accent.to} 100%)`, border: `1px solid ${accent.line}`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8, color: "#f5f5f7", textDecoration: "none" }}
+              style={{ width: 168, flex: "none", minHeight: 116, boxSizing: "border-box", borderRadius: 22, padding: 14, background: `linear-gradient(150deg, ${accent.from} 0%, ${accent.to} 100%)`, border: `1px solid ${accent.line}`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8, color: "#f5f5f7", textDecoration: "none" }}
             >
               <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.12em", color: accent.text, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 4 }}>
                 {Number(question.recentVotes || 0) > 0 ? <Flame size={11} fill="currentColor" /> : null}
@@ -1347,6 +1347,9 @@ export default function Explore() {
   };
 
   const categoryRows = useMemo(() => {
+    // Restaurant mode in the new UI is drawn by RestaurantExplore; these rows (and the image
+    // warm-up below, which would fetch every one of their photos) aren't shown there.
+    if (selectedDishMode === DISH_MODE_RESTAURANT && !search.trim()) return [];
     const withRestaurantDistance = (items) => {
       if (selectedDishMode !== DISH_MODE_RESTAURANT || !Number.isFinite(currentLocation?.lat) || !Number.isFinite(currentLocation?.lng)) {
         return items.map((dish, index) => ({ dish, index, distance: Number.POSITIVE_INFINITY }));
@@ -1536,12 +1539,10 @@ export default function Explore() {
     return saveDishToUserList(user.uid, dish.id, dish);
   };
   const isSearching = search.trim().length > 0;
-  // Ricette: the search also understands plain requests (components/RecipeAiSearch.js).
-  const [submittedSearch, setSubmittedSearch] = useState("");
+  // Ricette: "Cosa cucino?" -> fridge matcher / recipe chat (components/RecipeHelper.js).
+  const [recipeHelper, setRecipeHelper] = useState(null); // "fridge" | "chat" | null
   const recipeDishes = useMemo(() => allDishes.filter((dish) => dishModeMatches(dish, DISH_MODE_COOKING)), [allDishes]);
-  const aiSearchEnabled = selectedDishMode === DISH_MODE_COOKING;
   const submitSearch = () => {
-    if (aiSearchEnabled && search.trim().length >= 3) setSubmittedSearch(search.trim());
     if (typeof document !== "undefined") document.activeElement?.blur?.();
   };
 
@@ -1565,11 +1566,9 @@ export default function Explore() {
           onSearchChange={(e) => {
             const nextValue = e.target.value;
             setSearch(nextValue);
-            if (!nextValue.trim()) setSubmittedSearch("");
             router.replace(buildExploreUrl({ search: nextValue }), { scroll: false });
           }}
           onSearchSubmit={submitSearch}
-          searchPlaceholder={aiSearchEnabled ? (language === "en" ? "What do you feel like? e.g. I have eggs and zucchini" : "Cosa ti va? Es. ho uova e zucchine") : ""}
           onOpenFilters={() => {
             setSelectedTagsDraft(selectedTagsApplied);
             setShowTagsPicker(true);
@@ -1768,22 +1767,7 @@ export default function Explore() {
         <div>
           {isSearching ? (
             claudeUI ? (
-              <>
-                {aiSearchEnabled ? (
-                  <RecipeAiSearch
-                    query={search}
-                    submittedQuery={submittedSearch}
-                    dishes={recipeDishes}
-                    tk={cvTokens(darkMode)}
-                    language={language}
-                    onDishOpen={openDishDeck}
-                    onSubmitHint={submitSearch}
-                  />
-                ) : null}
-                {aiSearchEnabled && submittedSearch && !searchResultDishes.length ? null : (
-                  <ClaudeSearchResults dishes={searchResultDishes} t={t} tk={cvTokens(darkMode)} onDishOpen={openDishDeck} />
-                )}
-              </>
+              <ClaudeSearchResults dishes={searchResultDishes} t={t} tk={cvTokens(darkMode)} onDishOpen={openDishDeck} />
             ) : (
               <SearchResultsGrid dishes={searchResultDishes} t={t} onDishOpen={openDishDeck} />
             )
@@ -1805,6 +1789,9 @@ export default function Explore() {
             />
           ) : claudeUI ? (
             <>
+              {selectedDishMode === DISH_MODE_COOKING ? (
+                <CosaCucinoCard tk={cvTokens(darkMode)} language={language} onFridge={() => setRecipeHelper("fridge")} onChat={() => setRecipeHelper("chat")} />
+              ) : null}
               <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} />
               {categoryRows.map((row, index) => (
                 <ClaudeExploreRow key={row.key} row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />
@@ -1823,6 +1810,8 @@ export default function Explore() {
         </div>
       )}
 
+      <FridgeSheet open={recipeHelper === "fridge"} onClose={() => setRecipeHelper(null)} dishes={recipeDishes} tk={cvTokens(true)} language={language} onDishOpen={openDishDeck} />
+      <RecipeChatSheet open={recipeHelper === "chat"} onClose={() => setRecipeHelper(null)} dishes={recipeDishes} tk={cvTokens(true)} language={language} onDishOpen={openDishDeck} />
       <ExpandedCategoryModal row={expandedRow} onClose={closeExpandedRow} t={t} darkMode={darkMode} onDishOpen={openDishDeck} claudeUI={claudeUI} />
       {deckModal ? (
         <div

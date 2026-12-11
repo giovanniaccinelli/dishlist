@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, MapPin, Navigation, Search as SearchIcon, Users, X } from "lucide-react";
 import { getFollowingForUser } from "../app/lib/firebaseHelpers";
@@ -10,7 +10,6 @@ import { getRestaurantDishGroups, getRestaurantDistanceMeters } from "../app/lib
 import { TAG_OPTIONS } from "../app/lib/tags";
 import { getRestaurantCategory, normalizeRestaurantCategoryId } from "../app/lib/restaurantCategories";
 import { trackEvent } from "../app/lib/analytics";
-import DishRatingBadge from "./DishRatingBadge";
 import { CircleButton, Divider, GroupedList, SectionHeader, modeAccent } from "./claude/kit";
 
 /* ---------------------------------------------------------------------------
@@ -38,7 +37,10 @@ const MIN_RESTAURANTS_PER_RESTAURANT_CATEGORY = 2;
 const CITY_MERGE_RADIUS_M = 20000; // Milano Marittima -> Cervia, Santa Monica -> Los Angeles
 const MIN_RESTAURANTS_PER_CATEGORY = 3;
 const TOP_CITY_CHIPS = 8;
-const ROW_LIMIT = 12; // "Vedi tutti" shows the rest
+const ROW_LIMIT = 10; // "Vedi tutti" shows the rest
+// Height a rail takes (header + tile + two text lines + faces + gap), used for the placeholder
+// shown until the rail comes near the screen.
+const RAIL_HEIGHT = 290; // measured on a mounted rail
 const TILE = 168;
 
 // Same city under different names (Google returns the local or the English one).
@@ -303,14 +305,14 @@ const RestaurantTile = memo(function RestaurantTile({ item, tk, showDistance, hi
   const imageUrl = hasMedia ? getDishImageUrl(dish, "thumb") : "";
   const accent = modeAccent({ dishMode: "restaurant" });
   return (
-    <div style={{ width: TILE, flex: "none", display: "flex", flexDirection: "column", gap: 8, scrollSnapAlign: "start" }}>
+    <div style={{ width: TILE, flex: "none", display: "flex", flexDirection: "column", gap: 8 }}>
       <button
         type="button"
         onClick={() => onOpen(item)}
-        className="pressable-card no-accent-border"
+        className="no-accent-border"
         style={{ position: "relative", height: TILE, width: TILE, padding: 0, borderRadius: 22, overflow: "hidden", border: `1.5px solid ${accent.color}`, background: tk.surface2 }}
       >
-        {dish ? <DishRatingBadge dish={{ ...dish, dishMode: "restaurant" }} className="left-2.5 top-2.5" /> : null}
+        {dish ? <Stars dish={dish} /> : null}
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -340,13 +342,75 @@ const RestaurantTile = memo(function RestaurantTile({ item, tk, showDistance, hi
   );
 });
 
-function RestaurantRail({ row, tk, showDistance, hideCity, onOpen, onExpand }) {
+// Stars on the photo. Same values as DishRatingBadge but with a text shadow instead of a CSS
+// filter: a filter per tile is expensive to scroll on iPhone.
+function Stars({ dish }) {
+  const mediaRatings = (Array.isArray(dish?.mediaItems) ? dish.mediaItems : [])
+    .map((entry) => Number(entry?.rating))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  const raw = mediaRatings.length ? mediaRatings.reduce((sum, value) => sum + value, 0) / mediaRatings.length : Number(dish?.rating) || 0;
+  const rating = Math.max(0, Math.min(5, Math.round(raw * 2) / 2));
+  if (rating <= 0) return null;
   return (
-    <section style={{ marginBottom: 28 }}>
+    <span aria-label={`${rating} star rating`} style={{ position: "absolute", left: 10, top: 9, zIndex: 2, display: "flex", gap: 1, fontSize: 11, fontWeight: 700, lineHeight: 1, textShadow: "0 1px 3px rgba(0,0,0,0.9)", pointerEvents: "none" }}>
+      {Array.from({ length: 5 }).map((_, index) => {
+        const fill = Math.max(0, Math.min(1, rating - index));
+        return (
+          <span key={index} aria-hidden="true" style={{ position: "relative", display: "inline-block", color: "rgba(255,255,255,0.35)" }}>
+            ★
+            {fill > 0 ? <span style={{ position: "absolute", inset: 0, overflow: "hidden", width: `${fill * 100}%`, color: "#FFD166" }}>★</span> : null}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// Renders its rail only once it gets within ~1.5 screens of the viewport (then keeps it).
+// With ~35 rails the page otherwise mounts 500+ images and 7k+ nodes up front.
+function useNearViewport() {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near) return undefined;
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return undefined;
+    }
+    // Explore scrolls inside its own container, not the window. With the window as root, rails
+    // below the container's edge count as clipped, so observe against the container itself.
+    let root = node.parentElement;
+    while (root && root !== document.body) {
+      const overflowY = window.getComputedStyle(root).overflowY;
+      if (overflowY === "auto" || overflowY === "scroll") break;
+      root = root.parentElement;
+    }
+    if (root === document.body) root = null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { root, rootMargin: "1200px 0px 1200px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near]);
+  return [ref, near];
+}
+
+const RestaurantRail = memo(function RestaurantRail({ row, tk, showDistance, hideCity, onOpen, onExpand }) {
+  const [ref, near] = useNearViewport();
+  if (!near) return <section ref={ref} style={{ height: RAIL_HEIGHT, marginBottom: 28 }} aria-hidden="true" />;
+  return (
+    <section ref={ref} style={{ marginBottom: 28 }}>
       <SectionHeader tk={tk} title={row.title} icon={row.icon} action={row.items.length > 3 ? row.seeAllLabel : null} onAction={() => onExpand(row)} />
       <div
         className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", margin: "0 -16px", padding: "0 16px 6px 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}
+        style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px 16px", scrollPaddingLeft: 16 }}
       >
         {row.items.slice(0, ROW_LIMIT).map((item) => (
           <RestaurantTile key={`${row.key}-${item.restaurant.placeId}`} item={item} tk={tk} showDistance={showDistance} hideCity={hideCity} onOpen={onOpen} />
@@ -354,7 +418,7 @@ function RestaurantRail({ row, tk, showDistance, hideCity, onOpen, onExpand }) {
       </div>
     </section>
   );
-}
+});
 
 // Same as Explore's "Più salvati" medal list.
 function RestaurantRankedList({ row, tk, showDistance, hideCity, onOpen, onExpand }) {
@@ -431,7 +495,7 @@ function ExpandedRestaurantRow({ row, tk, showDistance, hideCity, onOpen, onClos
                 key={`${row.key}-grid-${item.restaurant.placeId}`}
                 type="button"
                 onClick={() => onOpen(item)}
-                className="pressable-card no-accent-border"
+                className="no-accent-border"
                 style={{
                   position: "relative",
                   gridColumn: featured ? "span 2" : undefined,
@@ -444,7 +508,7 @@ function ExpandedRestaurantRow({ row, tk, showDistance, hideCity, onOpen, onClos
                   textAlign: "left",
                 }}
               >
-                {dish ? <DishRatingBadge dish={{ ...dish, dishMode: "restaurant" }} className="left-2.5 top-2.5" /> : null}
+                {dish ? <Stars dish={dish} /> : null}
                 {imageUrl ? (
                   <img src={imageUrl} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 ) : (

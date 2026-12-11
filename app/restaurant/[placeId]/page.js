@@ -170,6 +170,14 @@ export default function RestaurantPage() {
   }, [details, group]);
 
   const people = useMemo(() => (group?.users || []).filter((user) => (user.dishes || []).some((dish) => dish?.id)), [group]);
+  // Tapping a dish opens all of this restaurant's dishes as a deck (swipe or vertical, as
+  // the dish page does for lists): one person's dishes, then the next person's, in the same
+  // order as below, starting from the tapped one. Back returns here.
+  const deckParam = useMemo(
+    () => encodeURIComponent(people.flatMap((person) => (person.dishes || []).map((dish) => dish?.id).filter(Boolean)).join(",")),
+    [people]
+  );
+  const returnParam = encodeURIComponent(`/restaurant/${encodeURIComponent(placeId)}`);
   const allDishes = useMemo(() => group?.dishes || [], [group]);
   const appRating = avg(allDishes.map((dish) => dish?.rating));
   const openNow = (() => {
@@ -318,11 +326,11 @@ export default function RestaurantPage() {
                       </span>
                     </span>
                   </Link>
-                  <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}>
+                  <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", margin: "0 -16px", padding: "0 16px" }}>
                     {dishes.map((dish) => (
                       <Link
                         key={dish.id}
-                        href={`/dish/${dish.id}?source=public&mode=single`}
+                        href={`/dish/${dish.id}?source=public&mode=single&returnTo=${returnParam}&deckIds=${deckParam}`}
                         className="no-accent-border"
                         style={{ position: "relative", flex: "none", width: 150, height: 190, borderRadius: 20, overflow: "hidden", scrollSnapAlign: "start", background: hasDishMedia(dish) ? "#000" : "linear-gradient(160deg,#3a1414 0%,#140909 100%)", border: "1.5px solid rgba(230,70,70,0.7)", boxShadow: "0 0 18px rgba(230,70,70,0.18)" }}
                       >

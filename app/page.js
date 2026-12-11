@@ -2017,10 +2017,17 @@ export default function Feed() {
               activeFeed === "following" ? "text-black" : "text-black/45"
             }`}
           >
-            {t("Following")}
-            {followingHasUpdate ? (
-              <span className="no-accent-border absolute -top-0.5 -right-3 w-2.5 h-2.5 rounded-full bg-[#E64646]" />
-            ) : null}
+            {/* New posts from people you follow: a small dot right after the label, centred on it. */}
+            <span className="inline-flex items-center gap-[6px]">
+              {t("Following")}
+              {followingHasUpdate ? (
+                <span
+                  aria-label="new"
+                  className="no-accent-border"
+                  style={{ width: 7, height: 7, borderRadius: 999, background: "#ff4d4d", boxShadow: "0 0 0 3px rgba(255,77,77,0.18)", flex: "none", display: "inline-block" }}
+                />
+              ) : null}
+            </span>
             {activeFeed === "following" ? (
               <span className="feed-tab-active-underline absolute left-0 right-0 -bottom-px h-[3px] rounded-full bg-black" />
             ) : null}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Eye, MapPin, MessageCircle, Trash2, X } from "lucide-react";
+import { Eye, MapPin, MessageCircle, Trash2, Utensils, X } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import { addCommentToStory, deleteStoryCommentThread, getCommentsForStory, getUsersByIds } from "../app/lib/firebaseHelpers";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl, isDishVideo } from "../app/lib/dishImage";
@@ -322,6 +322,20 @@ export default function StoryViewerModal({
     onClose?.();
   };
 
+  // Left tap: start the current story over (top bar back to zero); a second quick tap goes back.
+  const restartStory = () => {
+    if (Date.now() < suppressTapUntilRef.current) return;
+    didAdvanceRef.current = false;
+    setProgressMs(0);
+    const video = videoRef.current;
+    if (currentStoryIsVideo && video) {
+      try {
+        video.currentTime = 0;
+        void video.play?.();
+      } catch {}
+    }
+  };
+
   const goPrev = () => {
     if (Date.now() < suppressTapUntilRef.current) return;
     if (!currentGroup) return;
@@ -461,6 +475,7 @@ export default function StoryViewerModal({
     }
     if (Math.max(absX, absY) <= 24) {
       if (storyDirection > 0) goNext();
+      else if (progressMs > 700) restartStory();
       else goPrev();
     }
   };
@@ -821,61 +836,61 @@ export default function StoryViewerModal({
           </div>
 
           <div className="absolute left-0 right-0 z-40 px-4 text-white" style={{ bottom: "calc(env(safe-area-inset-bottom) + 18px)" }}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {storyMealTagLabel ? (
-                <span
-                  className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold"
-                  style={{ background: "rgba(0,0,0,0.38)", color: "#fff", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ background: storyMealTagOption?.color || "#22C55E" }} />
-                  {storyMealTagLabel}
-                </span>
-              ) : null}
-              {resolvedRestaurant?.name ? (
-                <button
-                  type="button"
-                  data-no-story-pause="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    if (!resolvedRestaurant?.placeId) return;
-                    onClose?.();
-                    router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
-                  }}
-                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-white"
-                  style={{ background: "rgba(0,0,0,0.38)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
-                >
-                  <MapPin size={13} strokeWidth={2.6} className="shrink-0 text-[#ff5a5a]" />
-                  <span className="truncate">{resolvedRestaurant.name}</span>
-                </button>
-              ) : null}
-              {currentStory.taggedUserName ? (
-                <button
-                  type="button"
-                  data-no-story-pause="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    if (!currentStory.taggedUserId) return;
-                    onClose?.();
-                    router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
-                  }}
-                  className="inline-flex h-7 items-center rounded-full px-2.5 text-[12px] font-semibold text-white"
-                  style={{ background: "rgba(0,0,0,0.38)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
-                >
-                  @{String(currentStory.taggedUserName).replace(/^@+/, "")}
-                </button>
-              ) : null}
-            </div>
-            <div className="cv-story-title mt-2.5 line-clamp-3 text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.02em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
+            <div className="cv-story-title line-clamp-3 text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.02em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
               {resolvedStoryName}
             </div>
+            {storyMealTagLabel || resolvedRestaurant?.name || currentStory.taggedUserName ? (
+              <div className="mt-2 flex min-w-0 items-center gap-2 whitespace-nowrap text-[14px] [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">
+                {resolvedRestaurant?.name ? (
+                  <button
+                    type="button"
+                    data-no-story-pause="true"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      if (!resolvedRestaurant?.placeId) return;
+                      onClose?.();
+                      router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
+                    }}
+                    className="flex min-w-0 items-center gap-[5px] font-semibold text-white/95"
+                    style={{ background: "transparent", border: 0, padding: 0 }}
+                  >
+                    <MapPin size={14} strokeWidth={2.6} className="shrink-0 text-[#ff5a5a]" />
+                    <span className="truncate">{resolvedRestaurant.name}</span>
+                  </button>
+                ) : null}
+                {resolvedRestaurant?.name && storyMealTagLabel ? <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-white/50" /> : null}
+                {storyMealTagLabel ? (
+                  <span className="shrink-0 font-semibold" style={{ color: storyMealTagOption?.color || "#22C55E" }}>{storyMealTagLabel}</span>
+                ) : null}
+                {currentStory.taggedUserName ? (
+                  <>
+                    {resolvedRestaurant?.name || storyMealTagLabel ? <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-white/50" /> : null}
+                    <button
+                      type="button"
+                      data-no-story-pause="true"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        if (!currentStory.taggedUserId) return;
+                        onClose?.();
+                        router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
+                      }}
+                      className="min-w-0 truncate font-semibold text-white/90"
+                      style={{ background: "transparent", border: 0, padding: 0 }}
+                    >
+                      @{String(currentStory.taggedUserName).replace(/^@+/, "")}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             {currentStory.description ? (
               <p className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-white/80">
                 {currentStory.description}
@@ -904,7 +919,7 @@ export default function StoryViewerModal({
                 </span>
               </button>
             ) : null}
-            <div className="mt-3.5 flex items-center gap-2">
+            <div className="mt-4 flex items-center gap-2">
               <button
                 type="button"
                 data-no-story-pause="true"
@@ -929,11 +944,11 @@ export default function StoryViewerModal({
                   e.preventDefault();
                   openDish();
                 }}
-                className="flex h-11 shrink-0 items-center gap-1 rounded-full pl-4 pr-3 text-[14px] font-semibold"
-                style={{ background: "#fff", color: "#0b0b0c", border: 0 }}
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[14px] font-semibold text-white"
+                style={{ border: "1px solid rgba(255,255,255,0.32)", background: "rgba(0,0,0,0.22)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
               >
-                {language === "it" ? "Apri piatto" : "Open dish"}
-                <ChevronRight size={17} strokeWidth={2.6} />
+                <Utensils size={17} strokeWidth={2.3} />
+                {language === "it" ? "Piatto" : "Dish"}
               </button>
             </div>
           </div>

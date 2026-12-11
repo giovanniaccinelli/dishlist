@@ -135,13 +135,13 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
             <span style={{ display: "block", fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
             <span style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden" }}>
               {person.city ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: "#ff7a7a", fontWeight: 750, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, color: "#ff7a7a", fontWeight: 750 }}>
                   <MapPin size={12} strokeWidth={2.6} style={{ flex: "none" }} />
                   {person.city}
                 </span>
               ) : null}
               {person.city ? <span style={{ flex: "none" }}>·</span> : null}
-              <span style={{ flex: "none" }}>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
                 {person.count} {lang === "it" ? "piatti" : "dishes"}
               </span>
             </span>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Eye, MapPin, MessageCircle, Trash2, Utensils, X } from "lucide-react";
+import { ChevronRight, Eye, MapPin, MessageCircle, Trash2, Utensils, X } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import { addCommentToStory, deleteStoryCommentThread, getCommentsForStory, getUsersByIds } from "../app/lib/firebaseHelpers";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl, isDishVideo } from "../app/lib/dishImage";
@@ -808,14 +808,14 @@ export default function StoryViewerModal({
             </div>
           </div>
 
-          {storyMealTagLabel || resolvedRestaurant?.name || currentStory.taggedUserName ? (
+          {storyMealTagLabel || currentStory.taggedUserName ? (
             <div
               className="absolute left-3 right-14 z-40 flex flex-wrap items-center gap-1.5 text-white"
-              style={{ top: "calc(var(--app-top-nav-offset) + 3.65rem)", paddingLeft: "2.875rem" }}
+              style={{ top: "calc(var(--app-top-nav-offset) + 3.55rem)", paddingLeft: "2.875rem" }}
             >
               {storyMealTagLabel ? (
                 <span
-                  className="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  className="inline-flex rounded-full border px-3 py-[3px] text-[13px] font-semibold"
                   style={{
                     backgroundColor: storyMealTagOption?.bg || "#102818",
                     borderColor: `${storyMealTagOption?.color || "#22C55E"}BF`,
@@ -824,26 +824,6 @@ export default function StoryViewerModal({
                 >
                   {storyMealTagLabel}
                 </span>
-              ) : null}
-              {resolvedRestaurant?.name ? (
-                <button
-                  type="button"
-                  data-no-story-pause="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    if (!resolvedRestaurant?.placeId) return;
-                    onClose?.();
-                    router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
-                  }}
-                  className="inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white/90"
-                  style={{ border: "1px solid rgba(255,255,255,0.24)", background: "rgba(0,0,0,0.42)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}
-                >
-                  <span className="truncate">{resolvedRestaurant.name}</span>
-                </button>
               ) : null}
               {currentStory.taggedUserName ? (
                 <button
@@ -896,7 +876,31 @@ export default function StoryViewerModal({
           </div>
 
           <div className="absolute left-0 right-0 z-40 px-4 text-white" style={{ bottom: "calc(env(safe-area-inset-bottom) + 18px)" }}>
-            <div className="cv-story-title line-clamp-3 text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.02em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
+            {resolvedRestaurant?.name ? (
+              <button
+                type="button"
+                data-no-story-pause="true"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  if (!resolvedRestaurant?.placeId) return;
+                  onClose?.();
+                  router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
+                }}
+                className="mb-2.5 inline-flex h-[34px] max-w-full items-center gap-2 rounded-full pl-1 pr-3 text-white"
+                style={{ background: "rgba(15,15,17,0.55)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+              >
+                <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full" style={{ background: "#e64646", boxShadow: "0 2px 8px rgba(230,70,70,0.45)" }}>
+                  <MapPin size={14} strokeWidth={2.6} className="text-white" />
+                </span>
+                <span className="truncate text-[14px] font-bold tracking-[-0.01em]">{resolvedRestaurant.name}</span>
+                <ChevronRight size={15} strokeWidth={2.6} className="shrink-0 text-white/60" />
+              </button>
+            ) : null}
+            <div className="cv-story-title line-clamp-3 text-[1.875rem] font-extrabold leading-[1.06] tracking-[-0.025em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
               {resolvedStoryName}
             </div>
             {currentStory.description ? (

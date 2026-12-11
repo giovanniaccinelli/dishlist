@@ -2,7 +2,7 @@
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarCheck, Funnel, MapPin, Search, ShoppingBag, X } from "lucide-react";
+import { CalendarCheck, Check, Funnel, MapPin, Search, ShoppingBag, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadGoogleMaps } from "../app/lib/googleMapsClient";
@@ -1833,18 +1833,53 @@ export default function RestaurantMapView({
                 {chip.label}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setCategoryFilterOpen(true)}
-              className="no-accent-border"
-              aria-label="Filter restaurant categories"
-              style={{ height: 36, padding: "0 14px", borderRadius: 999, fontSize: 13.5, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 6, background: restaurantCategoryFilter ? "#e64646" : "rgba(16,16,19,0.86)", color: "#fff", WebkitTextFillColor: "#fff", border: restaurantCategoryFilter ? "0" : "1px solid rgba(255,255,255,0.14)", boxShadow: "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
-            >
-              <Funnel size={14} strokeWidth={2.4} />
-              {restaurantCategoryFilter
-                ? RESTAURANT_CATEGORY_OPTIONS.find((category) => category.id === restaurantCategoryFilter)?.label || "Filtro"
-                : language === "it" ? "Filtri" : "Filters"}
-            </button>
+            {(() => {
+              const activeCategory = restaurantCategoryFilter ? RESTAURANT_CATEGORY_OPTIONS.find((category) => category.id === restaurantCategoryFilter) : null;
+              const ActiveIcon = activeCategory?.icon;
+              const fill = activeCategory?.fill || "#e64646";
+              if (!activeCategory) {
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilterOpen(true)}
+                    className="no-accent-border"
+                    aria-label="Filter restaurant categories"
+                    style={{ height: 36, padding: "0 14px", borderRadius: 999, fontSize: 13.5, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(16,16,19,0.86)", color: "#fff", WebkitTextFillColor: "#fff", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+                  >
+                    <Funnel size={14} strokeWidth={2.4} />
+                    {language === "it" ? "Filtri" : "Filters"}
+                  </button>
+                );
+              }
+              return (
+                <div
+                  className="no-accent-border"
+                  style={{ height: 36, borderRadius: 999, display: "inline-flex", alignItems: "center", background: "rgba(16,16,19,0.9)", border: `1.5px solid ${fill}`, boxShadow: `0 8px 22px rgba(0,0,0,0.35), 0 0 16px ${fill}40`, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", overflow: "hidden" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilterOpen(true)}
+                    className="no-accent-border"
+                    aria-label="Filter restaurant categories"
+                    style={{ height: "100%", padding: "0 4px 0 4px", display: "inline-flex", alignItems: "center", gap: 7, background: "transparent", border: 0, color: "#fff", WebkitTextFillColor: "#fff", fontSize: 13.5, fontWeight: 700 }}
+                  >
+                    <span style={{ width: 26, height: 26, borderRadius: 999, display: "grid", placeItems: "center", background: fill, color: "#0a0a0b", flex: "none" }}>
+                      {ActiveIcon ? <ActiveIcon className="h-[15px] w-[15px]" /> : <Funnel size={13} strokeWidth={2.6} />}
+                    </span>
+                    {activeCategory.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRestaurantCategoryFilter("")}
+                    className="no-accent-border"
+                    aria-label="Remove category filter"
+                    style={{ height: "100%", padding: "0 11px 0 6px", display: "grid", placeItems: "center", background: "transparent", border: 0, color: "rgba(255,255,255,0.7)" }}
+                  >
+                    <X size={15} strokeWidth={2.6} />
+                  </button>
+                </div>
+              );
+            })()}
           </div>
         ) : null}
         {!claudeUI && enableFollowingFilter && !showPredictions && !loadingPredictions ? (
@@ -1936,12 +1971,13 @@ export default function RestaurantMapView({
                           if (category.id) setSelectedPlaceId("__none__");
                         }}
                         className="no-accent-border"
-                        style={{ display: "flex", alignItems: "center", gap: 10, padding: 8, borderRadius: 18, textAlign: "left", background: active ? `${color}22` : "#16161a", border: `1.5px solid ${active ? color : "rgba(255,255,255,0.07)"}`, boxShadow: active ? `0 0 20px ${color}33` : "none", color: "#f5f5f7" }}
+                        style={{ display: "flex", alignItems: "center", gap: 11, padding: "7px 12px 7px 7px", minHeight: 52, borderRadius: 16, textAlign: "left", background: active ? (Icon ? color : "#f5f5f7") : "#17171b", border: "0", boxShadow: active ? `0 6px 20px ${Icon ? color : "#ffffff"}38` : "inset 0 0 0 1px rgba(255,255,255,0.06)", color: active ? "#0a0a0b" : "#f5f5f7", WebkitTextFillColor: active ? "#0a0a0b" : "#f5f5f7" }}
                       >
-                        <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", background: Icon ? color : "rgba(255,255,255,0.1)", color: "#0a0a0b" }}>
-                          {Icon ? <Icon className="h-5 w-5" /> : <span style={{ fontSize: 16, fontWeight: 900, color: "#f5f5f7" }}>✱</span>}
+                        <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", background: active ? "rgba(0,0,0,0.14)" : Icon ? `${color}24` : "rgba(255,255,255,0.08)", color: active ? "#0a0a0b" : Icon ? color : "#f5f5f7" }}>
+                          {Icon ? <Icon className="h-5 w-5" /> : <span style={{ fontSize: 16, fontWeight: 900 }}>✱</span>}
                         </span>
-                        <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{category.label}</span>
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: active ? 800 : 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{category.label}</span>
+                        {active ? <Check size={17} strokeWidth={3} style={{ flex: "none" }} /> : null}
                       </button>
                     );
                   })}

@@ -115,7 +115,12 @@ const VIBE_TAGS = new Set(["easy", "quick", "fancy", "cheat", "budget", "premium
 // dishes as a mosaic (the reason to follow), their food tags with icons underneath.
 const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, following, onFollow, getTagIcon }) {
   const foodTags = person.tags.filter((tag) => !VIBE_TAGS.has(tag));
-  const chips = (foodTags.length ? foodTags : person.tags).slice(0, 2);
+  const candidates = (foodTags.length ? foodTags : person.tags).slice(0, 2);
+  // Rough chip width: padding + icon + text. Keep the second only if both fit next to Follow.
+  const chipWidth = (tag) => 8 + 16 + 6 + String(t ? t(tag) : tag).length * 7.4 + 10 + 2;
+  const followWidth = following ? 104 : 82;
+  const room = CARD_WIDTH - 24 - followWidth - 8;
+  const chips = candidates.length === 2 && chipWidth(candidates[0]) + 6 + chipWidth(candidates[1]) > room ? candidates.slice(0, 1) : candidates;
   const covers = person.covers.length ? person.covers : [person.cover];
   const href = `/profile/${encodeURIComponent(person.id)}`;
   const open = () => trackEvent("explore_people_open", { person: person.id });
@@ -133,20 +138,31 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
           </span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
-            <span style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2, fontSize: 13, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden" }}>
               {person.city ? (
                 <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, color: "#ff7a7a", fontWeight: 750 }}>
                   <MapPin size={12} strokeWidth={2.6} style={{ flex: "none" }} />
                   {person.city}
                 </span>
               ) : null}
-              {person.city ? <span style={{ flex: "none" }}>·</span> : null}
-              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {person.count} {lang === "it" ? "piatti" : "dishes"}
-              </span>
             </span>
           </span>
         </Link>
+      </div>
+      <Link href={href} onClick={open} className="no-accent-border" style={{ display: "grid", gridTemplateColumns: covers.length >= 3 ? "2fr 1fr" : covers.length === 2 ? "1fr 1fr" : "1fr", gridTemplateRows: covers.length >= 3 ? "1fr 1fr" : "1fr", gap: 3, height: 156, borderRadius: 16, overflow: "hidden" }}>
+        {covers.length >= 3
+          ? [tile(covers[0], { gridRow: "1 / span 2" }), tile(covers[1], {}), tile(covers[2], {})]
+          : covers.map((dish) => tile(dish, {}))}
+      </Link>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", gap: 6, overflow: "hidden" }}>
+          {chips.map((tag) => (
+            <span key={tag} style={{ flex: "none", height: 28, padding: "0 10px 0 8px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, background: tk.surface2, border: `1px solid ${tk.hairline}`, color: tk.text, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
+              {getTagIcon ? <span style={{ width: 16, height: 16, flex: "none", display: "inline-grid", placeItems: "center", overflow: "hidden" }}>{getTagIcon(tag)}</span> : null}
+              {t ? t(tag) : tag}
+            </span>
+          ))}
+        </div>
         <button
           type="button"
           onClick={() => onFollow(person)}
@@ -163,21 +179,6 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
           {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
         </button>
       </div>
-      <Link href={href} onClick={open} className="no-accent-border" style={{ display: "grid", gridTemplateColumns: covers.length >= 3 ? "2fr 1fr" : covers.length === 2 ? "1fr 1fr" : "1fr", gridTemplateRows: covers.length >= 3 ? "1fr 1fr" : "1fr", gap: 3, height: 156, borderRadius: 16, overflow: "hidden" }}>
-        {covers.length >= 3
-          ? [tile(covers[0], { gridRow: "1 / span 2" }), tile(covers[1], {}), tile(covers[2], {})]
-          : covers.map((dish) => tile(dish, {}))}
-      </Link>
-      {chips.length ? (
-        <div style={{ display: "flex", gap: 6, overflow: "hidden" }}>
-          {chips.map((tag) => (
-            <span key={tag} style={{ flex: "none", height: 28, padding: "0 10px 0 8px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, background: tk.surface2, border: `1px solid ${tk.hairline}`, color: tk.text, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
-              {getTagIcon ? <span style={{ width: 16, height: 16, flex: "none", display: "inline-grid", placeItems: "center", overflow: "hidden" }}>{getTagIcon(tag)}</span> : null}
-              {t ? t(tag) : tag}
-            </span>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 });

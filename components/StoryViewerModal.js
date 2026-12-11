@@ -840,7 +840,7 @@ export default function StoryViewerModal({
                     router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
                   }}
                   className="inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white/90"
-                  style={{ border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.1)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                  style={{ border: "1px solid rgba(255,255,255,0.24)", background: "rgba(0,0,0,0.42)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}
                 >
                   <span className="truncate">{resolvedRestaurant.name}</span>
                 </button>
@@ -860,7 +860,7 @@ export default function StoryViewerModal({
                     router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
                   }}
                   className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white/90"
-                  style={{ border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.1)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                  style={{ border: "1px solid rgba(255,255,255,0.24)", background: "rgba(0,0,0,0.42)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}
                 >
                   @{String(currentStory.taggedUserName).replace(/^@+/, "")}
                 </button>

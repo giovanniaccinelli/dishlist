@@ -698,9 +698,9 @@ export default function StoryViewerModal({
             {currentStories.map((story, idx) => (
               <div key={story.id || idx} className="no-accent-border h-[2.5px] flex-1 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.3)" }}>
                 {idx < storyIndex ? (
-                  <div className="no-accent-border h-full w-full rounded-full bg-white" />
+                  <div className="no-accent-border h-full w-full rounded-full" style={{ background: "#fff" }} />
                 ) : idx === storyIndex ? (
-                  <div className="no-accent-border h-full rounded-full bg-white" style={{ width: progressWidth }} />
+                  <div className="no-accent-border h-full rounded-full" style={{ width: progressWidth, background: "#fff" }} />
                 ) : null}
               </div>
             ))}
@@ -747,6 +747,7 @@ export default function StoryViewerModal({
                   onTouchStart={(e) => e.stopPropagation()}
                   onClick={openViews}
                   className="relative z-50 inline-flex h-10 items-center gap-1.5 px-2 text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
+                  style={{ background: "transparent", border: 0, boxShadow: "none" }}
                   aria-label="Open story views"
                 >
                   <Eye size={18} strokeWidth={2.2} />
@@ -766,6 +767,7 @@ export default function StoryViewerModal({
                     handleDelete();
                   }}
                   className="relative z-50 flex h-10 w-10 items-center justify-center text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
+                  style={{ background: "transparent", border: 0, boxShadow: "none" }}
                   aria-label="Delete story"
                 >
                   <Trash2 size={18} strokeWidth={2.2} />
@@ -783,6 +785,7 @@ export default function StoryViewerModal({
                   onClose?.();
                 }}
                 className="relative z-50 flex h-10 w-10 items-center justify-center text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
+                  style={{ background: "transparent", border: 0, boxShadow: "none" }}
                 aria-label="Close story"
               >
                 <X size={24} strokeWidth={2.2} />
@@ -926,7 +929,8 @@ export default function StoryViewerModal({
                   e.preventDefault();
                   openDish();
                 }}
-                className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pl-4 pr-3 text-[14px] font-semibold text-black"
+                className="flex h-11 shrink-0 items-center gap-1 rounded-full pl-4 pr-3 text-[14px] font-semibold"
+                style={{ background: "#fff", color: "#0b0b0c", border: 0 }}
               >
                 {language === "it" ? "Apri piatto" : "Open dish"}
                 <ChevronRight size={17} strokeWidth={2.6} />

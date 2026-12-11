@@ -6,8 +6,9 @@ import { NextResponse } from "next/server";
 // EXISTING recipes. Every id is checked against the list before it goes back; the app
 // draws the cards from its own data, never from the model.
 
-const DEFAULT_GATEWAY_MODEL = "openai/gpt-5.4-nano";
-const DEFAULT_OPENAI_MODEL = "gpt-5.4-nano";
+// Mini, not nano: nano ignored constraints from earlier turns ("with eggs" -> a salad without).
+const DEFAULT_GATEWAY_MODEL = "openai/gpt-5.4-mini";
+const DEFAULT_OPENAI_MODEL = "gpt-5.4-mini";
 const MAX_CANDIDATES = 400;
 const MAX_RESULTS = 6;
 const MAX_TURNS = 6;
@@ -84,7 +85,9 @@ export async function POST(request) {
   const system = [
     "You are Dishlist's cooking helper. Dishlist is a social app where people post dishes they cooked.",
     "You can ONLY recommend recipes from the RECIPES list below, by their id. Never invent dishes, ids, ingredients or steps.",
-    `Reply in ${languageName}, casual and direct, like a friend who cooks. 'text' = at most 2 short sentences. No emojis, no lists, no headings.`,
+    `Reply in ${languageName}, casual and direct, like a friend who cooks. 'text' = at most 2 short sentences, max 35 words. No emojis, no lists, no headings.`,
+    "Every id you return must satisfy ALL the constraints the user has given so far in the conversation (e.g. 'with eggs' means eggs are in its ingredients, or clearly in its name if it has no list). Check each one; drop any that doesn't fit.",
+    "Only mention dishes that are in 'ids'. Never talk about dishes you are not showing.",
     `'ids' = up to ${MAX_RESULTS} recipes that genuinely fit, best first. Fewer is fine; never pad. If nothing fits, return no ids and say so plainly, suggesting how to rephrase.`,
     "Use the conversation: follow-ups like 'more', 'without meat', 'something lighter' refine the previous answer; don't repeat ids already shown unless asked.",
     "Facts: only state what the recipe data says. Many recipes have no ingredient list or method; if you rely on the name or tags, say 'probably' (or 'probabilmente').",

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot, updateDoc, writeBatch } from "firebase/firestore";
 import { Check, Map as MapIcon, Plus, Search, Trash2, X } from "lucide-react";
 import AuthPromptModal from "../../components/AuthPromptModal";
 import BottomNav from "../../components/BottomNav";
@@ -28,6 +28,7 @@ import {
   normalizeIngredientKey,
   normalizeIngredientName,
 } from "../lib/ingredients";
+import { basesNeedingAlias, foldBase, groupShoppingItems, loadAliases, saveAliases } from "../lib/shoppingGroups";
 
 function normalizeShoppingListDocs(docs = []) {
   return docs
@@ -39,10 +40,14 @@ function normalizeShoppingListDocs(docs = []) {
       return {
         id: key,
         key,
+        docId: docSnap.id,
         name,
         color: data.color || inferIngredientColorId(name),
         count: Math.max(1, Number(data.count || 1)),
         dishIds: Array.isArray(data.dishIds) ? data.dishIds.map((id) => String(id || "")).filter(Boolean) : [],
+        // Manual merge / split from the list (app/lib/shoppingGroups.js).
+        groupKey: typeof data.groupKey === "string" && data.groupKey ? data.groupKey : "",
+        groupLocked: Boolean(data.groupLocked),
       };
     })
     .filter(Boolean)
@@ -140,6 +145,75 @@ export default function ShoppingListPage() {
   }, [user?.uid]);
 
   const ingredientKeys = useMemo(() => new Set(items.map((item) => item.key)), [items]);
+
+  // One row per ingredient: "uova" + "2 uova" + "one egg" -> Uova · 3 pz; amounts summed when
+  // they can be (app/lib/shoppingGroups.js). Names the rules can't place get an AI name once.
+  const [aliases, setAliases] = useState({});
+  const aliasRequestRef = useRef(new Set());
+  useEffect(() => {
+    setAliases(loadAliases());
+  }, []);
+  useEffect(() => {
+    if (!items.length) return;
+    const pending = basesNeedingAlias(items, aliases).filter((name) => !aliasRequestRef.current.has(foldBase(name)));
+    if (!pending.length) return;
+    pending.forEach((name) => aliasRequestRef.current.add(foldBase(name)));
+    fetch("/api/ingredients/canonical", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names: pending }) })
+      .then((response) => response.json())
+      .then((data) => {
+        const map = data?.map || {};
+        setAliases((prev) => {
+          const next = { ...prev };
+          // Cache misses too ("" = keep the rules' grouping) so we don't ask again.
+          pending.forEach((name) => {
+            const value = map[name];
+            next[foldBase(name)] = value && foldBase(value) !== foldBase(name) ? value : "";
+          });
+          saveAliases(next);
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [items, aliases]);
+  const groups = useMemo(() => {
+    const active = Object.fromEntries(Object.entries(aliases).filter(([, value]) => value));
+    return groupShoppingItems(items, active, language === "en" ? "en" : "it");
+  }, [items, aliases, language]);
+  const [groupSheet, setGroupSheet] = useState(null);
+  const pressTimerRef = useRef(null);
+  const startGroupPress = (group) => {
+    window.clearTimeout(pressTimerRef.current);
+    pressTimerRef.current = window.setTimeout(() => setGroupSheet(group), 480);
+  };
+  const cancelGroupPress = () => window.clearTimeout(pressTimerRef.current);
+  const setItemsGrouping = async (targetItems, patch) => {
+    if (!user?.uid || !targetItems.length) return;
+    const batch = writeBatch(db);
+    targetItems.forEach((item) => {
+      batch.update(doc(db, "users", user.uid, "shoppingListItems", item.docId || item.key), patch);
+    });
+    await batch.commit().catch(() => {});
+  };
+  const mergeGroupInto = async (source, target) => {
+    setGroupSheet(null);
+    await setItemsGrouping(source.items, { groupKey: target.key, groupLocked: false });
+  };
+  const splitGroup = async (group) => {
+    setGroupSheet(null);
+    await setItemsGrouping(group.items, { groupKey: "", groupLocked: true });
+  };
+  const resetGroup = async (group) => {
+    setGroupSheet(null);
+    await setItemsGrouping(group.items, { groupKey: "", groupLocked: false });
+  };
+  const removeGroup = async (group) => {
+    if (!user?.uid) return;
+    setSavingKey(`remove:${group.key}`);
+    for (const item of group.items) {
+      await removeShoppingListIngredient(user.uid, item.key || item.id || item.name);
+    }
+    setSavingKey("");
+  };
   const dishesById = useMemo(() => {
     const entries = [];
     dishPool.forEach((dish) => {
@@ -261,7 +335,7 @@ export default function ShoppingListPage() {
     <div className="bottom-nav-spacer h-[100dvh] overflow-y-auto bg-transparent px-4 pt-1 text-black">
       {claudeUI ? (() => {
         const tk = cvTokens(darkMode);
-        const totalCount = items.reduce((sum, item) => sum + Math.max(1, Number(item.count || 1)), 0);
+        const totalCount = groups.length;
         const it = language === "it";
         const thumb = (dish, size, radius) => (
           <span style={{ position: "relative", width: size, height: size, borderRadius: radius, overflow: "hidden", flex: "none", display: "block", background: tk.surface2, border: "1px solid rgba(255,255,255,0.1)" }}>
@@ -314,17 +388,34 @@ export default function ShoppingListPage() {
 
             {items.length ? (
               <GroupedList tk={tk}>
-                {items.map((item, index) => {
-                  const count = Math.max(1, Number(item.count || 1));
-                  const pill = getIngredientPillStyle(item.color || inferIngredientColorId(item.name), true);
+                {groups.map((group, index) => {
+                  const pill = getIngredientPillStyle(group.color || inferIngredientColorId(group.name), true);
+                  const merged = group.items.length > 1;
                   return (
-                    <div key={item.key}>
+                    <div key={group.key}>
                       {index > 0 ? <Divider tk={tk} inset={40} /> : null}
-                      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 10px 12px 16px" }}>
+                      <div
+                        onPointerDown={() => startGroupPress(group)}
+                        onPointerUp={cancelGroupPress}
+                        onPointerLeave={cancelGroupPress}
+                        onPointerCancel={cancelGroupPress}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setGroupSheet(group);
+                        }}
+                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 10px 11px 16px", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" }}
+                      >
                         <span style={{ width: 12, height: 12, borderRadius: 999, background: pill.borderColor || pill.backgroundColor, flex: "none" }} />
-                        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</span>
-                        {count > 1 ? <span style={{ fontSize: 13, fontWeight: 700, color: tk.text3 }}>x{count}</span> : null}
-                        <button type="button" onClick={() => removeIngredient(item)} disabled={Boolean(savingKey)} aria-label={`Remove ${item.name}`} className="no-accent-border" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: "transparent", color: tk.text3, display: "grid", placeItems: "center" }}>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: "block", fontSize: 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</span>
+                          {group.summary || merged ? (
+                            <span style={{ display: "block", marginTop: 2, fontSize: 12.5, color: tk.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {[group.summary, merged ? (it ? `${group.items.length} voci unite` : `${group.items.length} lines merged`) : ""].filter(Boolean).join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                        {group.times > 1 ? <span style={{ fontSize: 13, fontWeight: 700, color: tk.text3 }}>x{group.times}</span> : null}
+                        <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={() => removeGroup(group)} disabled={Boolean(savingKey)} aria-label={`Remove ${group.name}`} className="no-accent-border" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: "transparent", color: tk.text3, display: "grid", placeItems: "center" }}>
                           <X size={16} strokeWidth={2.2} />
                         </button>
                       </div>
@@ -337,6 +428,44 @@ export default function ShoppingListPage() {
                 {it ? "Aggiungi ingredienti a mano o scegli una ricetta." : "Add ingredients manually or choose a recipe."}
               </div>
             )}
+
+            {items.length ? (
+              <div style={{ margin: "8px 4px 0", fontSize: 12, color: tk.text3 }}>
+                {it ? "Tieni premuto un ingrediente per unirlo a un altro o separarlo." : "Press and hold an ingredient to merge it with another or split it."}
+              </div>
+            ) : null}
+
+            {groupSheet ? (
+              <div onClick={() => setGroupSheet(null)} style={{ position: "fixed", inset: 0, zIndex: 110, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                <div onClick={(event) => event.stopPropagation()} style={{ width: "100%", maxWidth: 520, maxHeight: "72dvh", display: "flex", flexDirection: "column", borderRadius: "26px 26px 0 0", background: tk.bg || "#0a0a0b", border: `1px solid ${tk.hairlineStrong}`, padding: "18px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)" }}>
+                  <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.02em" }}>{groupSheet.name}</div>
+                  <div style={{ marginTop: 4, fontSize: 13, color: tk.text3 }}>
+                    {groupSheet.items.map((item) => item.name).join(" · ")}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+                    {groupSheet.items.length > 1 ? (
+                      <button type="button" onClick={() => splitGroup(groupSheet)} className="no-accent-border" style={{ flex: 1, height: 42, borderRadius: 14, border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, fontSize: 14, fontWeight: 700 }}>
+                        {it ? "Separa le voci" : "Split lines"}
+                      </button>
+                    ) : null}
+                    {groupSheet.items.some((item) => item.groupKey || item.groupLocked) ? (
+                      <button type="button" onClick={() => resetGroup(groupSheet)} className="no-accent-border" style={{ flex: 1, height: 42, borderRadius: 14, border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, fontSize: 14, fontWeight: 700 }}>
+                        {it ? "Raggruppa in automatico" : "Group automatically"}
+                      </button>
+                    ) : null}
+                  </div>
+                  <div style={{ margin: "18px 2px 8px", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: tk.text3 }}>{it ? "Unisci con" : "Merge with"}</div>
+                  <div style={{ overflowY: "auto", minHeight: 0, borderRadius: 18, border: `1px solid ${tk.hairline}`, background: tk.surface }}>
+                    {groups.filter((group) => group.key !== groupSheet.key).map((group, index) => (
+                      <button key={group.key} type="button" onClick={() => mergeGroupInto(groupSheet, group)} className="no-accent-border" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px", border: 0, borderTop: index ? `1px solid ${tk.hairline}` : "none", background: "transparent", color: tk.text, textAlign: "left" }}>
+                        <span style={{ fontSize: 15, fontWeight: 650 }}>{group.name}</span>
+                        <span style={{ fontSize: 12.5, color: tk.text3 }}>{group.summary}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {sourceDishes.length ? (
               <div style={{ marginTop: 22 }}>

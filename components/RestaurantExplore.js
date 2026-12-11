@@ -220,7 +220,9 @@ function RatingLine({ restaurant, lang }) {
 function RestaurantCard({ restaurant, tk, lang, onOpen, width, highlightUsers }) {
   const imageUrl = restaurant.cover && hasDishMedia(restaurant.cover) ? getDishImageUrl(restaurant.cover, "thumb") : "";
   const people = highlightUsers?.length ? highlightUsers : restaurant.users;
-  const subtitle = [restaurant.city, Number.isFinite(restaurant.distance) ? formatDistance(restaurant.distance) : ""].filter(Boolean).join(" · ");
+  // Distance only when it helps decide (not "5407 km" to New York).
+  const showDistance = Number.isFinite(restaurant.distance) && restaurant.distance <= 100000;
+  const subtitle = [restaurant.city, showDistance ? formatDistance(restaurant.distance) : ""].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
@@ -239,11 +241,12 @@ function RestaurantCard({ restaurant, tk, lang, onOpen, width, highlightUsers })
         color: tk.text,
         display: "flex",
         flexDirection: "column",
+        alignSelf: "flex-start",
       }}
     >
-      <span style={{ position: "relative", display: "block", width: "100%", aspectRatio: "4 / 3", background: "#1e1e22" }}>
+      <span style={{ position: "relative", display: "block", width: "100%", height: 0, paddingBottom: "75%", overflow: "hidden", background: "#1e1e22" }}>
         {imageUrl ? (
-          <img src={imageUrl} alt="" loading="lazy" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <img src={imageUrl} alt="" loading="lazy" className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
           <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "rgba(255,255,255,0.3)" }}>
             <MapPin size={26} />
@@ -540,7 +543,7 @@ export default function RestaurantExplore({ dishes = [], leaderboardQuestions = 
           </SectionTitle>
           <div
             className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}
+            style={{ display: "flex", alignItems: "flex-start", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "0 16px 4px", scrollSnapType: "x mandatory", scrollPaddingLeft: 16 }}
           >
             {friendsSection.map((restaurant) => (
               <RestaurantCard
@@ -571,7 +574,7 @@ export default function RestaurantExplore({ dishes = [], leaderboardQuestions = 
         </SectionTitle>
         {others.length ? (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, alignItems: "start" }}>
               {others.slice(0, gridLimit).map((restaurant) => (
                 <RestaurantCard key={restaurant.placeId} restaurant={restaurant} tk={tk} lang={lang} onOpen={openRestaurant} />
               ))}

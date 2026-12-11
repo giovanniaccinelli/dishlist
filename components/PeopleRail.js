@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore";
-import { Check, MapPin, UserPlus } from "lucide-react";
+import { Check } from "lucide-react";
 import { db } from "../app/lib/firebase";
 import { deleteFollowActivity, getFollowingForUser, recordFollowActivity } from "../app/lib/firebaseHelpers";
 import { getDishImageUrl } from "../app/lib/dishImage";
@@ -16,7 +16,7 @@ import { SectionHeader } from "./claude/kit";
 // person's best dish photo, big, so their food is the reason to tap; then name, what they
 // eat and where, and Follow right there. Built from the dishes Explore already loaded.
 
-const CARD_WIDTH = 252;
+const CARD_WIDTH = 240;
 const DAY = 24 * 60 * 60 * 1000;
 
 function ownerId(dish) {
@@ -100,54 +100,65 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
       out,
       home: list.length - out,
       city: top(cities),
-      tag: top(tags),
+      tags: Array.from(tags.entries()).sort((x, y) => y[1] - x[1]).map(([tag]) => tag),
       score: list.length + recent * 3 + saves / 4,
     });
   });
   return people.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
+// Calm card: the dish photo carries it. Name + dish count on the photo, a small follow pill
+// in its corner, and one line under it saying what they eat ("Soprattutto pesce e italiano")
+// with where, if known.
 const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, following, onFollow }) {
   const cover = getDishImageUrl(person.cover, "thumb");
-  const reason = [
-    person.tag ? (t ? t(person.tag) : person.tag) : "",
-    person.out > person.home ? (lang === "it" ? "spesso fuori" : "eats out a lot") : lang === "it" ? "cucina a casa" : "cooks at home",
-  ].filter(Boolean).join(" · ");
+  const label = (tag) => String(t ? t(tag) : tag).toLowerCase();
+  const tags = person.tags.slice(0, 2).map(label);
+  const what = tags.length ? `${lang === "it" ? "Soprattutto" : "Mostly"} ${tags.join(lang === "it" ? " e " : " and ")}` : "";
   return (
-    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", borderRadius: 24, overflow: "hidden", background: tk.surface, border: `1px solid ${tk.hairline}` }}>
-      <Link href={`/profile/${encodeURIComponent(person.id)}`} onClick={() => trackEvent("explore_people_open", { person: person.id })} className="no-accent-border" style={{ display: "block", position: "relative", height: 210, textDecoration: "none" }}>
-        <img src={cover} alt={person.cover?.name || ""} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-        <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%)" }} />
-        <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ width: 42, height: 42, flex: "none", borderRadius: 999, overflow: "hidden", border: "2px solid #fff", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 17 }}>
-            {photo || person.photo ? <img src={photo || person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
-          </span>
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 16.5, fontWeight: 800, color: "#fff", letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
-            <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,0.78)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {person.count} {lang === "it" ? "piatti" : "dishes"}
+    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", gap: 9 }}>
+      <div style={{ position: "relative", height: 220, borderRadius: 22, overflow: "hidden", background: tk.surface2 }}>
+        <Link href={`/profile/${encodeURIComponent(person.id)}`} onClick={() => trackEvent("explore_people_open", { person: person.id })} className="no-accent-border" style={{ position: "absolute", inset: 0, display: "block" }}>
+          <img src={cover} alt={person.cover?.name || ""} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.72) 100%)" }} />
+          <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ width: 38, height: 38, flex: "none", borderRadius: 999, overflow: "hidden", border: "2px solid rgba(255,255,255,0.9)", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 15 }}>
+              {photo || person.photo ? <img src={photo || person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
+            </span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#fff", letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
+              <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,0.75)" }}>
+                {person.count} {lang === "it" ? "piatti" : "dishes"}
+              </span>
             </span>
           </span>
-        </span>
-      </Link>
-      <div style={{ padding: "11px 12px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ minHeight: 34, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 13, fontWeight: 650, color: tk.text2, textTransform: "capitalize", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{reason}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", visibility: person.city ? "visible" : "hidden" }}>
-            <MapPin size={12} color="#ff6b6b" style={{ flex: "none" }} />
-            {lang === "it" ? "Mangia a" : "Eats in"} {person.city || "-"}
-          </span>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={() => onFollow(person)}
+          aria-pressed={following}
           className="no-accent-border"
-          style={{ height: 38, borderRadius: 12, border: following ? `1px solid ${tk.hairlineStrong}` : 0, background: following ? "transparent" : "#2bd36b", color: following ? tk.text2 : "#04140a", fontSize: 14, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{
+            position: "absolute", top: 10, right: 10, height: 30, padding: following ? "0 10px" : "0 12px", borderRadius: 999,
+            border: "1px solid rgba(255,255,255,0.28)", background: following ? "rgba(255,255,255,0.92)" : "rgba(10,10,11,0.55)",
+            color: following ? "#0a0a0b" : "#fff", fontSize: 13, fontWeight: 750, display: "inline-flex", alignItems: "center", gap: 5,
+          }}
         >
-          {following ? <Check size={15} strokeWidth={3} /> : <UserPlus size={15} strokeWidth={2.6} />}
+          {following ? <Check size={14} strokeWidth={3} /> : null}
           {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
         </button>
       </div>
+      {what || person.city ? (
+        <div style={{ padding: "0 2px", fontSize: 13.5, lineHeight: 1.3, color: tk.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {what}
+          {person.city ? (
+            <span style={{ color: tk.text3 }}>
+              {what ? " · " : ""}
+              {person.city}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 });

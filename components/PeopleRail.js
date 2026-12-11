@@ -57,7 +57,7 @@ function top(map) {
   return best;
 }
 
-export function buildPeople(dishes = [], excludeIds = new Set()) {
+export function buildPeople(dishes = [], excludeIds = new Set(), seed = Math.random()) {
   const byOwner = new Map();
   dishes.forEach((dish) => {
     const id = ownerId(dish);
@@ -105,7 +105,15 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
       score: list.length + recent * 3 + saves / 4,
     });
   });
-  return people.sort((a, b) => b.score - a.score).slice(0, 24);
+  // Shuffled on every visit (seed picked per mount) so the row never looks the same twice,
+  // but stays put while you're looking at it.
+  const rank = (id) => {
+    let h = Math.floor(seed * 2147483647) ^ 0x9e3779b9;
+    const str = String(id);
+    for (let i = 0; i < str.length; i += 1) h = Math.imul(h ^ str.charCodeAt(i), 2654435761);
+    return (h >>> 0) / 4294967296;
+  };
+  return people.sort((a, b) => rank(a.ownerId ?? a.id) - rank(b.ownerId ?? b.id)).slice(0, 24);
 }
 
 // Vibe tags say little about someone's taste; prefer food tags (pasta, pesce, italiano...).
@@ -208,12 +216,13 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
 
   // People already followed when the page opened are left out; ones followed here stay
   // visible (with "Segui già") so the row doesn't jump.
+  const [shuffleSeed] = useState(() => Math.random());
   const people = useMemo(() => {
     if (!followingIds) return [];
     const exclude = new Set(followingIds);
     if (user?.uid) exclude.add(user.uid);
-    return buildPeople(dishes, exclude);
-  }, [dishes, followingIds, user?.uid]);
+    return buildPeople(dishes, exclude, shuffleSeed);
+  }, [dishes, followingIds, user?.uid, shuffleSeed]);
 
   // Dishes rarely carry the owner's photo: read it from each person's profile (max 24 reads).
   const [photos, setPhotos] = useState({});

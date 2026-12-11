@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Eye, Trash2, X } from "lucide-react";
+import { ChevronRight, Eye, MapPin, MessageCircle, Trash2, X } from "lucide-react";
 import CommentsModal from "./CommentsModal";
 import { addCommentToStory, deleteStoryCommentThread, getCommentsForStory, getUsersByIds } from "../app/lib/firebaseHelpers";
 import { DEFAULT_DISH_IMAGE, getDishImageUrl, isDishVideo } from "../app/lib/dishImage";
@@ -688,28 +688,27 @@ export default function StoryViewerModal({
                   }}
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/30" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-black/60 via-black/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
 
           <div
-            className="absolute left-4 right-4 z-40 flex gap-1"
-            style={{ top: "calc(var(--app-top-nav-offset) + 0.2rem)" }}
+            className="absolute left-3 right-3 z-40 flex gap-[3px]"
+            style={{ top: "calc(var(--app-top-nav-offset) + 0.25rem)" }}
           >
             {currentStories.map((story, idx) => (
-              <div key={story.id || idx} className="story-progress-track no-accent-border h-1 flex-1 rounded-full overflow-hidden">
+              <div key={story.id || idx} className="no-accent-border h-[2.5px] flex-1 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.3)" }}>
                 {idx < storyIndex ? (
-                  <div className="story-progress-fill no-accent-border h-full w-full rounded-full" />
+                  <div className="no-accent-border h-full w-full rounded-full bg-white" />
                 ) : idx === storyIndex ? (
-                  <div className="story-progress-fill no-accent-border h-full rounded-full" style={{ width: progressWidth }} />
-                ) : (
-                  <div className="no-accent-border h-full w-0 rounded-full bg-transparent" />
-                )}
+                  <div className="no-accent-border h-full rounded-full bg-white" style={{ width: progressWidth }} />
+                ) : null}
               </div>
             ))}
           </div>
 
           <div
-            className="absolute left-4 right-4 z-40 flex items-center justify-between text-white"
-            style={{ top: "calc(var(--app-top-nav-offset) + 1.1rem)" }}
+            className="absolute left-3 right-2 z-40 flex items-center justify-between text-white"
+            style={{ top: "calc(var(--app-top-nav-offset) + 0.95rem)" }}
           >
             <button
               type="button"
@@ -724,36 +723,21 @@ export default function StoryViewerModal({
                 onClose?.();
                 router.push(currentUser?.uid && currentUser.uid === currentGroup.ownerId ? "/profile" : `/profile/${currentGroup.ownerId}`);
               }}
-              className="flex min-w-0 items-center gap-3 text-left"
+              className="flex min-w-0 items-center gap-2.5 text-left"
             >
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-white/20 flex items-center justify-center font-semibold">
+              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white/20 text-sm font-semibold flex items-center justify-center" style={{ boxShadow: "0 0 0 1.5px rgba(255,255,255,0.85)" }}>
                 {currentGroup?.ownerPhotoURL ? (
                   <img src={currentGroup.ownerPhotoURL} alt={currentGroup.ownerName || "User"} className="w-full h-full object-cover" />
                 ) : (
                   (currentGroup?.ownerName?.[0] || "U").toUpperCase()
                 )}
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{currentGroup?.ownerName || "User"}</div>
-                <div className="text-xs text-white/70 truncate">
-                  {storyMealTagLabel ? (
-                    <span
-                      className="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold normal-case tracking-0"
-                      style={{
-                        backgroundColor: storyMealTagOption?.bg || "#102818",
-                        borderColor: `${storyMealTagOption?.color || "#22C55E"}BF`,
-                        color: storyMealTagOption?.text || "#BBF7D0",
-                      }}
-                    >
-                      {storyMealTagLabel}
-                    </span>
-                  ) : (
-                    publishedAtLabel || (groups.length > 1 ? `${groupIndex + 1}/${groups.length}` : t("Story"))
-                  )}
-                </div>
+              <div className="flex min-w-0 items-baseline gap-2 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">
+                <span className="truncate text-[15px] font-semibold">{currentGroup?.ownerName || "User"}</span>
+                {publishedAtLabel ? <span className="shrink-0 text-[13px] font-medium text-white/65">{publishedAtLabel}</span> : null}
               </div>
             </button>
-              <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1">
               {canDelete ? (
                 <button
                   type="button"
@@ -762,11 +746,11 @@ export default function StoryViewerModal({
                   onMouseDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                   onClick={openViews}
-                  className="relative z-50 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-white"
+                  className="relative z-50 inline-flex h-10 items-center gap-1.5 px-2 text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
                   aria-label="Open story views"
                 >
-                  <Eye size={15} />
-                  <span className="text-xs font-semibold">{Math.max((currentStory?.viewedBy || []).length - 1, 0)}</span>
+                  <Eye size={18} strokeWidth={2.2} />
+                  <span className="text-[13px] font-semibold">{Math.max((currentStory?.viewedBy || []).length - 1, 0)}</span>
                 </button>
               ) : null}
               {canDelete ? (
@@ -781,10 +765,10 @@ export default function StoryViewerModal({
                     e.preventDefault();
                     handleDelete();
                   }}
-                  className="relative z-50 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center"
+                  className="relative z-50 flex h-10 w-10 items-center justify-center text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
                   aria-label="Delete story"
                 >
-                  <Trash2 size={17} />
+                  <Trash2 size={18} strokeWidth={2.2} />
                 </button>
               ) : null}
               <button
@@ -798,17 +782,17 @@ export default function StoryViewerModal({
                   e.preventDefault();
                   onClose?.();
                 }}
-                className="relative z-50 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"
+                className="relative z-50 flex h-10 w-10 items-center justify-center text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
                 aria-label="Close story"
               >
-                <X size={18} />
+                <X size={24} strokeWidth={2.2} />
               </button>
             </div>
           </div>
 
           <div
-            className="absolute left-0 bottom-24 z-10 w-1/3"
-            style={{ top: "calc(var(--app-top-nav-offset) + 5.5rem)" }}
+            className="absolute left-0 z-10 w-1/3"
+            style={{ top: "calc(var(--app-top-nav-offset) + 4.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
           >
             <button
               type="button"
@@ -820,8 +804,8 @@ export default function StoryViewerModal({
             />
           </div>
           <div
-            className="absolute right-0 bottom-24 z-10 w-1/3"
-            style={{ top: "calc(var(--app-top-nav-offset) + 5.5rem)" }}
+            className="absolute right-0 z-10 w-2/3"
+            style={{ top: "calc(var(--app-top-nav-offset) + 4.5rem)", bottom: "calc(env(safe-area-inset-bottom) + 13rem)" }}
           >
             <button
               type="button"
@@ -833,95 +817,104 @@ export default function StoryViewerModal({
             />
           </div>
 
-          <div className="absolute bottom-24 left-0 right-0 z-40 p-5 text-white">
-            <h2 className="text-2xl font-bold leading-tight">
+          <div className="absolute left-0 right-0 z-40 px-4 text-white" style={{ bottom: "calc(env(safe-area-inset-bottom) + 18px)" }}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {storyMealTagLabel ? (
+                <span
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold"
+                  style={{ background: "rgba(0,0,0,0.38)", color: "#fff", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ background: storyMealTagOption?.color || "#22C55E" }} />
+                  {storyMealTagLabel}
+                </span>
+              ) : null}
+              {resolvedRestaurant?.name ? (
+                <button
+                  type="button"
+                  data-no-story-pause="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (!resolvedRestaurant?.placeId) return;
+                    onClose?.();
+                    router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
+                  }}
+                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-white"
+                  style={{ background: "rgba(0,0,0,0.38)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                >
+                  <MapPin size={13} strokeWidth={2.6} className="shrink-0 text-[#ff5a5a]" />
+                  <span className="truncate">{resolvedRestaurant.name}</span>
+                </button>
+              ) : null}
+              {currentStory.taggedUserName ? (
+                <button
+                  type="button"
+                  data-no-story-pause="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (!currentStory.taggedUserId) return;
+                    onClose?.();
+                    router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
+                  }}
+                  className="inline-flex h-7 items-center rounded-full px-2.5 text-[12px] font-semibold text-white"
+                  style={{ background: "rgba(0,0,0,0.38)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+                >
+                  @{String(currentStory.taggedUserName).replace(/^@+/, "")}
+                </button>
+              ) : null}
+            </div>
+            <div className="cv-story-title mt-2.5 line-clamp-3 text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.02em] [text-shadow:0_2px_14px_rgba(0,0,0,0.45)]">
               {resolvedStoryName}
-            </h2>
-            {resolvedRestaurant?.name ? (
-              <button
-                type="button"
-                data-no-story-pause="true"
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseDown={(e) => e.stopPropagation()}
-                onTouchStart={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  if (!resolvedRestaurant?.placeId) return;
-                  onClose?.();
-                  router.push(`/map?placeId=${encodeURIComponent(resolvedRestaurant.placeId)}`);
-                }}
-                className="mt-2 inline-flex items-center rounded-full border border-white/18 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm"
-              >
-                {resolvedRestaurant.name}
-              </button>
-            ) : null}
-            {currentStory.taggedUserName ? (
-              <button
-                type="button"
-                data-no-story-pause="true"
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseDown={(e) => e.stopPropagation()}
-                onTouchStart={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  if (!currentStory.taggedUserId) return;
-                  onClose?.();
-                  router.push(currentUser?.uid && currentUser.uid === currentStory.taggedUserId ? "/profile" : `/profile/${currentStory.taggedUserId}`);
-                }}
-                className="mt-2 inline-flex items-center rounded-full border border-white/20 bg-white/12 px-3 py-1 text-[11px] font-semibold text-white/92 backdrop-blur-sm"
-              >
-                @{String(currentStory.taggedUserName).replace(/^@+/, "")}
-              </button>
-            ) : null}
+            </div>
             {currentStory.description ? (
-              <p className="mt-2 text-sm text-white/80 line-clamp-3">
+              <p className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-white/80">
                 {currentStory.description}
               </p>
             ) : null}
-            <div className="mt-2">
-              {previewComment ? (
-                <button
-                  type="button"
-                  data-no-story-pause="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={openComments}
-                  className="flex items-center gap-1.5 text-left text-xs text-white/88 underline-offset-2 hover:underline"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/18 text-[9px] font-bold text-white/88">
-                    {previewComment.userPhotoURL ? (
-                      <img
-                        src={previewComment.userPhotoURL}
-                        alt={previewComment.userName || "User"}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      (previewComment.userName?.[0] || "U").toUpperCase()
-                    )}
-                  </span>
-                  <span className="min-w-0 truncate text-[11px] text-white/88">
-                    <span className="font-semibold text-white/88">{previewComment.userName || "User"}:</span>{" "}
-                    {previewComment.text}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  data-no-story-pause="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={openComments}
-                  className="text-left text-xs text-white/72"
-                >
-                  {t("Be the first to comment")}
-                </button>
-              )}
-            </div>
-            <div className="mt-4 flex justify-end">
+            {previewComment ? (
+              <button
+                type="button"
+                data-no-story-pause="true"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={openComments}
+                className="mt-2.5 flex max-w-full items-center gap-2 text-left"
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 text-[9px] font-bold">
+                  {previewComment.userPhotoURL ? (
+                    <img src={previewComment.userPhotoURL} alt={previewComment.userName || "User"} className="h-full w-full object-cover" />
+                  ) : (
+                    (previewComment.userName?.[0] || "U").toUpperCase()
+                  )}
+                </span>
+                <span className="min-w-0 truncate text-[13px] text-white/85">
+                  <span className="font-semibold text-white">{previewComment.userName || "User"}</span>{" "}
+                  {previewComment.text}
+                </span>
+              </button>
+            ) : null}
+            <div className="mt-3.5 flex items-center gap-2">
+              <button
+                type="button"
+                data-no-story-pause="true"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={openComments}
+                className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 text-left text-[14px] text-white/70"
+                style={{ border: "1px solid rgba(255,255,255,0.32)", background: "rgba(0,0,0,0.22)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+              >
+                <MessageCircle size={17} strokeWidth={2.2} className="shrink-0 text-white/80" />
+                <span className="truncate">{previewComment ? (language === "it" ? "Aggiungi un commento" : "Add a comment") : t("Be the first to comment")}</span>
+              </button>
               <button
                 type="button"
                 data-no-story-pause="true"
@@ -933,9 +926,10 @@ export default function StoryViewerModal({
                   e.preventDefault();
                   openDish();
                 }}
-                className="rounded-full bg-white/14 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md border border-white/15"
+                className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pl-4 pr-3 text-[14px] font-semibold text-black"
               >
-                {t("More")}
+                {language === "it" ? "Apri piatto" : "Open dish"}
+                <ChevronRight size={17} strokeWidth={2.6} />
               </button>
             </div>
           </div>

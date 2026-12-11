@@ -435,6 +435,9 @@ export default function Feed() {
   const [followingLoading, setFollowingLoading] = useState(() => !initialHasCompleteFeedCache && Boolean(userId));
   const [followingResolved, setFollowingResolved] = useState(() => Boolean(!userId || initialFeedCache));
   const [followingResetting, setFollowingResetting] = useState(false);
+  // Bumped when a fresh Following deck is built, so the deck restarts at its first card
+  // (the newest unseen dish) instead of a position remembered from an older order.
+  const [followingDeckVersion, setFollowingDeckVersion] = useState(0);
   const [viewedDishIds, setViewedDishIds] = useState([]);
   const [viewedDishCounts, setViewedDishCounts] = useState({});
   const [viewedHydrated, setViewedHydrated] = useState(false);
@@ -1046,9 +1049,14 @@ export default function Feed() {
           const eligiblePublicItems = publicItems.filter((dish) => !savedOrOwnedIds.has(String(dish.id)));
           const feedCandidates = getLeastSeenItems(eligiblePublicItems);
           const forYou = keepFewestViewsFirst(buildForYouFeed(feedCandidates, tagCounts, followedSet, representativeTags), seenCounts);
+          // Following = only people you follow: dishes you haven't seen yet, newest first, then
+          // the ones you've seen, newest first. (It used to fall back to everyone's dishes when
+          // none matched, and to drop seen dishes entirely.)
           const matchedFollowingItems = eligiblePublicItems.filter((dish) => isFromFollowedUser(dish, followedSet));
-          const followingSourceItems = matchedFollowingItems.length || !nextFollowingIds.length ? matchedFollowingItems : eligiblePublicItems;
-          following = keepFewestViewsFirst(sortNewest(getLeastSeenItems(followingSourceItems.filter((dish) => !savedOrOwnedIds.has(String(dish.id))))), seenCounts);
+          following = [
+            ...sortNewest(matchedFollowingItems.filter((dish) => !seenIds.has(String(dish.id)))),
+            ...sortNewest(matchedFollowingItems.filter((dish) => seenIds.has(String(dish.id)))),
+          ];
           setFollowingIds(expandedFollowingIds);
           setForYouDeck(forYou);
           requestAiFeedOrder({ deck: forYou, tagCounts, followedSet, representativeTags }).then((orderedIds) => {
@@ -1060,6 +1068,10 @@ export default function Feed() {
             });
           });
           setFollowingDeck(following);
+          // Start from the top of the fresh deck (the cached position belonged to an older order).
+          setFollowingIndex(0);
+          setFollowingIndexByMode({});
+          setFollowingDeckVersion((version) => version + 1);
           setFollowingLoading(false);
           setFollowingResolved(true);
         }
@@ -1424,7 +1436,15 @@ export default function Feed() {
         const followedSet = new Set(expandedFollowingIds);
         setFollowingIds(expandedFollowingIds);
         const matchedFollowingItems = ordered.filter((dish) => isFromFollowedUser(dish, followedSet));
-        setFollowingDeck(shuffleArray(sortNewest(matchedFollowingItems.length || !expandedFollowingIds.length ? matchedFollowingItems : ordered)));
+        const seenNow = new Set(getStoredViewedDishIds().map(String));
+        const byNewest = (items) => items.slice().sort((a, b) => (b?.createdAt?.seconds || 0) - (a?.createdAt?.seconds || 0));
+        // Same order as on load: unseen newest first, then seen newest first. No shuffle, and
+        // never other people's dishes.
+        setFollowingDeck([
+          ...byNewest(matchedFollowingItems.filter((dish) => !seenNow.has(String(dish.id)))),
+          ...byNewest(matchedFollowingItems.filter((dish) => seenNow.has(String(dish.id)))),
+        ]);
+        setFollowingDeckVersion((version) => version + 1);
         setFollowingIndex(0);
         setFollowingIndexByMode((prev) => ({ ...(prev || {}), [selectedDishMode]: 0 }));
         setFollowingLoading(false);
@@ -2114,7 +2134,7 @@ export default function Feed() {
           ) : (
             sliceModeEnabled ? (
               <VerticalFeedScroll
-                feedKey={`following-${selectedDishMode}-${filterVersion}-${excludedTags.join("|")}-${selectedDishMode === DISH_MODE_RESTAURANT ? `${currentLocationStatus}-${Number(currentLocation?.lat || 0).toFixed(4)}-${Number(currentLocation?.lng || 0).toFixed(4)}` : "no-geo"}`}
+                feedKey={`following-v${followingDeckVersion}-${selectedDishMode}-${filterVersion}-${excludedTags.join("|")}-${selectedDishMode === DISH_MODE_RESTAURANT ? `${currentLocationStatus}-${Number(currentLocation?.lat || 0).toFixed(4)}-${Number(currentLocation?.lng || 0).toFixed(4)}` : "no-geo"}`}
                 dishes={orderedFollowing}
                 initialIndex={currentFollowingIndex}
                 onIndexChange={(index, card) => {
@@ -2135,7 +2155,7 @@ export default function Feed() {
             ) : (
               <SwipeDeck
                 ref={followingDeckRef}
-                key={`following-${selectedDishMode}-${filterVersion}-${excludedTags.join("|")}-${selectedDishMode === DISH_MODE_RESTAURANT ? `${currentLocationStatus}-${Number(currentLocation?.lat || 0).toFixed(4)}-${Number(currentLocation?.lng || 0).toFixed(4)}` : "no-geo"}`}
+                key={`following-v${followingDeckVersion}-${selectedDishMode}-${filterVersion}-${excludedTags.join("|")}-${selectedDishMode === DISH_MODE_RESTAURANT ? `${currentLocationStatus}-${Number(currentLocation?.lat || 0).toFixed(4)}-${Number(currentLocation?.lng || 0).toFixed(4)}` : "no-geo"}`}
 	                dishes={orderedFollowing}
 	                preserveContinuity
 	                initialIndex={currentFollowingIndex}

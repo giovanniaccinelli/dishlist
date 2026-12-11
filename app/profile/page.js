@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { setClaudeStackEnabled, setClaudeUIEnabled, useClaudeStackEnabled, useClaudeUIEnabled } from "../lib/claudeUI";
+import { setClaudeStackEnabled, setClaudeUIEnabled, setProfileV2Enabled, useClaudeStackEnabled, useClaudeUIEnabled, useProfileV2Enabled } from "../lib/claudeUI";
+import ProfileV2 from "../../components/ProfileV2";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
 import DishPickerSheet from "../../components/claude/DishPickerSheet";
@@ -932,6 +933,8 @@ export default function Profile() {
   const [profileMapDish, setProfileMapDish] = useState(null);
   const [coloredCardsEnabled, setColoredCardsEnabled] = useState(false);
   const claudeUIEnabled = useClaudeUIEnabled();
+  const profileV2Setting = useProfileV2Enabled();
+  const profileV2 = profileV2Setting && claudeUIEnabled;
   const claudeStackEnabled = useClaudeStackEnabled();
   const [toast, setToast] = useState("");
   const [toastVariant, setToastVariant] = useState("success");
@@ -3526,7 +3529,7 @@ export default function Profile() {
           </button>
         </div>
       </div>
-      <div className={`cv-profile-hero mb-4 ${claudeUIEnabled && !showingDishlistOverview ? "hidden" : ""}`}>
+      <div className={`cv-profile-hero mb-4 ${(claudeUIEnabled && !showingDishlistOverview) || (profileV2 && showingDishlistOverview) ? "hidden" : ""}`}>
         <div className="cv-profile-hero__row flex items-start gap-4">
           <div className="relative shrink-0">
             <button
@@ -3629,7 +3632,29 @@ export default function Profile() {
         </div>
       ) : (
         <>
-          {showingDishlistOverview ? (
+          {profileV2 && showingDishlistOverview && !dishlistManagementMode ? (
+            <ProfileV2
+              tk={cvTokens(true)}
+              t={t}
+              language={language}
+              displayName={effectiveDisplayName || t("My Profile")}
+              photoURL={effectiveProfilePhotoURL}
+              bio={profileMeta.bio}
+              hasStories={hasStories}
+              counts={profileCounts}
+              dishlists={allDishlists}
+              allDishes={allDishesCollection}
+              uploadedDishes={uploadedDishes}
+              restaurantGroupsCount={uploadedRestaurantGroups.length}
+              onOpenStories={() => setStoriesOpen(true)}
+              onAddStory={() => setStoryActionOpen(true)}
+              onOpenConnections={openConnections}
+              onSelectDishlist={selectDishlist}
+              onOpenMap={() => setProfileMapOpen(true)}
+              onCreateDishlist={handleOpenCreateDishlist}
+            />
+          ) : null}
+          {showingDishlistOverview && !(profileV2 && !dishlistManagementMode) ? (
             <div className={`mx-auto w-full max-w-3xl px-2 ${profileMapPreviewOpen ? "mb-4" : "mb-2"}`}>
               <div className="flex items-center justify-between gap-3 leading-none">
                 <div className="flex min-w-0 items-center gap-2">
@@ -3661,7 +3686,7 @@ export default function Profile() {
             </div>
           ) : null}
 
-          {showingDishlistOverview ? (
+          {showingDishlistOverview && !(profileV2 && !dishlistManagementMode) ? (
             <div className="mx-auto w-full max-w-3xl px-2 pb-4">
               {dishlistManagementMode ? (
                 <div className="mb-3 flex items-center justify-between rounded-[1rem] border border-[#E64646]/35 bg-[#E64646]/12 px-3 py-2 text-sm font-bold text-[#FF8A8A]">
@@ -4455,6 +4480,25 @@ export default function Profile() {
                     claudeStackEnabled ? "bg-[#2BD36B]" : "bg-black/14"
                   }`}>
                     <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${claudeStackEnabled ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProfileV2Enabled(!profileV2Setting)}
+                  className={`claude-ui-toggle no-accent-border mt-3 flex w-full items-center justify-between rounded-[1.45rem] p-4 text-left ${
+                    darkMode ? "bg-[#141414] text-white" : "bg-white text-black"
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold">{language === "it" ? "Profilo nuovo" : "New profile"}</div>
+                    <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
+                      {language === "it" ? "Il profilo ripensato da zero, attorno al tuo gusto" : "The profile rethought from scratch, around your taste"}
+                    </div>
+                  </div>
+                  <span className={`no-accent-border flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition ${
+                    profileV2Setting ? "bg-[#2BD36B]" : "bg-black/14"
+                  }`}>
+                    <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${profileV2Setting ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
                   </span>
                 </button>
               </section>

@@ -99,3 +99,40 @@ export function useClaudeStackEnabled() {
   }, []);
   return claudeUI && enabled;
 }
+
+// "Profilo nuovo": the own profile rethought from scratch (components/ProfileV2.js).
+// Opt-in from Settings, default OFF; only works with the Claude version on.
+export const PROFILE_V2_STORAGE_KEY = "dishlist:profile-v2";
+export const PROFILE_V2_CHANGE_EVENT = "dishlist:profile-v2-change";
+
+export function isProfileV2Enabled() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PROFILE_V2_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setProfileV2Enabled(enabled) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROFILE_V2_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {}
+  window.dispatchEvent(new CustomEvent(PROFILE_V2_CHANGE_EVENT, { detail: enabled ? "1" : "0" }));
+}
+
+export function useProfileV2Enabled() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const sync = () => setEnabled(isProfileV2Enabled());
+    sync();
+    window.addEventListener(PROFILE_V2_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(PROFILE_V2_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  return enabled;
+}

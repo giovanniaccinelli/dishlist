@@ -6,9 +6,10 @@ import { NextResponse } from "next/server";
 // EXISTING recipes. Every id is checked against the list before it goes back; the app
 // draws the cards from its own data, never from the model.
 
-// Mini, not nano: nano ignored constraints from earlier turns ("with eggs" -> a salad without).
-const DEFAULT_GATEWAY_MODEL = "openai/gpt-5.4-mini";
-const DEFAULT_OPENAI_MODEL = "gpt-5.4-mini";
+// Mini first (better at keeping constraints across turns); the gateway's free tier refuses it
+// with a 403, then nano answers. Buying AI Gateway credit switches this to mini with no change.
+const GATEWAY_MODELS = ["openai/gpt-5.4-mini", "openai/gpt-5.4-nano"];
+const OPENAI_MODELS = ["gpt-5.4-mini", "gpt-5.4-nano"];
 const MAX_CANDIDATES = 400;
 const MAX_RESULTS = 6;
 const MAX_TURNS = 6;
@@ -77,7 +78,7 @@ export async function POST(request) {
   if (!token) return NextResponse.json({ text: "", ids: [], reason: "missing_ai_key" });
 
   const endpoint = useGateway ? "https://ai-gateway.vercel.sh/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
-  const model = process.env.RECIPE_CHAT_AI_MODEL || (useGateway ? DEFAULT_GATEWAY_MODEL : DEFAULT_OPENAI_MODEL);
+  const models = process.env.RECIPE_CHAT_AI_MODEL ? [process.env.RECIPE_CHAT_AI_MODEL] : useGateway ? GATEWAY_MODELS : OPENAI_MODELS;
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), 12000);
   const languageName = language === "en" ? "English" : "Italian";
@@ -93,7 +94,8 @@ export async function POST(request) {
     "Facts: only state what the recipe data says. Many recipes have no ingredient list or method; if you rely on the name or tags, say 'probably' (or 'probabilmente').",
     "Time/difficulty: there is no time field. Judge it only from the actual method text (rising, marinating, slow cooking make it long), and always word it as an estimate. Without a method, don't claim it.",
     "Off-topic questions (not about food or what to cook): answer in one sentence that you only help choose what to cook on Dishlist, no ids.",
-    'Output strict JSON: {"text": "...", "ids": ["..."]}',
+    "Before choosing, list the user's constraints so far (e.g. 'light', 'no fish', 'with eggs'). For each candidate write in 'fits' the concrete evidence from its data for EVERY constraint (e.g. 'uova in ingredients; no fish; salad'). If you can't find evidence for a constraint, don't pick it.",
+    'Output strict JSON: {"constraints": ["..."], "picks": [{"id": "...", "fits": "..."}], "text": "..."}. Write \'text\' last, about the picks only.',
   ].join(" ");
 
   const conversation = turns.map((turn) => ({
@@ -102,31 +104,38 @@ export async function POST(request) {
   }));
 
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: 500,
-        messages: [
-          { role: "system", content: `${system}\n\nRECIPES: ${JSON.stringify(candidates)}` },
-          ...conversation,
-        ],
-      }),
-      signal: abortController.signal,
-    });
+    let response = null;
+    let model = models[0];
+    for (const candidateModel of models) {
+      model = candidateModel;
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1200,
+          messages: [
+            { role: "system", content: `${system}\n\nRECIPES: ${JSON.stringify(candidates)}` },
+            ...conversation,
+          ],
+        }),
+        signal: abortController.signal,
+      });
+      // 401/403/404: model not available on this plan -> try the next one.
+      if (![401, 403, 404].includes(response.status)) break;
+    }
 
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
-      console.warn("Recipe chat AI failed:", response.status, detail.slice(0, 240));
+      console.warn("Recipe chat AI failed:", model, response.status, detail.slice(0, 240));
       return NextResponse.json({ text: "", ids: [], reason: "provider_error" });
     }
     const result = await response.json();
     const parsed = safeParseJson(result?.choices?.[0]?.message?.content || "");
     const allowed = new Set(candidates.map((dish) => dish.id));
     const seen = new Set();
-    const ids = (Array.isArray(parsed?.ids) ? parsed.ids : [])
+    const rawIds = Array.isArray(parsed?.picks) ? parsed.picks.map((pick) => pick?.id) : Array.isArray(parsed?.ids) ? parsed.ids : [];
+    const ids = rawIds
       .map((id) => clean(id, 80))
       .filter((id) => {
         if (!allowed.has(id) || seen.has(id)) return false;

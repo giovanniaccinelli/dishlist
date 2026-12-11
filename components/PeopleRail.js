@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore";
-import { Check, MapPin, Plus } from "lucide-react";
+import { Check, MapPin, Plus, Users } from "lucide-react";
 import { db } from "../app/lib/firebase";
 import { deleteFollowActivity, getFollowingForUser, recordFollowActivity } from "../app/lib/firebaseHelpers";
 import { getDishImageUrl } from "../app/lib/dishImage";
@@ -68,7 +68,7 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
   const now = Date.now();
   const people = [];
   byOwner.forEach((list, id) => {
-    if (list.length < 3) return;
+    if (list.length < 1) return;
     const named = list.find((dish) => ownerName(dish)) || list[0];
     const name = ownerName(named);
     if (!name || name === "Unknown") return;
@@ -105,7 +105,7 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
       score: list.length + recent * 3 + saves / 4,
     });
   });
-  return people.sort((a, b) => b.score - a.score).slice(0, 10);
+  return people.sort((a, b) => b.score - a.score).slice(0, 24);
 }
 
 // Vibe tags say little about someone's taste; prefer food tags (pasta, pesce, italiano...).
@@ -125,12 +125,12 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
   const href = `/profile/${encodeURIComponent(person.id)}`;
   const open = () => trackEvent("explore_people_open", { person: person.id });
   const tile = (dish, style) => (
-    <span key={dish.id} style={{ position: "relative", overflow: "hidden", background: tk.surface2, ...style }}>
+    <span key={dish.id} style={{ position: "relative", overflow: "hidden", borderRadius: 14, background: tk.surface2, ...style }}>
       <img src={getDishImageUrl(dish, "thumb")} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
     </span>
   );
   return (
-    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", gap: 11, padding: 12, borderRadius: 24, background: tk.surface, border: `1px solid ${tk.hairline}`, boxSizing: "border-box" }}>
+    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", gap: 11, padding: 12, borderRadius: 24, background: "radial-gradient(120% 70% at 0% 0%, rgba(63,181,255,0.16) 0%, rgba(63,181,255,0) 60%), linear-gradient(180deg, #17181c 0%, #111114 100%)", border: "1px solid rgba(63,181,255,0.18)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <Link href={href} onClick={open} className="no-accent-border" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, color: tk.text, textDecoration: "none" }}>
           <span style={{ width: 44, height: 44, flex: "none", borderRadius: 999, overflow: "hidden", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 17, boxShadow: `0 0 0 2px ${tk.surface}, 0 0 0 3.5px rgba(255,255,255,0.22)` }}>
@@ -149,7 +149,7 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
           </span>
         </Link>
       </div>
-      <Link href={href} onClick={open} className="no-accent-border" style={{ display: "grid", gridTemplateColumns: covers.length >= 3 ? "2fr 1fr" : covers.length === 2 ? "1fr 1fr" : "1fr", gridTemplateRows: covers.length >= 3 ? "1fr 1fr" : "1fr", gap: 3, height: 156, borderRadius: 16, overflow: "hidden" }}>
+      <Link href={href} onClick={open} className="no-accent-border" style={{ display: "grid", gridTemplateColumns: covers.length >= 3 ? "2fr 1fr" : covers.length === 2 ? "1fr 1fr" : "1fr", gridTemplateRows: covers.length >= 3 ? "1fr 1fr" : "1fr", gap: 5, height: 160 }}>
         {covers.length >= 3
           ? [tile(covers[0], { gridRow: "1 / span 2" }), tile(covers[1], {}), tile(covers[2], {})]
           : covers.map((dish) => tile(dish, {}))}
@@ -215,7 +215,7 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
     return buildPeople(dishes, exclude);
   }, [dishes, followingIds, user?.uid]);
 
-  // Dishes rarely carry the owner's photo: read it from each person's profile (max 10 reads).
+  // Dishes rarely carry the owner's photo: read it from each person's profile (max 24 reads).
   const [photos, setPhotos] = useState({});
   useEffect(() => {
     let active = true;
@@ -273,7 +273,7 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
   if (!people.length) return null;
   return (
     <section style={{ marginBottom: 28 }}>
-      <SectionHeader tk={tk} title={lang === "it" ? "Persone da seguire" : "People to follow"} action={lang === "it" ? "Vedi tutti" : "See all"} onAction={() => { window.location.href = "/dishlists?search=1"; }} />
+      <SectionHeader tk={tk} icon={<Users size={20} strokeWidth={2.2} className="shrink-0 text-[#3fb5ff]" />} title={lang === "it" ? "Persone da seguire" : "People to follow"} action={lang === "it" ? "Vedi tutti" : "See all"} onAction={() => { window.location.href = "/dishlists?search=1"; }} />
       <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px" }}>
         {people.map((person) => (
           <PersonCard key={person.id} person={person} photo={photos[person.id]} getTagIcon={getTagIcon} tk={tk} t={t} lang={lang} following={justFollowed.has(person.id)} onFollow={follow} />

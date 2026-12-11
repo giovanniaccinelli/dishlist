@@ -42,6 +42,7 @@ import { getDishIngredientItems, getIngredientPillStyle } from "../../lib/ingred
 import { getDarkTagChipClass, getTagChipClass } from "../../lib/tags";
 import { TAG_DECOR } from "../../lib/tagDecor";
 import { useClaudeUIEnabled } from "../../lib/claudeUI";
+import { rememberListPosition, restoreListPosition } from "../../lib/listReturn";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../../components/claude/DishlistTile";
 import { buildDefaultTagDishlists, getTagForDishlistId, isTagDishlistId } from "../../lib/tagDishlists";
 import StoryViewerModal from "../../../components/StoryViewerModal";
@@ -785,11 +786,12 @@ export default function PublicProfile() {
     window.history.pushState({ dishlistId }, "", query ? `${pathname}?${query}` : pathname);
   };
 
-  // Opening a dishlist always starts at its top.
+  // Opening a dishlist starts at its top, unless we're coming back from a dish opened in it
+  // (app/lib/listReturn.js).
   useLayoutEffect(() => {
     if (activeDishlistId === "overview") return;
     const node = profileScrollRef.current;
-    if (node) node.scrollTop = 0;
+    if (node && !restoreListPosition(activeDishlistId, node)) node.scrollTop = 0;
   }, [activeDishlistId]);
 
   useEffect(() => {
@@ -1623,6 +1625,7 @@ export default function PublicProfile() {
               return (
               <motion.div
                 key={`${activeDishlist?.id || "list"}-${dish.id || index}`}
+                data-list-dish-id={dish.id}
                 className="relative cursor-pointer"
               >
                 <div className={`relative overflow-hidden rounded-2xl border-2 bg-white shadow-md ${String(dish?.dishMode || "").toLowerCase() === "restaurant" ? "restaurant-accent-border" : "default-accent-border"}`}>
@@ -1634,6 +1637,7 @@ export default function PublicProfile() {
                         ? `/dish/${dish.id}?source=dishlist&listId=${activeDishlist.id}&mode=single&profileId=${encodeURIComponent(profileDocId)}&returnTo=${returnParam}&deckIds=${deckParam}`
                         : `/dish/${dish.id}?source=${activeDishlist?.id || "all_dishes"}&mode=single&profileId=${encodeURIComponent(profileDocId)}&returnTo=${returnParam}&deckIds=${deckParam}`;
                     })()}
+                    onClick={() => rememberListPosition(activeDishlistId, profileScrollRef.current, dish.id)}
                     className="absolute inset-0 z-10"
                   >
                     <span className="sr-only">Open dish card</span>

@@ -130,7 +130,7 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
     </span>
   );
   return (
-    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", gap: 11, padding: 12, borderRadius: 24, background: "radial-gradient(120% 70% at 0% 0%, rgba(63,181,255,0.16) 0%, rgba(63,181,255,0) 60%), linear-gradient(180deg, #17181c 0%, #111114 100%)", border: "1px solid rgba(63,181,255,0.18)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)", boxSizing: "border-box" }}>
+    <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", gap: 11, padding: 12, borderRadius: 24, background: tk.surface, border: "1px solid rgba(63,181,255,0.32)", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <Link href={href} onClick={open} className="no-accent-border" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, color: tk.text, textDecoration: "none" }}>
           <span style={{ width: 44, height: 44, flex: "none", borderRadius: 999, overflow: "hidden", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 17, boxShadow: `0 0 0 2px ${tk.surface}, 0 0 0 3.5px rgba(255,255,255,0.22)` }}>

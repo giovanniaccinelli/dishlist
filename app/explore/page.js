@@ -1173,13 +1173,42 @@ function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchCh
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         </button>
       </form>
-      <div style={{ display: "flex", gap: 8 }}>
-        {modes.map((mode) => (
-          <Chip key={mode.value} tk={tk} active={selectedDishMode === mode.value} accent={mode.accent} onClick={() => onSelectDishMode(mode.value)}>
+      <ModeSwitch tk={tk} modes={modes} value={selectedDishMode} onChange={onSelectDishMode} />
+    </div>
+  );
+}
+
+// Mix / Ristoranti / Ricette: one segmented control, the selected mode fills with its colour
+// (white / red / amber) and slides; the others carry a small dot of their colour.
+function ModeSwitch({ tk, modes, value, onChange }) {
+  const index = Math.max(0, modes.findIndex((mode) => mode.value === value));
+  const fills = ["#f5f5f7", CV_RED, CV_AMBER];
+  const inks = ["#0a0a0b", "#ffffff", "#1a1206"];
+  return (
+    <div style={{ position: "relative", display: "grid", gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))`, height: 46, padding: 4, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}` }}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: "absolute", top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${modes.length})`, borderRadius: 12,
+          background: fills[index] || fills[0], transform: `translateX(${index * 100}%)`, transition: "transform 240ms cubic-bezier(.2,.8,.2,1), background 240ms ease",
+          boxShadow: index === 0 ? "0 2px 10px rgba(0,0,0,0.35)" : `0 4px 14px ${index === 1 ? "rgba(230,70,70,0.35)" : "rgba(255,176,32,0.3)"}`,
+        }}
+      />
+      {modes.map((mode, modeIndex) => {
+        const active = modeIndex === index;
+        return (
+          <button
+            key={mode.value}
+            type="button"
+            onClick={() => onChange(mode.value)}
+            className="no-accent-border"
+            style={{ position: "relative", zIndex: 1, border: 0, borderRadius: 12, background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontSize: 14.5, fontWeight: active ? 800 : 650, letterSpacing: "-0.01em", color: active ? inks[modeIndex] : tk.text2, transition: "color 200ms ease" }}
+          >
+            {modeIndex > 0 && !active ? <span style={{ width: 7, height: 7, borderRadius: 999, background: fills[modeIndex] }} /> : null}
             {mode.label}
-          </Chip>
-        ))}
-      </div>
+          </button>
+        );
+      })}
     </div>
   );
 }

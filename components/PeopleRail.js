@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore";
-import { Check } from "lucide-react";
+import { Check, MapPin, Plus } from "lucide-react";
 import { db } from "../app/lib/firebase";
 import { deleteFollowActivity, getFollowingForUser, recordFollowActivity } from "../app/lib/firebaseHelpers";
 import { getDishImageUrl } from "../app/lib/dishImage";
@@ -107,19 +107,21 @@ export function buildPeople(dishes = [], excludeIds = new Set()) {
   return people.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
-// Person card: a boxed card (so it reads as a person, not another dish tile). Their best
-// dish as the cover with their face and name on it; under it what they mostly eat and where,
-// and a quiet Follow button.
-const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, following, onFollow }) {
+// Vibe tags say little about someone's taste; prefer food tags (pasta, pesce, italiano...).
+const VIBE_TAGS = new Set(["easy", "quick", "fancy", "cheat", "budget", "premium", "delivery", "light", "fit", "comfort", "summer", "winter", "fresh", "gourmet", "carb heavy", "low carb", "high protein"]);
+
+// Person card: boxed (reads as a person, not a dish tile). Best dish as the cover with their
+// face and name; under it two food chips with their icons, the city in red, and a compact
+// green Follow pill.
+const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, following, onFollow, getTagIcon }) {
   const cover = getDishImageUrl(person.cover, "thumb");
-  const label = (tag) => String(t ? t(tag) : tag).toLowerCase();
-  const tags = person.tags.slice(0, 2).map(label);
-  const what = tags.length ? `${lang === "it" ? "Soprattutto" : "Mostly"} ${tags.join(lang === "it" ? " e " : " and ")}` : "";
+  const foodTags = person.tags.filter((tag) => !VIBE_TAGS.has(tag));
+  const chips = (foodTags.length ? foodTags : person.tags).slice(0, 2);
   return (
     <div style={{ width: CARD_WIDTH, flex: "none", display: "flex", flexDirection: "column", borderRadius: 24, overflow: "hidden", background: tk.surface, border: `1px solid ${tk.hairline}` }}>
       <Link href={`/profile/${encodeURIComponent(person.id)}`} onClick={() => trackEvent("explore_people_open", { person: person.id })} className="no-accent-border" style={{ display: "block", position: "relative", height: 190, textDecoration: "none" }}>
         <img src={cover} alt={person.cover?.name || ""} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-        <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.8) 100%)" }} />
+        <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.82) 100%)" }} />
         <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ width: 46, height: 46, flex: "none", borderRadius: 999, overflow: "hidden", border: "2px solid #fff", background: "#2a2a2f", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: 18 }}>
             {photo || person.photo ? <img src={photo || person.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : person.name.charAt(0).toUpperCase()}
@@ -132,27 +134,46 @@ const PersonCard = memo(function PersonCard({ person, photo, tk, t, lang, follow
           </span>
         </span>
       </Link>
-      <div style={{ padding: "11px 12px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ height: 36, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2 }}>
-          <span style={{ fontSize: 13.5, fontWeight: 650, color: tk.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{what || "\u00a0"}</span>
-          <span style={{ fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.city || "\u00a0"}</span>
+      <div style={{ padding: "12px 12px 12px", display: "flex", flexDirection: "column", gap: 11 }}>
+        <div style={{ display: "flex", gap: 6, minHeight: 28, overflow: "hidden" }}>
+          {chips.map((tag) => (
+            <span key={tag} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 28, padding: "0 10px", borderRadius: 999, background: tk.surface2, border: `1px solid ${tk.hairline}`, color: tk.text, fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", textTransform: "capitalize" }}>
+              {getTagIcon ? getTagIcon(tag) : null}
+              {t ? t(tag) : tag}
+            </span>
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => onFollow(person)}
-          aria-pressed={following}
-          className="no-accent-border"
-          style={{ height: 36, borderRadius: 12, border: `1px solid ${following ? "transparent" : tk.hairlineStrong}`, background: following ? "transparent" : tk.surface2, color: following ? tk.text3 : tk.text, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-        >
-          {following ? <Check size={15} strokeWidth={2.6} /> : null}
-          {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          {person.city ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0, fontSize: 13, fontWeight: 700, color: "#ff7a7a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <MapPin size={14} strokeWidth={2.4} style={{ flex: "none" }} />
+              {person.city}
+            </span>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            onClick={() => onFollow(person)}
+            aria-pressed={following}
+            className="no-accent-border"
+            style={{
+              flex: "none", height: 32, padding: "0 13px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13.5, fontWeight: 800,
+              border: following ? `1px solid ${tk.hairlineStrong}` : "1px solid rgba(43,211,107,0.55)",
+              background: following ? "transparent" : "rgba(43,211,107,0.14)",
+              color: following ? tk.text2 : "#3ee07c",
+            }}
+          >
+            {following ? <Check size={14} strokeWidth={3} /> : <Plus size={14} strokeWidth={3} />}
+            {following ? (lang === "it" ? "Segui già" : "Following") : lang === "it" ? "Segui" : "Follow"}
+          </button>
+        </div>
       </div>
     </div>
   );
 });
 
-export default function PeopleRail({ dishes = [], user, tk, t, language = "it", onRequireAuth }) {
+export default function PeopleRail({ dishes = [], user, tk, t, language = "it", onRequireAuth, getTagIcon }) {
   const lang = language === "en" ? "en" : "it";
   const [followingIds, setFollowingIds] = useState(null);
   const [justFollowed, setJustFollowed] = useState(() => new Set());
@@ -245,7 +266,7 @@ export default function PeopleRail({ dishes = [], user, tk, t, language = "it", 
       <SectionHeader tk={tk} title={lang === "it" ? "Persone da seguire" : "People to follow"} action={lang === "it" ? "Vedi tutti" : "See all"} onAction={() => { window.location.href = "/dishlists?search=1"; }} />
       <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", alignItems: "flex-start", gap: 12, overflowX: "auto", overflowY: "hidden", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", margin: "0 -16px", padding: "0 16px 6px" }}>
         {people.map((person) => (
-          <PersonCard key={person.id} person={person} photo={photos[person.id]} tk={tk} t={t} lang={lang} following={justFollowed.has(person.id)} onFollow={follow} />
+          <PersonCard key={person.id} person={person} photo={photos[person.id]} getTagIcon={getTagIcon} tk={tk} t={t} lang={lang} following={justFollowed.has(person.id)} onFollow={follow} />
         ))}
       </div>
     </section>

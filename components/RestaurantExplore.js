@@ -32,6 +32,8 @@ const PLACE_SESSION_KEY = "dishlist:explore-place"; // kept for the session only
 const NEAR_RADIUS_TIERS_M = [10000, 25000, 50000, 100000];
 const NEAR_TARGET = 8;
 const NEAR_FALLBACK_COUNT = 8;
+const NEAR_RANGE_OPTIONS_KM = [5, 10, 25, 50, 100, 250];
+const NEAR_RANGE_STORAGE_KEY = "dishlist:explore-near-range"; // "auto" or km
 const MIN_RESTAURANTS_PER_RESTAURANT_CATEGORY = 2;
 const CITY_MERGE_RADIUS_M = 20000; // Milano Marittima -> Cervia, Santa Monica -> Los Angeles
 const MIN_RESTAURANTS_PER_CATEGORY = 3;
@@ -575,6 +577,22 @@ export default function RestaurantExplore({
   const seeAll = t("See all");
   const [followingIds, setFollowingIds] = useState(() => new Set());
   const [place, setPlace] = useState("");
+  const [nearRange, setNearRange] = useState("auto"); // "auto" or a number of km
+  const [rangeOpen, setRangeOpen] = useState(false);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(NEAR_RANGE_STORAGE_KEY);
+      if (stored && stored !== "auto" && NEAR_RANGE_OPTIONS_KM.includes(Number(stored))) setNearRange(Number(stored));
+    } catch {}
+  }, []);
+  const chooseNearRange = (value) => {
+    setNearRange(value);
+    setRangeOpen(false);
+    try {
+      window.localStorage.setItem(NEAR_RANGE_STORAGE_KEY, String(value));
+    } catch {}
+    trackEvent("explore_near_range", { range: String(value) });
+  };
   const [citySheetOpen, setCitySheetOpen] = useState(false);
   const [expandedRow, setExpandedRow] = useState(null);
   const hasLocation = Number.isFinite(location?.lat) && Number.isFinite(location?.lng);
@@ -657,6 +675,11 @@ export default function RestaurantExplore({
   const nearArea = useMemo(() => {
     if (!hasLocation) return { items: [], radius: 0, fallback: false };
     const sorted = withDistance.slice().sort((a, b) => a.distance - b.distance);
+    // A range picked by the user: exactly that radius (may be empty; the picker stays visible).
+    if (nearRange !== "auto") {
+      const radius = Number(nearRange) * 1000;
+      return { items: sorted.filter((restaurant) => restaurant.distance <= radius), radius, fallback: false, manual: true };
+    }
     for (const radius of NEAR_RADIUS_TIERS_M) {
       const items = sorted.filter((restaurant) => restaurant.distance <= radius);
       if (items.length >= NEAR_TARGET) return { items, radius, fallback: false };
@@ -664,7 +687,7 @@ export default function RestaurantExplore({
     const within = sorted.filter((restaurant) => restaurant.distance <= NEAR_RADIUS_TIERS_M[NEAR_RADIUS_TIERS_M.length - 1]);
     if (within.length) return { items: within, radius: NEAR_RADIUS_TIERS_M[NEAR_RADIUS_TIERS_M.length - 1], fallback: false };
     return { items: sorted.slice(0, NEAR_FALLBACK_COUNT), radius: 0, fallback: true };
-  }, [withDistance, hasLocation]);
+  }, [withDistance, hasLocation, nearRange]);
 
   const inPlace = useMemo(() => {
     if (effectivePlace === "near") return nearArea.items;
@@ -856,11 +879,22 @@ export default function RestaurantExplore({
           {lang === "it" ? "Ovunque" : "Everywhere"}
         </PlaceChip>
         {hasLocation ? (
-          <PlaceChip tk={tk} active={effectivePlace === "near"} onClick={() => choosePlace("near")}>
+          <PlaceChip
+            tk={tk}
+            active={effectivePlace === "near"}
+            onClick={() => {
+              // First tap selects the page; tapping it again opens the range picker.
+              if (effectivePlace === "near") setRangeOpen((open) => !open);
+              else choosePlace("near");
+            }}
+          >
             <Navigation size={14} />
             {lang === "it" ? "Vicino a te" : "Near you"}
             {effectivePlace === "near" && nearArea.radius ? (
               <span style={{ opacity: 0.8, fontWeight: 650 }}>· {Math.round(nearArea.radius / 1000)} km</span>
+            ) : null}
+            {effectivePlace === "near" ? (
+              <ChevronRight size={14} style={{ transform: rangeOpen ? "rotate(-90deg)" : "rotate(90deg)", transition: "transform 160ms ease", opacity: 0.85 }} />
             ) : null}
           </PlaceChip>
         ) : null}
@@ -883,6 +917,25 @@ export default function RestaurantExplore({
         ) : null}
       </div>
 
+      {effectivePlace === "near" && rangeOpen ? (
+        <div style={{ margin: "-4px 0 18px", padding: 6, borderRadius: 18, background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, display: "flex", gap: 4, overflowX: "auto" }} className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {["auto", ...NEAR_RANGE_OPTIONS_KM].map((value) => {
+            const selected = nearRange === value;
+            return (
+              <button
+                key={String(value)}
+                type="button"
+                onClick={() => chooseNearRange(value)}
+                className="no-accent-border"
+                style={{ flex: "none", height: 34, padding: "0 13px", borderRadius: 12, border: 0, fontSize: 13.5, fontWeight: selected ? 800 : 650, background: selected ? "#e64646" : "transparent", color: selected ? "#fff" : tk.text }}
+              >
+                {value === "auto" ? "Auto" : `${value} km`}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {inPlace.length ? (
         <>
           {placeLeaderboards.length && renderLeaderboards ? renderLeaderboards(placeLeaderboards) : null}
@@ -902,7 +955,13 @@ export default function RestaurantExplore({
           })}
         </>
       ) : (
-        <div style={{ padding: "8px 2px 28px", fontSize: 14.5, color: tk.text3 }}>{lang === "it" ? "Nessun ristorante qui ancora" : "No restaurants here yet"}</div>
+        <div style={{ padding: "8px 2px 28px", fontSize: 14.5, color: tk.text3 }}>
+          {effectivePlace === "near" && nearArea.manual
+            ? lang === "it"
+              ? `Nessun ristorante entro ${nearRange} km. Tocca "Vicino a te" per allargare.`
+              : `No restaurants within ${nearRange} km. Tap "Near you" to widen.`
+            : lang === "it" ? "Nessun ristorante qui ancora" : "No restaurants here yet"}
+        </div>
       )}
 
       <ExpandedRestaurantRow row={expandedRow} tk={tk} showDistance={showDistance} hideCity={hideCity} onOpen={openRestaurant} onClose={() => setExpandedRow(null)} lang={lang} />

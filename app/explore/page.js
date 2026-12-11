@@ -52,6 +52,7 @@ import {
   usePersistentDishMode,
 } from "../../components/DishModeControls";
 import { useLanguage } from "../../components/LanguageProvider";
+import RestaurantExplore from "../../components/RestaurantExplore";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHeader, cvTokens, modeAccent } from "../../components/claude/kit";
 
@@ -1215,7 +1216,7 @@ function ClaudeDishTileFluid({ dish, t, tk, priority, onOpen }) {
 export default function Explore() {
   const router = useRouter();
   const { user } = useAuth();
-  const { t, darkMode } = useLanguage();
+  const { t, darkMode, language } = useLanguage();
   const { hasUnread: hasUnreadDirects } = useUnreadDirects(user?.uid);
   const cachedExplore = getSessionPageCache(EXPLORE_CACHE_KEY)?.value;
   const [allDishes, setAllDishes] = useState(() => cachedExplore?.allDishes || []);
@@ -1752,6 +1753,19 @@ export default function Explore() {
             ) : (
               <SearchResultsGrid dishes={searchResultDishes} t={t} onDishOpen={openDishDeck} />
             )
+          ) : selectedDishMode === DISH_MODE_RESTAURANT ? (
+            // Restaurant mode explores restaurants, not dishes (components/RestaurantExplore.js).
+            <RestaurantExplore
+              dishes={allDishes}
+              leaderboardQuestions={visibleLeaderboardQuestions}
+              user={user}
+              location={currentLocation}
+              tk={cvTokens(true)}
+              language={language}
+              renderLeaderboards={(questions) => (
+                <ClaudeLeaderboardRail questions={questions} t={t} tk={cvTokens(true)} />
+              )}
+            />
           ) : claudeUI ? (
             <>
               <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} />

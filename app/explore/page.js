@@ -1860,7 +1860,7 @@ export default function Explore() {
               {selectedDishMode === DISH_MODE_COOKING ? (
                 <CosaCucinoCard tk={cvTokens(darkMode)} language={language} onFridge={() => setRecipeHelper("fridge")} onChat={() => setRecipeHelper("chat")} />
               ) : null}
-              <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} />
+              {selectedDishMode !== DISH_MODE_COOKING ? <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} /> : null}
               {categoryRows.map((row, index) => (
                 <Fragment key={row.key}>
                   <ClaudeExploreRow row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />

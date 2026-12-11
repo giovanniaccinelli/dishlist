@@ -1877,7 +1877,8 @@ export default function Explore() {
                         const decor = TAG_DECOR[String(tag || "").toLowerCase()];
                         if (!decor?.icon) return null;
                         const Icon = decor.icon;
-                        return <Icon size={14} strokeWidth={2.4} className={`shrink-0 ${decor.iconClass || ""}`} />;
+                        // Custom icons (flag, pasta...) size only via classes, so give the class.
+                        return <Icon strokeWidth={2.4} className={`h-4 w-4 shrink-0 ${decor.iconClass || ""}`} />;
                       }}
                     />
                   ) : null}

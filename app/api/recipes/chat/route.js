@@ -94,8 +94,8 @@ export async function POST(request) {
     "Facts: only state what the recipe data says. Many recipes have no ingredient list or method; if you rely on the name or tags, say 'probably' (or 'probabilmente').",
     "Time/difficulty: there is no time field. Judge it only from the actual method text (rising, marinating, slow cooking make it long), and always word it as an estimate. Without a method, don't claim it.",
     "Off-topic questions (not about food or what to cook): answer in one sentence that you only help choose what to cook on Dishlist, no ids.",
-    "Before choosing, list the user's constraints so far (e.g. 'light', 'no fish', 'with eggs'). For each candidate write in 'fits' the concrete evidence from its data for EVERY constraint (e.g. 'uova in ingredients; no fish; salad'). If you can't find evidence for a constraint, don't pick it.",
-    'Output strict JSON: {"constraints": ["..."], "picks": [{"id": "...", "fits": "..."}], "text": "..."}. Write \'text\' last, about the picks only.',
+    "Before choosing, list the user's constraints so far (e.g. 'light', 'no fish', 'with eggs'). For each candidate write in 'fits' the concrete evidence from its data for EVERY constraint (e.g. 'uova in ingredients; no fish; salad'). Set 'all_met' true only if every constraint has evidence; picks with all_met false are thrown away, so 'text' must only talk about the ones with all_met true (and say plainly when there are none).",
+    'Output strict JSON: {"constraints": ["..."], "picks": [{"id": "...", "fits": "...", "all_met": true}], "text": "..."}. Write \'text\' last, about the picks only.',
   ].join(" ");
 
   const conversation = turns.map((turn) => ({
@@ -134,7 +134,7 @@ export async function POST(request) {
     const parsed = safeParseJson(result?.choices?.[0]?.message?.content || "");
     const allowed = new Set(candidates.map((dish) => dish.id));
     const seen = new Set();
-    const rawIds = Array.isArray(parsed?.picks) ? parsed.picks.map((pick) => pick?.id) : Array.isArray(parsed?.ids) ? parsed.ids : [];
+    const rawIds = Array.isArray(parsed?.picks) ? parsed.picks.filter((pick) => pick?.all_met !== false).map((pick) => pick?.id) : Array.isArray(parsed?.ids) ? parsed.ids : [];
     const ids = rawIds
       .map((id) => clean(id, 80))
       .filter((id) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -54,6 +54,7 @@ import {
 import { useLanguage } from "../../components/LanguageProvider";
 import RestaurantExplore from "../../components/RestaurantExplore";
 import { CosaCucinoCard, FridgeSheet, RecipeChatSheet } from "../../components/RecipeHelper";
+import PeopleRail from "../../components/PeopleRail";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
 import { CV_AMBER, CV_RED, Chip, CircleButton, Divider, GroupedList, SectionHeader, cvTokens, modeAccent } from "../../components/claude/kit";
 
@@ -1861,7 +1862,13 @@ export default function Explore() {
               ) : null}
               <ClaudeLeaderboardRail questions={visibleLeaderboardQuestions} t={t} tk={cvTokens(darkMode)} />
               {categoryRows.map((row, index) => (
-                <ClaudeExploreRow key={row.key} row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />
+                <Fragment key={row.key}>
+                  <ClaudeExploreRow row={row} onExpand={() => openExpandedRow(row)} t={t} tk={cvTokens(darkMode)} rowIndex={index} onDishOpen={openDishDeck} />
+                  {/* Mix only: people, right after the first food row (components/PeopleRail.js). */}
+                  {index === 0 && selectedDishMode === DISH_MODE_ALL ? (
+                    <PeopleRail dishes={allDishes} user={user} tk={cvTokens(darkMode)} t={t} language={language} onRequireAuth={() => router.push("/?auth=1")} />
+                  ) : null}
+                </Fragment>
               ))}
             </>
           ) : (

@@ -110,6 +110,8 @@ function recipeLines(dish) {
   if (items.length === 1 && !/\d/.test(items[0]) && items[0].trim().split(/\s+/).length >= 3 && !/\b(di|d'|con|e)\b/i.test(items[0])) {
     items = items[0].trim().split(/\s+/);
   }
+  // "Olio per friggere + olio evo", "Parmigiano + 20 g pecorino": two ingredients on one line.
+  items = items.flatMap((item) => item.split(/\s\+\s/));
   return items
     .map((raw) => ({ raw, name: displayName(raw), tokens: ingredientTokens(raw) }))
     .filter((line) => line.tokens.length && line.name);

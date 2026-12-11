@@ -40,7 +40,7 @@ const TOP_CITY_CHIPS = 8;
 const ROW_LIMIT = 10; // "Vedi tutti" shows the rest
 // Height a rail takes (header + tile + two text lines + faces + gap), used for the placeholder
 // shown until the rail comes near the screen.
-const RAIL_HEIGHT = 300;
+const RAIL_HEIGHT = 290; // measured on a mounted rail
 const TILE = 168;
 
 // Same city under different names (Google returns the local or the English one).

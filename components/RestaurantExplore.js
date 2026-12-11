@@ -535,6 +535,8 @@ function ExpandedRestaurantRow({ row, tk, showDistance, hideCity, onOpen, onClos
   );
 }
 
+// Places are tabs (text + red underline), so they read as a level below the Mix /
+// Ristoranti / Ricette switch instead of another row of the same pills.
 function PlaceChip({ tk, active, onClick, children }) {
   return (
     <button
@@ -542,25 +544,25 @@ function PlaceChip({ tk, active, onClick, children }) {
       onClick={onClick}
       className="no-accent-border"
       style={{
-        height: 42,
-        padding: "0 16px",
-        borderRadius: 999,
+        position: "relative",
+        height: 44,
+        padding: "0 2px",
         flex: "none",
         display: "inline-flex",
         alignItems: "center",
-        gap: 7,
-        fontSize: 15,
+        gap: 6,
+        fontSize: 16,
         fontWeight: active ? 800 : 650,
         letterSpacing: "-0.01em",
         whiteSpace: "nowrap",
-        background: active ? "#e64646" : tk.surface,
-        color: active ? "#fff" : tk.text,
-        border: active ? "1px solid #ff6b6b" : `1px solid ${tk.hairlineStrong}`,
-        boxShadow: active ? "0 3px 12px rgba(230,70,70,0.4), inset 0 1px 0 rgba(255,255,255,0.18)" : "none",
-        transition: "background 160ms ease, box-shadow 160ms ease",
+        background: "transparent",
+        border: 0,
+        borderRadius: 0,
+        color: active ? tk.text : tk.text3,
       }}
     >
       {children}
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: active ? "#e64646" : "transparent" }} />
     </button>
   );
 }
@@ -948,7 +950,7 @@ export default function RestaurantExplore({
     <div>
       <div
         className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ display: "flex", gap: 8, overflowX: "auto", margin: "-4px -16px 8px", padding: "4px 16px 16px" }}
+        style={{ display: "flex", gap: 22, overflowX: "auto", margin: "-6px -16px 20px", padding: "0 16px", borderBottom: `1px solid ${tk.hairline}` }}
       >
         <PlaceChip tk={tk} active={effectivePlace === "all"} onClick={() => choosePlace("all")}>
           {lang === "it" ? "Ovunque" : "Everywhere"}
@@ -963,10 +965,10 @@ export default function RestaurantExplore({
               else choosePlace("near");
             }}
           >
-            <Navigation size={14} />
+            <Navigation size={14} color={effectivePlace === "near" ? "#ff6b6b" : undefined} />
             {lang === "it" ? "Vicino a te" : "Near you"}
             {effectivePlace === "near" && nearArea.radius ? (
-              <span style={{ opacity: 0.8, fontWeight: 650 }}>· {Math.round(nearArea.radius / 1000)} km</span>
+              <span style={{ fontSize: 12.5, fontWeight: 750, color: "#ff8a8a" }}>{Math.round(nearArea.radius / 1000)} km</span>
             ) : null}
             {effectivePlace === "near" ? (
               <ChevronRight size={14} style={{ transform: rangeOpen ? "rotate(-90deg)" : "rotate(90deg)", transition: "transform 160ms ease", opacity: 0.85 }} />
@@ -981,7 +983,7 @@ export default function RestaurantExplore({
         {topCities.map((city) => (
           <PlaceChip key={city.name} tk={tk} active={effectivePlace === city.name} onClick={() => choosePlace(city.name)}>
             {city.name}
-            <span style={{ opacity: 0.55, fontWeight: 600 }}>{city.count}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: tk.text3, opacity: 0.8 }}>{city.count}</span>
           </PlaceChip>
         ))}
         {cities.length > topCities.length ? (

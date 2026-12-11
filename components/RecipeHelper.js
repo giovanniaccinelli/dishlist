@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChefHat, MessageCircle, Plus, RotateCcw, Refrigerator, X } from "lucide-react";
+import { ArrowUp, Check, ChefHat, MessageCircle, Plus, RotateCcw, Refrigerator, Sparkles, X } from "lucide-react";
 import { getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
 import { getDishIngredientItems } from "../app/lib/ingredients";
@@ -188,60 +188,92 @@ function writeSession(key, value) {
 
 /* ------------------------------------------------------------------ shared UI */
 
-function Sheet({ open, tk, title, icon, onClose, headerAction, children, footer }) {
+// Follows the visible viewport so the iOS keyboard never covers the bottom field.
+function useVisualViewport(active) {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    if (!active || typeof window === "undefined" || !window.visualViewport) return undefined;
+    const viewport = window.visualViewport;
+    const update = () => setBox({ height: viewport.height, top: viewport.offsetTop });
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [active]);
+  return box;
+}
+
+function Sheet({ open, tk, title, subtitle, icon, onClose, headerAction, children, footer, bodyRef }) {
+  const box = useVisualViewport(open);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 100, background: tk.bg || "#0a0a0b", display: "flex", flexDirection: "column", color: tk.text }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px", borderBottom: `1px solid ${tk.hairline}` }}>
-        <span style={{ width: 36, height: 36, borderRadius: 12, display: "grid", placeItems: "center", background: "rgba(255,176,32,0.14)", color: AMBER, flex: "none" }}>{icon}</span>
-        <div style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</div>
-        {headerAction}
-        <CircleButton tk={tk} label="Close" onClick={onClose}>
-          <X size={18} />
-        </CircleButton>
+    <div
+      style={{
+        position: "fixed", left: 0, right: 0, top: box ? box.top : 0, height: box ? box.height : "100dvh", zIndex: 100,
+        background: tk.bg || "#0a0a0b", display: "flex", flexDirection: "column", color: tk.text,
+      }}
+    >
+      <div style={{ flex: "none", padding: "var(--app-top-nav-offset, 44px) 16px 14px", background: "linear-gradient(180deg, rgba(255,176,32,0.14) 0%, rgba(255,176,32,0.04) 70%, transparent 100%)", borderBottom: `1px solid ${tk.hairline}` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: AMBER, color: "#1a1206", flex: "none", boxShadow: "0 6px 18px rgba(255,176,32,0.3)" }}>{icon}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>{title}</div>
+            {subtitle ? <div style={{ marginTop: 3, fontSize: 13, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{subtitle}</div> : null}
+          </div>
+          {headerAction}
+          <CircleButton tk={tk} label="Close" onClick={onClose}>
+            <X size={18} />
+          </CircleButton>
+        </div>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", padding: "16px 16px 24px" }}>{children}</div>
+      <div ref={bodyRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", padding: "16px 16px 28px" }}>{children}</div>
       {footer}
     </div>
   );
 }
 
-function DishThumb({ dish, size = 72, radius = 16, tk }) {
+function Photo({ dish, tk, ratio = "1 / 1", radius = 16 }) {
   const imageUrl = hasDishMedia(dish) ? getDishImageUrl(dish, "thumb") : "";
   return (
-    <span style={{ width: size, height: size, borderRadius: radius, overflow: "hidden", border: `1.5px solid ${AMBER}`, background: tk.surface2, flex: "none", display: "grid", placeItems: "center", color: AMBER_SOFT }}>
-      {imageUrl ? <img src={imageUrl} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <ChefHat size={typeof size === "number" ? Math.round(size / 3) : 28} />}
+    <span style={{ position: "relative", display: "block", width: "100%", aspectRatio: ratio, borderRadius: radius, overflow: "hidden", background: tk.surface2, border: `1px solid ${tk.hairlineStrong}` }}>
+      {imageUrl ? (
+        <img src={imageUrl} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      ) : (
+        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: AMBER_SOFT, background: "radial-gradient(circle at 50% 40%, rgba(255,176,32,0.18), transparent 70%)" }}>
+          <ChefHat size={26} />
+        </span>
+      )}
     </span>
   );
 }
 
-function Chip({ tk, children, onRemove, muted = false, onClick }) {
+function SuggestionChip({ tk, children, onClick }) {
   return (
-    <span
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      style={{
-        display: "inline-flex", alignItems: "center", gap: 6, height: 34, padding: onRemove ? "0 6px 0 13px" : "0 13px", borderRadius: 999,
-        background: muted ? "transparent" : "rgba(255,176,32,0.16)", border: `1px solid ${muted ? tk.hairlineStrong : "rgba(255,176,32,0.45)"}`,
-        color: muted ? tk.text3 : AMBER_SOFT, fontSize: 14, fontWeight: 700, textDecoration: muted ? "line-through" : "none", cursor: onClick ? "pointer" : "default",
-      }}
-    >
+    <button type="button" onClick={onClick} className="no-accent-border" style={{ height: 34, padding: "0 13px", borderRadius: 999, border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, fontSize: 14, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <Plus size={13} strokeWidth={2.6} color={AMBER_SOFT} />
       {children}
-      {onRemove ? (
-        <button type="button" onClick={onRemove} aria-label="Remove" className="no-accent-border" style={{ width: 22, height: 22, borderRadius: 999, border: 0, background: "rgba(255,255,255,0.1)", color: "inherit", display: "grid", placeItems: "center", padding: 0 }}>
-          <X size={13} />
-        </button>
-      ) : null}
-    </span>
+    </button>
   );
+}
+
+function SectionLabel({ tk, children }) {
+  return <div style={{ margin: "22px 2px 10px", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: tk.text3 }}>{children}</div>;
 }
 
 /* ------------------------------------------------------------------ entry card */
@@ -278,7 +310,6 @@ export function FridgeSheet({ open, onClose, dishes = [], tk, language = "it", o
   const [items, setItems] = useState([]);
   const [offStaples, setOffStaples] = useState([]);
   const [draft, setDraft] = useState("");
-  const inputRef = useRef(null);
 
   useEffect(() => {
     const saved = readSession(FRIDGE_KEY, null);
@@ -290,22 +321,35 @@ export function FridgeSheet({ open, onClose, dishes = [], tk, language = "it", o
   useEffect(() => {
     writeSession(FRIDGE_KEY, { items, offStaples });
   }, [items, offStaples]);
-  useEffect(() => {
-    if (open && !items.length) window.setTimeout(() => inputRef.current?.focus(), 120);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vocabulary = useMemo(() => (open ? ingredientVocabulary(dishes) : []), [open, dishes]);
   const activeStaples = useMemo(() => new Set(STAPLES.filter((s) => !offStaples.includes(s.stem)).map((s) => s.stem)), [offStaples]);
   const { matches, byName } = useMemo(() => matchRecipes(dishes, items, activeStaples), [dishes, items, activeStaples]);
+  const takenKeys = useMemo(() => new Set(items.map((item) => ingredientTokens(item).join(" "))), [items]);
 
-  const suggestions = useMemo(() => {
+  const typed = useMemo(() => {
     const q = fold(draft).trim();
     if (!q) return [];
-    const taken = new Set(items.map((item) => ingredientTokens(item).join(" ")));
-    return vocabulary
-      .filter((name) => fold(name).split(/\s+/).some((word) => word.startsWith(q)) && !taken.has(ingredientTokens(name).join(" ")))
-      .slice(0, 6);
-  }, [draft, vocabulary, items]);
+    return vocabulary.filter((name) => fold(name).split(/\s+/).some((word) => word.startsWith(q)) && !takenKeys.has(ingredientTokens(name).join(" "))).slice(0, 6);
+  }, [draft, vocabulary, takenKeys]);
+
+  // With nothing typed: the ingredients most recipes use. Once you have some: the ones that
+  // would complete the most recipes you're closest to.
+  const suggested = useMemo(() => {
+    if (!items.length) return vocabulary.filter((name) => !takenKeys.has(ingredientTokens(name).join(" "))).slice(0, 14);
+    const counts = new Map();
+    matches.slice(0, 12).forEach((entry) => {
+      entry.missing.slice(0, 4).forEach((name) => {
+        const short = name.length <= 24 ? name : name.split(/\s+/).slice(0, 3).join(" ");
+        const key = ingredientTokens(short).join(" ");
+        if (!key || takenKeys.has(key)) return;
+        const current = counts.get(key) || { name: short, count: 0 };
+        current.count += 1 / (entry.missing.length || 1);
+        counts.set(key, current);
+      });
+    });
+    return Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, 8).map((entry) => entry.name);
+  }, [items.length, vocabulary, matches, takenKeys]);
 
   const addItems = (text) => {
     const parts = String(text || "").split(/,|\n| e (?=\S)/).map((part) => part.trim()).filter(Boolean);
@@ -323,17 +367,19 @@ export function FridgeSheet({ open, onClose, dishes = [], tk, language = "it", o
   };
 
   const openMatch = (list, index) => onDishOpen?.(list.map((entry) => entry.dish), index, "fridge");
+  const ready = matches.filter((entry) => entry.missing.length === 0).length;
 
   return (
     <Sheet
       open={open}
       tk={tk}
       title={it ? "Cosa ho in frigo" : "What's in my fridge"}
-      icon={<Refrigerator size={18} strokeWidth={2.4} />}
+      subtitle={items.length ? (it ? `${matches.length} ricette · ${ready} pronte con quello che hai` : `${matches.length} recipes · ${ready} ready with what you have`) : it ? "Dimmi cosa hai, trovo cosa cucinare" : "Tell me what you have, I'll find what to cook"}
+      icon={<Refrigerator size={20} strokeWidth={2.4} />}
       onClose={onClose}
       headerAction={
         items.length ? (
-          <button type="button" onClick={() => setItems([])} className="no-accent-border" style={{ border: 0, background: "transparent", color: tk.text3, fontSize: 14, fontWeight: 700, padding: "0 6px" }}>
+          <button type="button" onClick={() => setItems([])} className="no-accent-border" style={{ border: 0, background: "transparent", color: tk.text3, fontSize: 14, fontWeight: 700, padding: "0 4px" }}>
             {it ? "Svuota" : "Clear"}
           </button>
         ) : null
@@ -344,109 +390,98 @@ export function FridgeSheet({ open, onClose, dishes = [], tk, language = "it", o
           event.preventDefault();
           addItems(draft);
         }}
-        style={{ display: "flex", gap: 8 }}
+        style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 52, padding: "6px 6px 6px 16px", borderRadius: 18, background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, flexWrap: "wrap" }}
       >
+        {items.map((item) => (
+          <span key={item} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 32, padding: "0 4px 0 11px", borderRadius: 999, background: "rgba(255,176,32,0.16)", border: "1px solid rgba(255,176,32,0.45)", color: AMBER_SOFT, fontSize: 14, fontWeight: 700 }}>
+            {item}
+            <button type="button" onClick={() => setItems((prev) => prev.filter((value) => value !== item))} aria-label="Remove" className="no-accent-border" style={{ width: 22, height: 22, borderRadius: 999, border: 0, background: "rgba(255,255,255,0.1)", color: "inherit", display: "grid", placeItems: "center", padding: 0 }}>
+              <X size={12} />
+            </button>
+          </span>
+        ))}
         <input
-          ref={inputRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={it ? "Aggiungi un ingrediente (es. zucchine)" : "Add an ingredient (e.g. zucchini)"}
+          placeholder={items.length ? (it ? "Aggiungi altro…" : "Add more…") : it ? "Es. zucchine, uova, pasta" : "E.g. zucchini, eggs, pasta"}
           enterKeyHint="done"
           autoCapitalize="none"
           autoComplete="off"
-          className="cv-plain-field"
-          style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 16, padding: "0 16px", background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, color: tk.text, fontSize: 16, outline: "none" }}
+          className="cv-plain-field profile-search-input"
+          style={{ flex: 1, minWidth: 120, height: 38, border: 0, padding: 0, background: "transparent", color: tk.text, WebkitTextFillColor: tk.text, fontSize: 16, outline: "none" }}
         />
-        <button type="submit" aria-label={it ? "Aggiungi" : "Add"} className="no-accent-border" style={{ width: 48, height: 48, flex: "none", borderRadius: 16, border: 0, background: draft.trim() ? AMBER : tk.surface2, color: draft.trim() ? "#1a1206" : tk.text3, display: "grid", placeItems: "center" }}>
-          <Plus size={20} strokeWidth={2.6} />
+        <button type="submit" aria-label={it ? "Aggiungi" : "Add"} className="no-accent-border" style={{ width: 38, height: 38, flex: "none", borderRadius: 12, border: 0, background: draft.trim() ? AMBER : tk.surface2, color: draft.trim() ? "#1a1206" : tk.text3, display: "grid", placeItems: "center" }}>
+          <Plus size={19} strokeWidth={2.6} />
         </button>
       </form>
 
-      {suggestions.length ? (
+      {typed.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-          {suggestions.map((name) => (
-            <button key={name} type="button" onClick={() => addItems(name)} className="no-accent-border" style={{ height: 32, padding: "0 12px", borderRadius: 999, border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, fontSize: 13.5, fontWeight: 650 }}>
-              + {name}
-            </button>
+          {typed.map((name) => (
+            <SuggestionChip key={name} tk={tk} onClick={() => addItems(name)}>{name}</SuggestionChip>
           ))}
         </div>
-      ) : null}
-
-      {items.length ? (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-          {items.map((item) => (
-            <Chip key={item} tk={tk} onRemove={() => setItems((prev) => prev.filter((value) => value !== item))}>
-              {item}
-            </Chip>
-          ))}
-        </div>
+      ) : suggested.length ? (
+        <>
+          <SectionLabel tk={tk}>{items.length ? (it ? "Con questi ne sblocchi di più" : "Add these to unlock more") : it ? "I più usati nelle ricette" : "Most used in recipes"}</SectionLabel>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {suggested.map((name) => (
+              <SuggestionChip key={name} tk={tk} onClick={() => addItems(name)}>{name}</SuggestionChip>
+            ))}
+          </div>
+        </>
       ) : null}
 
       <div style={{ marginTop: 14, fontSize: 12.5, color: tk.text3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <span>{it ? "Dai per scontati (tocca per togliere):" : "Assumed at home (tap to remove):"}</span>
+        <span>{it ? "In dispensa (tocca per togliere):" : "In the pantry (tap to remove):"}</span>
         {STAPLES.map((staple) => {
           const off = offStaples.includes(staple.stem);
           return (
-            <button
-              key={staple.stem}
-              type="button"
-              onClick={() => setOffStaples((prev) => (off ? prev.filter((value) => value !== staple.stem) : [...prev, staple.stem]))}
-              className="no-accent-border"
-              style={{ height: 26, padding: "0 10px", borderRadius: 999, border: `1px solid ${off ? tk.hairline : tk.hairlineStrong}`, background: "transparent", color: off ? tk.text3 : tk.text2, fontSize: 12.5, fontWeight: 650, textDecoration: off ? "line-through" : "none" }}
-            >
+            <button key={staple.stem} type="button" onClick={() => setOffStaples((prev) => (off ? prev.filter((value) => value !== staple.stem) : [...prev, staple.stem]))} className="no-accent-border" style={{ height: 26, padding: "0 10px", borderRadius: 999, border: `1px solid ${off ? tk.hairline : tk.hairlineStrong}`, background: "transparent", color: off ? tk.text3 : tk.text2, fontSize: 12.5, fontWeight: 650, textDecoration: off ? "line-through" : "none" }}>
               {it ? staple.it : staple.en}
             </button>
           );
         })}
       </div>
 
-      {!items.length ? (
-        <div style={{ marginTop: 28, fontSize: 14.5, lineHeight: 1.45, color: tk.text3 }}>
-          {it
-            ? "Scrivi cosa hai e premi invio. Trovi le ricette che usano quegli ingredienti, prima quelle a cui manca meno."
-            : "Type what you have and press enter. You'll get the recipes that use those ingredients, the ones missing least first."}
-        </div>
-      ) : (
+      {items.length ? (
         <>
-          <div style={{ margin: "24px 2px 10px", fontSize: 17, fontWeight: 800 }}>
-            {matches.length ? (it ? `${matches.length} ricette con i tuoi ingredienti` : `${matches.length} recipes with your ingredients`) : it ? "Nessuna ricetta con questi ingredienti" : "No recipes with these ingredients"}
-          </div>
+          <SectionLabel tk={tk}>{matches.length ? (it ? "Ricette con i tuoi ingredienti" : "Recipes with your ingredients") : it ? "Nessuna ricetta con questi ingredienti" : "No recipes with these ingredients"}</SectionLabel>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {matches.map((entry, index) => (
-              <button
-                key={entry.dish.id}
-                type="button"
-                onClick={() => openMatch(matches, index)}
-                className="no-accent-border"
-                style={{ display: "flex", gap: 12, alignItems: "center", padding: 10, borderRadius: 20, border: `1px solid ${tk.hairline}`, background: tk.surface, color: tk.text, textAlign: "left" }}
-              >
-                <DishThumb dish={entry.dish} tk={tk} />
-                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={{ fontSize: 15.5, fontWeight: 750, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.dish.name}</span>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: GREEN, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {it ? "Hai" : "You have"}: {entry.have.join(", ")}
+            {matches.map((entry, index) => {
+              const complete = entry.missing.length === 0;
+              return (
+                <button key={entry.dish.id} type="button" onClick={() => openMatch(matches, index)} className="no-accent-border" style={{ display: "flex", gap: 12, alignItems: "stretch", padding: 10, borderRadius: 20, border: `1px solid ${complete ? "rgba(43,211,107,0.45)" : tk.hairline}`, background: tk.surface, color: tk.text, textAlign: "left" }}>
+                  <span style={{ width: 84, flex: "none" }}>
+                    <Photo dish={entry.dish} tk={tk} radius={14} />
                   </span>
-                  <span style={{ fontSize: 12.5, color: entry.missing.length ? tk.text3 : GREEN, fontWeight: entry.missing.length ? 500 : 700, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                    {entry.missing.length ? `${it ? "Mancano" : "Missing"} ${entry.missing.length}: ${entry.missing.join(", ")}` : it ? "Hai tutto" : "You have everything"}
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 5 }}>
+                    <span style={{ fontSize: 16, fontWeight: 750, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.dish.name}</span>
+                    {complete ? (
+                      <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 8px", borderRadius: 999, background: "rgba(43,211,107,0.16)", color: GREEN, fontSize: 12, fontWeight: 800 }}>
+                        <Check size={12} strokeWidth={3} /> {it ? "Hai tutto" : "You have it all"}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: 12.5, color: tk.text2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                        <b style={{ color: entry.missing.length === 1 ? AMBER_SOFT : tk.text }}>{it ? (entry.missing.length === 1 ? "Ti manca solo" : `Ti mancano ${entry.missing.length}`) : entry.missing.length === 1 ? "Only missing" : `Missing ${entry.missing.length}`}:</b> {entry.missing.join(", ")}
+                      </span>
+                    )}
+                    <span style={{ fontSize: 12, fontWeight: 700, color: GREEN, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it ? "Usa" : "Uses"}: {entry.have.join(", ")}</span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
           {byName.length ? (
             <>
-              <div style={{ margin: "26px 2px 4px", fontSize: 17, fontWeight: 800 }}>{it ? "Nel nome" : "In the name"}</div>
-              <div style={{ margin: "0 2px 10px", fontSize: 12.5, color: tk.text3 }}>
-                {it ? "Queste ricette non hanno la lista ingredienti: compaiono perché il nome contiene quello che hai." : "These recipes have no ingredient list: they show because the name mentions what you have."}
+              <SectionLabel tk={tk}>{it ? "Nel nome" : "In the name"}</SectionLabel>
+              <div style={{ margin: "-4px 2px 10px", fontSize: 12.5, color: tk.text3 }}>
+                {it ? "Senza lista ingredienti: compaiono perché il nome contiene quello che hai." : "No ingredient list: they show because the name mentions what you have."}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
                 {byName.map((entry, index) => (
                   <button key={entry.dish.id} type="button" onClick={() => openMatch(byName, index)} className="no-accent-border" style={{ display: "flex", flexDirection: "column", gap: 6, padding: 0, border: 0, background: "transparent", color: tk.text, textAlign: "left", minWidth: 0 }}>
-                    <span style={{ position: "relative", width: "100%", paddingBottom: "100%", display: "block" }}>
-                      <span style={{ position: "absolute", inset: 0, display: "flex" }}>
-                        <DishThumb dish={entry.dish} tk={tk} size="100%" radius={16} />
-                      </span>
-                    </span>
+                    <Photo dish={entry.dish} tk={tk} radius={14} />
                     <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.dish.name}</span>
                   </button>
                 ))}
@@ -454,7 +489,7 @@ export function FridgeSheet({ open, onClose, dishes = [], tk, language = "it", o
             </>
           ) : null}
         </>
-      )}
+      ) : null}
     </Sheet>
   );
 }
@@ -477,7 +512,7 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
-  const scrollRef = useRef(null);
+  const bodyRef = useRef(null);
   const byId = useMemo(() => new Map(dishes.map((dish) => [dish.id, dish])), [dishes]);
   const catalogue = useMemo(() => (open ? chatCatalogue(dishes) : []), [open, dishes]);
 
@@ -487,15 +522,17 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
   useEffect(() => {
     writeSession(CHAT_KEY, messages);
   }, [messages]);
-  useEffect(() => {
-    // The sheet body (the inner list's parent) is what scrolls.
-    const node = scrollRef.current?.parentElement;
-    if (node) node.scrollTop = node.scrollHeight;
-  }, [messages, pending, open]);
+  const scrollToEnd = () => {
+    window.requestAnimationFrame(() => {
+      const node = bodyRef.current;
+      if (node) node.scrollTop = node.scrollHeight;
+    });
+  };
+  useEffect(scrollToEnd, [messages, pending, open]);
 
   const starters = it
-    ? ["Qualcosa di leggero per stasera", "Voglio sgarrare", "Un piatto proteico senza carne", "Cosa faccio con le uova?"]
-    : ["Something light for tonight", "I want a cheat meal", "High protein, no meat", "What can I make with eggs?"];
+    ? ["Qualcosa di leggero per stasera", "Voglio sgarrare", "Ho poco tempo, cosa faccio?", "Un primo per 4 persone", "Proteico senza carne", "Cosa faccio con le uova?"]
+    : ["Something light for tonight", "I want a cheat meal", "Short on time, what can I make?", "A pasta dish for 4", "High protein, no meat", "What can I make with eggs?"];
 
   const send = async (text) => {
     const question = String(text || "").trim();
@@ -509,15 +546,15 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
       const response = await fetch("/api/recipes/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language: it ? "it" : "en", messages: history.slice(-6), dishes: catalogue }),
+        body: JSON.stringify({ language: it ? "it" : "en", messages: history.slice(-8).map(({ role, text: body, ids }) => ({ role, text: body, ids })), dishes: catalogue }),
       });
       const data = await response.json().catch(() => ({}));
-      const ids = (Array.isArray(data?.ids) ? data.ids : []).filter((id) => byId.has(id));
+      const picks = (Array.isArray(data?.picks) ? data.picks : (data?.ids || []).map((id) => ({ id, why: "" }))).filter((pick) => byId.has(pick.id));
       const reply = String(data?.text || "").trim();
       setMessages((prev) => [
         ...prev,
-        reply || ids.length
-          ? { role: "assistant", text: reply, ids }
+        reply || picks.length
+          ? { role: "assistant", text: reply, ids: picks.map((pick) => pick.id), picks }
           : { role: "assistant", text: it ? "Non ci sono riuscito, riprova tra poco." : "That didn't work, try again in a moment.", ids: [], error: true },
       ]);
     } catch {
@@ -527,24 +564,26 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
     }
   };
 
+  const canSend = draft.trim() && !pending;
   const footer = (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         send(draft);
       }}
-      style={{ display: "flex", gap: 8, alignItems: "center", padding: "10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px)", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
+      style={{ flex: "none", display: "flex", gap: 8, alignItems: "center", padding: "10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px)", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
     >
       <input
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder={it ? "Cosa ti va?" : "What do you feel like?"}
+        onFocus={() => window.setTimeout(scrollToEnd, 250)}
+        placeholder={it ? "Scrivi a Dishlist…" : "Message Dishlist…"}
         enterKeyHint="send"
         autoComplete="off"
-        className="cv-plain-field"
-        style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 999, padding: "0 18px", background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, color: tk.text, fontSize: 16, outline: "none" }}
+        className="cv-plain-field profile-search-input"
+        style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 999, padding: "0 18px", background: tk.surface, border: `1px solid ${tk.hairlineStrong}`, color: tk.text, WebkitTextFillColor: tk.text, caretColor: AMBER, fontSize: 16, outline: "none" }}
       />
-      <button type="submit" aria-label={it ? "Invia" : "Send"} disabled={!draft.trim() || pending} className="no-accent-border" style={{ width: 46, height: 46, flex: "none", borderRadius: 999, border: 0, background: draft.trim() && !pending ? AMBER : tk.surface2, color: draft.trim() && !pending ? "#1a1206" : tk.text3, display: "grid", placeItems: "center" }}>
+      <button type="submit" aria-label={it ? "Invia" : "Send"} disabled={!canSend} className="no-accent-border" style={{ width: 46, height: 46, flex: "none", borderRadius: 999, border: 0, background: canSend ? AMBER : tk.surface2, color: canSend ? "#1a1206" : tk.text3, display: "grid", placeItems: "center" }}>
         <ArrowUp size={20} strokeWidth={2.6} />
       </button>
     </form>
@@ -554,29 +593,32 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
     <Sheet
       open={open}
       tk={tk}
+      bodyRef={bodyRef}
       title={it ? "Chiedi a Dishlist" : "Ask Dishlist"}
-      icon={<MessageCircle size={18} strokeWidth={2.4} />}
+      subtitle={it ? "Consigli dalle ricette della community" : "Ideas from the community's recipes"}
+      icon={<Sparkles size={20} strokeWidth={2.4} />}
       onClose={onClose}
       headerAction={
         messages.length ? (
-          <button type="button" onClick={() => setMessages([])} aria-label={it ? "Nuova chat" : "New chat"} className="no-accent-border" style={{ border: 0, background: "transparent", color: tk.text3, padding: "0 6px", display: "grid", placeItems: "center" }}>
+          <button type="button" onClick={() => setMessages([])} aria-label={it ? "Nuova chat" : "New chat"} className="no-accent-border" style={{ border: 0, background: "transparent", color: tk.text3, padding: "0 4px", display: "grid", placeItems: "center" }}>
             <RotateCcw size={18} />
           </button>
         ) : null
       }
       footer={footer}
     >
-      <div ref={scrollRef} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {!messages.length ? (
           <div>
-            <div style={{ fontSize: 15, lineHeight: 1.45, color: tk.text2, marginBottom: 16 }}>
+            <div style={{ padding: "14px 16px", borderRadius: "20px 20px 20px 6px", background: tk.surface, border: `1px solid ${tk.hairline}`, fontSize: 15, lineHeight: 1.45, color: tk.text }}>
               {it
-                ? "Dimmi cosa ti va, cosa hai, per quanti cucini o cosa vuoi evitare. Ti consiglio solo ricette che la gente ha davvero pubblicato su Dishlist."
-                : "Tell me what you feel like, what you have or what to avoid. I only suggest recipes people actually posted on Dishlist."}
+                ? "Ciao! Dimmi cosa ti va, cosa hai in casa, per quanti cucini o cosa vuoi evitare: ti propongo ricette che la gente ha davvero cucinato e pubblicato qui."
+                : "Hi! Tell me what you feel like, what you have, who you're cooking for or what to avoid: I'll suggest recipes people actually cooked and posted here."}
             </div>
+            <SectionLabel tk={tk}>{it ? "Prova con" : "Try"}</SectionLabel>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {starters.map((starter) => (
-                <button key={starter} type="button" onClick={() => send(starter)} className="no-accent-border" style={{ minHeight: 36, padding: "7px 14px", borderRadius: 999, border: "1px solid rgba(255,176,32,0.45)", background: "rgba(255,176,32,0.12)", color: AMBER_SOFT, fontSize: 14, fontWeight: 700, textAlign: "left" }}>
+                <button key={starter} type="button" onClick={() => send(starter)} className="no-accent-border" style={{ minHeight: 36, padding: "7px 14px", borderRadius: 999, border: "1px solid rgba(255,176,32,0.4)", background: "rgba(255,176,32,0.1)", color: AMBER_SOFT, fontSize: 14, fontWeight: 700, textAlign: "left" }}>
                   {starter}
                 </button>
               ))}
@@ -591,20 +633,26 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
               </div>
             );
           }
-          const cards = (message.ids || []).map((id) => byId.get(id)).filter(Boolean);
+          const picks = (message.picks || (message.ids || []).map((id) => ({ id, why: "" }))).map((pick) => ({ ...pick, dish: byId.get(pick.id) })).filter((pick) => pick.dish);
+          const cards = picks.map((pick) => pick.dish);
           return (
             <div key={index} style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 10 }}>
               {message.text ? (
-                <div style={{ alignSelf: "flex-start", maxWidth: "88%", padding: "10px 14px", borderRadius: "20px 20px 20px 6px", background: tk.surface, border: `1px solid ${tk.hairline}`, color: message.error ? tk.text3 : tk.text, fontSize: 15, lineHeight: 1.4 }}>
+                <div style={{ alignSelf: "flex-start", maxWidth: "88%", padding: "11px 15px", borderRadius: "20px 20px 20px 6px", background: tk.surface, border: `1px solid ${tk.hairline}`, color: message.error ? tk.text3 : tk.text, fontSize: 15, lineHeight: 1.45 }}>
                   {message.text}
                 </div>
               ) : null}
-              {cards.length ? (
-                <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", margin: "0 -16px", padding: "0 16px 2px" }}>
-                  {cards.map((dish, cardIndex) => (
-                    <button key={dish.id} type="button" onClick={() => onDishOpen?.(cards, cardIndex, "recipe-chat")} className="no-accent-border" style={{ width: 132, flex: "none", display: "flex", flexDirection: "column", gap: 6, padding: 0, border: 0, background: "transparent", color: tk.text, textAlign: "left" }}>
-                      <DishThumb dish={dish} tk={tk} size={132} radius={18} />
-                      <span style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "0 2px" }}>{dish.name}</span>
+              {picks.length ? (
+                <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", margin: "0 -16px", padding: "0 16px 2px", alignItems: "flex-start" }}>
+                  {picks.map((pick, cardIndex) => (
+                    <button key={pick.id} type="button" onClick={() => onDishOpen?.(cards, cardIndex, "recipe-chat")} className="no-accent-border" style={{ width: 150, flex: "none", display: "flex", flexDirection: "column", gap: 0, padding: 0, borderRadius: 18, overflow: "hidden", border: `1px solid ${tk.hairlineStrong}`, background: tk.surface, color: tk.text, textAlign: "left" }}>
+                      <span style={{ display: "block", margin: -1 }}>
+                        <Photo dish={pick.dish} tk={tk} ratio="4 / 5" radius={18} />
+                      </span>
+                      <span style={{ display: "flex", flexDirection: "column", gap: 3, padding: "9px 11px 11px" }}>
+                        <span style={{ fontSize: 14, fontWeight: 750, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{pick.dish.name}</span>
+                        {pick.why ? <span style={{ fontSize: 12, color: tk.text3, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{pick.why}</span> : null}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -613,7 +661,7 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
           );
         })}
         {pending ? (
-          <div style={{ alignSelf: "flex-start", padding: "12px 16px", borderRadius: "20px 20px 20px 6px", background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", gap: 5 }}>
+          <div style={{ alignSelf: "flex-start", padding: "13px 16px", borderRadius: "20px 20px 20px 6px", background: tk.surface, border: `1px solid ${tk.hairline}`, display: "flex", gap: 5 }}>
             {[0, 1, 2].map((dot) => (
               <span key={dot} className="animate-pulse" style={{ width: 7, height: 7, borderRadius: 999, background: tk.text3, animationDelay: `${dot * 160}ms` }} />
             ))}

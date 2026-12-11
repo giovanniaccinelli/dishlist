@@ -2602,37 +2602,6 @@ html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claud
   border-color: rgba(255, 255, 255, 0.24) !important;
 }
 
-/* Top nav buttons (directs, people, back, explore/profile actions): one stronger style.
-   Lighter glass fill, brighter edge, a top highlight and a soft drop shadow so they read
-   as buttons on the dark background; icons slightly bigger and bolder. */
-html.claude-ui.claude-ui.claude-ui .top-action-btn,
-html.claude-ui.claude-ui.claude-ui.dark .top-action-btn,
-html.claude-ui.claude-ui.claude-ui.claude-ui .app-back-button,
-html.claude-ui.claude-ui.claude-ui .app-top-nav .cv-circle-btn {
-  width: 2.75rem !important;
-  height: 2.75rem !important;
-  border-radius: 999px !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.06) 100%), #17171b !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.45) !important;
-  color: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  transition: transform 120ms ease-out;
-}
-html.claude-ui.claude-ui.claude-ui .top-action-btn:active,
-html.claude-ui.claude-ui.claude-ui.claude-ui .app-back-button:active,
-html.claude-ui.claude-ui.claude-ui .app-top-nav .cv-circle-btn:active {
-  transform: scale(0.93);
-}
-html.claude-ui.claude-ui.claude-ui .top-action-btn svg,
-html.claude-ui.claude-ui.claude-ui.claude-ui .app-back-button svg,
-html.claude-ui.claude-ui.claude-ui .app-top-nav .cv-circle-btn svg {
-  width: 1.3rem !important;
-  height: 1.3rem !important;
-  stroke-width: 2.3 !important;
-}
-
 /* Profile name: was 2.35rem, too loud next to the avatar and stats. */
 html.claude-ui.claude-ui .cv-profile-name {
   font-size: 1.75rem !important;

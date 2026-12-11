@@ -13,7 +13,7 @@ export default function DishRatingBadge({ dish, className = "" }) {
 
   return (
     <div
-      className={`pointer-events-none absolute left-1.5 top-1.5 z-30 inline-flex items-center gap-0.5 text-[11px] font-bold leading-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${className}`}
+      className={`pointer-events-none absolute left-1.5 top-1.5 z-30 inline-flex items-center gap-0.5 text-[11px] font-bold leading-none [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] ${className}`}
       aria-label={`${rating} star rating`}
     >
       {Array.from({ length: 5 }).map((_, index) => {

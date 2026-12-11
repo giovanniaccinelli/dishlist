@@ -2607,3 +2607,10 @@ html.claude-ui.claude-ui .cv-profile-name {
   font-size: 1.75rem !important;
   letter-spacing: -0.035em !important;
 }
+
+/* Profile sections had an extra 8px side inset (px-2) on top of the page's 16px, so they sat
+   narrower than Explore. Same 16px edge as every other tab now. */
+html.claude-ui.claude-ui .bottom-nav-spacer:has(> .cv-profile-hero) > .max-w-3xl.px-2 {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}

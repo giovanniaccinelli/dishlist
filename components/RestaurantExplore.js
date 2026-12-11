@@ -8,6 +8,7 @@ import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
 import { getRestaurantDishGroups, getRestaurantDistanceMeters } from "../app/lib/restaurants";
 import { TAG_OPTIONS } from "../app/lib/tags";
+import { getRestaurantCategory, normalizeRestaurantCategoryId } from "../app/lib/restaurantCategories";
 import { trackEvent } from "../app/lib/analytics";
 import DishRatingBadge from "./DishRatingBadge";
 import { CircleButton, Divider, GroupedList, SectionHeader, modeAccent } from "./claude/kit";
@@ -27,7 +28,11 @@ import { CircleButton, Divider, GroupedList, SectionHeader, modeAccent } from ".
    One layout for every place. Tiles open the restaurant page.
    --------------------------------------------------------------------------- */
 
-const PLACE_STORAGE_KEY = "dishlist:explore-place";
+const PLACE_SESSION_KEY = "dishlist:explore-place"; // kept for the session only; Ovunque on every new visit
+const NEAR_RADIUS_TIERS_M = [10000, 25000, 50000, 100000];
+const NEAR_TARGET = 8;
+const NEAR_FALLBACK_COUNT = 8;
+const MIN_RESTAURANTS_PER_RESTAURANT_CATEGORY = 2;
 const CITY_MERGE_RADIUS_M = 20000; // Milano Marittima -> Cervia, Santa Monica -> Los Angeles
 const MIN_RESTAURANTS_PER_CATEGORY = 3;
 const TOP_CITY_CHIPS = 8;
@@ -139,6 +144,22 @@ function pickDish(dishes = []) {
   );
 }
 
+// A restaurant's own category (chosen at upload): the most common one among its
+// dishes, ties to the most recent. Never inferred from dish tags.
+function restaurantCategoryOf(dishes = []) {
+  const counts = new Map();
+  dishes.forEach((dish) => {
+    const id = normalizeRestaurantCategoryId(dish?.restaurantPrimaryCategory || dish?.restaurantCategory || "");
+    if (!id) return;
+    const entry = counts.get(id) || { id, count: 0, latest: 0 };
+    entry.count += 1;
+    entry.latest = Math.max(entry.latest, dishTime(dish));
+    counts.set(id, entry);
+  });
+  const best = Array.from(counts.values()).sort((a, b) => b.count - a.count || b.latest - a.latest)[0];
+  return best?.id || "";
+}
+
 function formatDistance(meters) {
   if (!Number.isFinite(meters)) return "";
   if (meters < 1000) return `${Math.max(50, Math.round(meters / 50) * 50)} m`;
@@ -158,6 +179,7 @@ function buildRestaurants(dishes = []) {
     dishes: group.dishes || [],
     users: group.users || [],
     latestAt: Math.max(0, ...(group.dishes || []).map(dishTime)),
+    category: restaurantCategoryOf(group.dishes || []),
   }));
 
   // Group spellings of the same city, then merge cities that are next to each other.
@@ -218,10 +240,10 @@ function Faces({ people = [], tk, max = 3 }) {
         {shown.map((person, index) => (
           <span
             key={person.id || index}
-            style={{ width: 16, height: 16, borderRadius: 999, marginLeft: index ? -5 : 0, boxShadow: `0 0 0 1.5px ${tk.bg || "#0a0a0b"}`, background: "#2a2a2f", overflow: "hidden", display: "grid", placeItems: "center", fontSize: 8.5, fontWeight: 800, color: "#f5f5f7" }}
+            style={{ width: 16, height: 16, flex: "none", borderRadius: 999, marginLeft: index ? -5 : 0, boxShadow: `0 0 0 1.5px ${tk.bg || "#0a0a0b"}`, background: "#2a2a2f", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, fontSize: 8.5, fontWeight: 800, color: "#f5f5f7" }}
           >
             {person.photoURL ? (
-              <img src={person.photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <img src={person.photoURL} alt="" style={{ display: "block", width: 16, height: 16, borderRadius: 999, objectFit: "cover" }} />
             ) : (
               String(person.name || "?").charAt(0).toUpperCase()
             )}
@@ -236,9 +258,42 @@ function Faces({ people = [], tk, max = 3 }) {
   );
 }
 
-function placeLine(item, showDistance) {
-  const where = showDistance && Number.isFinite(item.restaurant.distance) ? formatDistance(item.restaurant.distance) : item.restaurant.city;
-  return [item.dish?.name, where].filter(Boolean).join(" · ");
+function placeLabel(item, showDistance) {
+  const city = item.restaurant.city || "";
+  const distance = showDistance && Number.isFinite(item.restaurant.distance) ? formatDistance(item.restaurant.distance) : "";
+  return [city, distance].filter(Boolean).join(" · ");
+}
+
+// The city is on every restaurant, as a pill on the photo.
+function CityPill({ label, size = "md" }) {
+  if (!label) return null;
+  const small = size === "sm";
+  return (
+    <span
+      style={{
+        position: "absolute",
+        left: small ? 6 : 8,
+        bottom: small ? 6 : 8,
+        maxWidth: "calc(100% - 16px)",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 4,
+        padding: small ? "3px 7px" : "4px 9px",
+        borderRadius: 999,
+        background: "rgba(10,10,11,0.72)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        color: "#fff",
+        fontSize: small ? 11 : 12,
+        fontWeight: 750,
+        letterSpacing: "-0.01em",
+        pointerEvents: "none",
+      }}
+    >
+      <MapPin size={small ? 10 : 11} strokeWidth={2.6} color="#ff6b6b" style={{ flex: "none" }} />
+      <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+    </span>
+  );
 }
 
 // Same shape as Explore's dish tile: square photo, red border, stars, text under it.
@@ -271,10 +326,11 @@ function RestaurantTile({ item, tk, showDistance, onOpen }) {
             <MapPin size={24} />
           </span>
         )}
+        <CityPill label={placeLabel(item, showDistance)} />
       </button>
       <div style={{ minWidth: 0, padding: "0 2px" }}>
         <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", color: tk.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.restaurant.name}</div>
-        <div style={{ marginTop: 2, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{placeLine(item, showDistance)}</div>
+        <div style={{ marginTop: 2, fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.dish?.name || ""}</div>
         <div style={{ marginTop: 4 }}>
           <Faces people={item.people} tk={tk} />
         </div>
@@ -318,12 +374,16 @@ function RestaurantRankedList({ row, tk, showDistance, onOpen, onExpand }) {
                 style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: 0, background: "transparent", textAlign: "left", color: tk.text }}
               >
                 <span style={{ width: 22, fontSize: 18, fontWeight: 800, color: medal[index], textAlign: "center", flex: "none" }}>{index + 1}</span>
-                <span style={{ width: 52, height: 52, borderRadius: 14, overflow: "hidden", border: "1.5px solid #e64646", flex: "none", background: tk.surface2 }}>
+                <span style={{ width: 52, height: 52, borderRadius: 14, overflow: "hidden", border: "1.5px solid #e64646", flex: "none", background: tk.surface2, position: "relative" }}>
                   {imageUrl ? <img src={imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.restaurant.name}</span>
-                  <span style={{ display: "block", fontSize: 12.5, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{placeLine(item, showDistance)}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2, fontSize: 12.5, fontWeight: 700, color: tk.text2, minWidth: 0 }}>
+                    <MapPin size={11} strokeWidth={2.6} color="#ff6b6b" style={{ flex: "none" }} />
+                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{placeLabel(item, showDistance)}</span>
+                  </span>
+                  <span style={{ display: "block", fontSize: 12, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.dish?.name || ""}</span>
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 700, color: tk.text2, flex: "none", display: "flex", alignItems: "center", gap: 4 }}>
                   <Users size={13} strokeWidth={2.3} />
@@ -396,7 +456,7 @@ function ExpandedRestaurantRow({ row, tk, showDistance, onOpen, onClose, lang })
                     <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.restaurant.name}</span>
                   </span>
                   <span style={{ display: "block", marginTop: 4, fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textShadow: "0 1px 6px rgba(0,0,0,0.5)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {placeLine(item, showDistance)}
+                    {[placeLabel(item, showDistance), item.dish?.name].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </button>
@@ -415,23 +475,34 @@ function PlaceChip({ tk, active, onClick, children }) {
       onClick={onClick}
       className="no-accent-border"
       style={{
-        height: 36,
-        padding: "0 14px",
+        height: 42,
+        padding: "0 16px",
         borderRadius: 999,
         flex: "none",
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
-        fontSize: 13.5,
-        fontWeight: active ? 700 : 650,
+        gap: 7,
+        fontSize: 15,
+        fontWeight: active ? 800 : 650,
+        letterSpacing: "-0.01em",
         whiteSpace: "nowrap",
-        background: active ? tk.invertBg : "transparent",
-        color: active ? tk.invertText : tk.text,
-        border: active ? 0 : `1px solid ${tk.hairlineStrong}`,
+        background: active ? "#e64646" : tk.surface,
+        color: active ? "#fff" : tk.text,
+        border: active ? "1px solid #ff6b6b" : `1px solid ${tk.hairlineStrong}`,
+        boxShadow: active ? "0 8px 24px rgba(230,70,70,0.38), inset 0 1px 0 rgba(255,255,255,0.18)" : "none",
+        transition: "background 160ms ease, box-shadow 160ms ease",
       }}
     >
       {children}
     </button>
+  );
+}
+
+function GroupHeading({ tk, children }) {
+  return (
+    <div style={{ margin: "8px 0 16px", paddingTop: 18, borderTop: `1px solid ${tk.hairline}` }}>
+      <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em", color: tk.text }}>{children}</h2>
+    </div>
   );
 }
 
@@ -550,34 +621,49 @@ export default function RestaurantExplore({
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [withDistance]);
 
-  // Default: remembered choice; else "Vicino a te" when location is already available; else Ovunque.
+  // Ovunque by default on every new visit. The choice is kept for this session, so
+  // coming back from a restaurant page lands on the same place.
   useEffect(() => {
     if (place) return;
     let stored = "";
     try {
-      stored = window.localStorage.getItem(PLACE_STORAGE_KEY) || "";
+      stored = window.sessionStorage.getItem(PLACE_SESSION_KEY) || "";
     } catch {}
-    if (stored === "near" || stored === "all") setPlace(stored);
-    else if (stored && cities.some((city) => city.name === stored)) setPlace(stored);
-    else if (hasLocation) setPlace("near");
-  }, [place, hasLocation, cities]);
+    if (stored === "near" || (stored && stored !== "all" && cities.some((city) => city.name === stored))) setPlace(stored);
+    else setPlace("all");
+  }, [place, cities]);
 
-  const effectivePlace = place === "near" ? (hasLocation ? "near" : "all") : place || (hasLocation ? "near" : "all");
+  const effectivePlace = place === "near" ? (hasLocation ? "near" : "all") : place || "all";
   const showDistance = effectivePlace === "near";
 
   const choosePlace = (value) => {
     setPlace(value);
     setCitySheetOpen(false);
     try {
-      window.localStorage.setItem(PLACE_STORAGE_KEY, value);
+      window.sessionStorage.setItem(PLACE_SESSION_KEY, value);
     } catch {}
     trackEvent("explore_restaurant_place", { place: value === "near" || value === "all" ? value : "city" });
   };
 
+  // Vicino a te: the smallest radius (10/25/50/100 km) with at least 8 restaurants,
+  // else whatever is within 100 km, else the 8 closest anywhere ("I più vicini a te").
+  const nearArea = useMemo(() => {
+    if (!hasLocation) return { items: [], radius: 0, fallback: false };
+    const sorted = withDistance.slice().sort((a, b) => a.distance - b.distance);
+    for (const radius of NEAR_RADIUS_TIERS_M) {
+      const items = sorted.filter((restaurant) => restaurant.distance <= radius);
+      if (items.length >= NEAR_TARGET) return { items, radius, fallback: false };
+    }
+    const within = sorted.filter((restaurant) => restaurant.distance <= NEAR_RADIUS_TIERS_M[NEAR_RADIUS_TIERS_M.length - 1]);
+    if (within.length) return { items: within, radius: NEAR_RADIUS_TIERS_M[NEAR_RADIUS_TIERS_M.length - 1], fallback: false };
+    return { items: sorted.slice(0, NEAR_FALLBACK_COUNT), radius: 0, fallback: true };
+  }, [withDistance, hasLocation]);
+
   const inPlace = useMemo(() => {
-    if (effectivePlace === "near" || effectivePlace === "all") return withDistance;
+    if (effectivePlace === "near") return nearArea.items;
+    if (effectivePlace === "all") return withDistance;
     return withDistance.filter((restaurant) => restaurant.city === effectivePlace);
-  }, [withDistance, effectivePlace]);
+  }, [withDistance, effectivePlace, nearArea]);
 
   const isFriend = (personId) => personId && personId !== user?.uid && followingIds.has(String(personId));
 
@@ -627,7 +713,57 @@ export default function RestaurantExplore({
       });
     }
 
-    // One row per tag with >= 3 restaurants in this place, biggest first.
+    // Ovunque: friends first, then the ranking. Every other page: ranking first.
+    if (effectivePlace !== "all") {
+      const friendsIndex = output.findIndex((row) => row.key === "friends");
+      const rankedIndex = output.findIndex((row) => row.key === "most-saved");
+      if (friendsIndex > -1 && rankedIndex > -1 && friendsIndex < rankedIndex) {
+        const [friendsRow] = output.splice(friendsIndex, 1);
+        output.splice(rankedIndex, 0, friendsRow);
+      }
+    }
+
+    const listOrder = (a, b) =>
+      showDistance ? byDistance(a, b) : (b.friendCount > 0) - (a.friendCount > 0) || b.sortTime - a.sortTime;
+
+    // Tipi di locale: the restaurant's own category (>= 2 restaurants), biggest first.
+    const categoryGroups = new Map();
+    inPlace.forEach((restaurant) => {
+      if (!restaurant.category) return;
+      const list = categoryGroups.get(restaurant.category) || [];
+      list.push(restaurant);
+      categoryGroups.set(restaurant.category, list);
+    });
+    const categoryRows = Array.from(categoryGroups.entries())
+      .filter(([, list]) => list.length >= MIN_RESTAURANTS_PER_RESTAURANT_CATEGORY)
+      .map(([id, list]) => {
+        const category = getRestaurantCategory(id);
+        const Icon = category?.icon;
+        return {
+          key: `place-category-${id}`,
+          kind: "rail",
+          group: "locale",
+          title: category?.label || id,
+          icon: Icon ? (
+            <span style={{ display: "inline-flex", color: category.fill }}>
+              <Icon className="h-[1.35rem] w-[1.35rem]" />
+            </span>
+          ) : null,
+          items: list
+            .map((restaurant) => ({
+              restaurant,
+              dish: pickDish(restaurant.dishes),
+              people: restaurant.users,
+              friendCount: restaurant.dishes.filter((dish) => isFriend(dishOwnerId(dish))).length,
+              sortTime: restaurant.latestAt,
+            }))
+            .sort(listOrder),
+        };
+      })
+      .sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
+    output.push(...categoryRows);
+
+    // Tipi di piatto: one row per dish tag with >= 3 restaurants in this place, biggest first.
     const tagRows = TAG_OPTIONS.map((tag) => {
       const tagKey = String(tag).toLowerCase();
       const items = inPlace
@@ -660,6 +796,7 @@ export default function RestaurantExplore({
       .sort((a, b) => b.items.length - a.items.length)
       .map((row) => ({
         ...row,
+        group: "piatto",
         title: (() => {
           const translated = t(row.rawTag);
           return String(translated || row.rawTag)
@@ -686,7 +823,7 @@ export default function RestaurantExplore({
     }
     return output.map((row) => ({ ...row, seeAllLabel: seeAll }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inPlace, followingIds, user?.uid, showDistance, lang, getRowIcon, t, seeAll]);
+  }, [inPlace, followingIds, user?.uid, showDistance, effectivePlace, lang, getRowIcon, t, seeAll]);
 
   const placeLeaderboards = useMemo(() => {
     if (effectivePlace === "all" || effectivePlace === "near") return leaderboardQuestions;
@@ -699,6 +836,20 @@ export default function RestaurantExplore({
     router.push(`/restaurant/${encodeURIComponent(item.restaurant.placeId)}`);
   };
 
+  const restaurantWord = (count) => (count === 1 ? (lang === "it" ? "ristorante" : "restaurant") : lang === "it" ? "ristoranti" : "restaurants");
+  const placeTitle =
+    effectivePlace === "near"
+      ? nearArea.fallback
+        ? lang === "it" ? "I più vicini a te" : "Closest to you"
+        : lang === "it" ? "Vicino a te" : "Near you"
+      : effectivePlace === "all"
+        ? lang === "it" ? "Ovunque" : "Everywhere"
+        : effectivePlace;
+  const placeSubtitle =
+    effectivePlace === "near" && !nearArea.fallback && nearArea.radius
+      ? `${lang === "it" ? "entro" : "within"} ${Math.round(nearArea.radius / 1000)} km · ${inPlace.length} ${restaurantWord(inPlace.length)}`
+      : `${inPlace.length} ${restaurantWord(inPlace.length)}`;
+
   const topCities = cities.slice(0, TOP_CITY_CHIPS);
   const selectedCityOutsideTop = effectivePlace !== "all" && effectivePlace !== "near" && !topCities.some((city) => city.name === effectivePlace);
 
@@ -706,17 +857,17 @@ export default function RestaurantExplore({
     <div>
       <div
         className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 20px", padding: "0 16px 2px" }}
+        style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 18px", padding: "2px 16px 10px" }}
       >
-        {hasLocation ? (
-          <PlaceChip tk={tk} active={effectivePlace === "near"} onClick={() => choosePlace("near")}>
-            <Navigation size={13} />
-            {lang === "it" ? "Vicino a te" : "Near you"}
-          </PlaceChip>
-        ) : null}
         <PlaceChip tk={tk} active={effectivePlace === "all"} onClick={() => choosePlace("all")}>
           {lang === "it" ? "Ovunque" : "Everywhere"}
         </PlaceChip>
+        {hasLocation ? (
+          <PlaceChip tk={tk} active={effectivePlace === "near"} onClick={() => choosePlace("near")}>
+            <Navigation size={14} />
+            {lang === "it" ? "Vicino a te" : "Near you"}
+          </PlaceChip>
+        ) : null}
         {selectedCityOutsideTop ? (
           <PlaceChip tk={tk} active onClick={() => setCitySheetOpen(true)}>
             {effectivePlace}
@@ -736,16 +887,33 @@ export default function RestaurantExplore({
         ) : null}
       </div>
 
+      <div style={{ margin: "-4px 0 20px", display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em", color: tk.text }}>{placeTitle}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 650, color: tk.text3 }}>{placeSubtitle}</span>
+      </div>
+
       {inPlace.length ? (
         <>
           {placeLeaderboards.length && renderLeaderboards ? renderLeaderboards(placeLeaderboards) : null}
-          {rows.map((row) =>
-            row.kind === "ranked" ? (
-              <RestaurantRankedList key={row.key} row={row} tk={tk} showDistance={showDistance} onOpen={openRestaurant} onExpand={setExpandedRow} />
-            ) : (
-              <RestaurantRail key={row.key} row={row} tk={tk} showDistance={showDistance} onOpen={openRestaurant} onExpand={setExpandedRow} />
-            )
-          )}
+          {rows.map((row, index) => {
+            const previousGroup = index > 0 ? rows[index - 1].group : "";
+            const heading =
+              row.group && row.group !== previousGroup
+                ? row.group === "locale"
+                  ? lang === "it" ? "Tipi di locale" : "Types of place"
+                  : lang === "it" ? "Tipi di piatto" : "Types of dish"
+                : "";
+            return (
+              <div key={row.key}>
+                {heading ? <GroupHeading tk={tk}>{heading}</GroupHeading> : null}
+                {row.kind === "ranked" ? (
+                  <RestaurantRankedList row={row} tk={tk} showDistance={showDistance} onOpen={openRestaurant} onExpand={setExpandedRow} />
+                ) : (
+                  <RestaurantRail row={row} tk={tk} showDistance={showDistance} onOpen={openRestaurant} onExpand={setExpandedRow} />
+                )}
+              </div>
+            );
+          })}
         </>
       ) : (
         <div style={{ padding: "8px 2px 28px", fontSize: 14.5, color: tk.text3 }}>{lang === "it" ? "Nessun ristorante qui ancora" : "No restaurants here yet"}</div>

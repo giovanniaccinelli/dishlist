@@ -222,29 +222,37 @@ function Sheet({ open, tk, title, subtitle, icon, onClose, headerAction, childre
     };
   }, [open, onClose]);
   if (!open) return null;
+  // A floating panel with room around it: below the top nav / notch, above the home indicator,
+  // and it shrinks with the keyboard (visualViewport).
+  const top = `calc(${box ? box.top : 0}px + var(--app-top-nav-offset, 44px) + 4px)`;
+  const bottom = box ? `${Math.max(0, window.innerHeight - box.top - box.height)}px` : "0px";
   return (
-    <div
-      style={{
-        position: "fixed", left: 0, right: 0, top: box ? box.top : 0, height: box ? box.height : "100dvh", zIndex: 100,
-        background: tk.bg || "#0a0a0b", display: "flex", flexDirection: "column", color: tk.text,
-      }}
-    >
-      <div style={{ flex: "none", padding: "var(--app-top-nav-offset, 44px) 16px 14px", background: "linear-gradient(180deg, rgba(255,176,32,0.14) 0%, rgba(255,176,32,0.04) 70%, transparent 100%)", borderBottom: `1px solid ${tk.hairline}` }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: AMBER, color: "#1a1206", flex: "none", boxShadow: "0 6px 18px rgba(255,176,32,0.3)" }}>{icon}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>{title}</div>
-            {subtitle ? <div style={{ marginTop: 3, fontSize: 13, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{subtitle}</div> : null}
+    <>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99, background: "rgba(0,0,0,0.6)" }} />
+      <div
+        style={{
+          position: "fixed", left: 10, right: 10, top, bottom: `calc(${bottom} + env(safe-area-inset-bottom, 0px) + 12px)`, zIndex: 100,
+          maxWidth: 520, margin: "0 auto", borderRadius: 28, overflow: "hidden", border: `1px solid ${tk.hairlineStrong}`,
+          background: tk.bg || "#0a0a0b", boxShadow: "0 24px 60px rgba(0,0,0,0.6)", display: "flex", flexDirection: "column", color: tk.text,
+        }}
+      >
+        <div style={{ flex: "none", padding: "18px 16px 16px 18px", background: "linear-gradient(180deg, rgba(255,176,32,0.16) 0%, rgba(255,176,32,0.04) 75%, transparent 100%)", borderBottom: `1px solid ${tk.hairline}` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: AMBER, color: "#1a1206", flex: "none", boxShadow: "0 6px 18px rgba(255,176,32,0.3)" }}>{icon}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.15 }}>{title}</div>
+              {subtitle ? <div style={{ marginTop: 3, fontSize: 13, color: tk.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{subtitle}</div> : null}
+            </div>
+            {headerAction}
+            <CircleButton tk={tk} label="Close" onClick={onClose}>
+              <X size={18} />
+            </CircleButton>
           </div>
-          {headerAction}
-          <CircleButton tk={tk} label="Close" onClick={onClose}>
-            <X size={18} />
-          </CircleButton>
         </div>
+        <div ref={bodyRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", padding: "16px 16px 24px" }}>{children}</div>
+        {footer}
       </div>
-      <div ref={bodyRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", padding: "16px 16px 28px" }}>{children}</div>
-      {footer}
-    </div>
+    </>
   );
 }
 
@@ -294,7 +302,7 @@ export function CosaCucinoCard({ tk, language = "it", onFridge, onChat }) {
   );
   return (
     <section style={{ marginBottom: 26, padding: 14, borderRadius: 24, background: "linear-gradient(150deg, #3a2a0c 0%, #1a1309 100%)", border: "1px solid rgba(255,176,32,0.35)" }}>
-      <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5f5f7", margin: "2px 2px 12px" }}>{it ? "Cosa cucino?" : "What should I cook?"}</div>
+      <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5f5f7", margin: "2px 2px 12px" }}>{it ? "Cosa ti va di mangiare?" : "What are you craving?"}</div>
       <div style={{ display: "flex", gap: 10 }}>
         {button(it ? "Cosa ho in frigo" : "What's in my fridge", it ? "Metti gli ingredienti, trova le ricette" : "Add ingredients, find recipes", <Refrigerator size={18} strokeWidth={2.4} />, onFridge)}
         {button(it ? "Chiedi a Dishlist" : "Ask Dishlist", it ? "Dimmi cosa ti va, ti consiglio io" : "Say what you feel like", <MessageCircle size={18} strokeWidth={2.4} />, onChat)}
@@ -571,7 +579,7 @@ export function RecipeChatSheet({ open, onClose, dishes = [], tk, language = "it
         event.preventDefault();
         send(draft);
       }}
-      style={{ flex: "none", display: "flex", gap: 8, alignItems: "center", padding: "10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px)", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
+      style={{ flex: "none", display: "flex", gap: 8, alignItems: "center", padding: "12px 12px 14px", borderTop: `1px solid ${tk.hairline}`, background: tk.bg || "#0a0a0b" }}
     >
       <input
         value={draft}

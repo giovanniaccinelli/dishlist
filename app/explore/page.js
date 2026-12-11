@@ -1179,11 +1179,11 @@ function ClaudeExploreHeader({ t, tk, user, hasUnreadDirects, search, onSearchCh
 }
 
 // Mix / Ristoranti / Ricette: one segmented control, the selected mode fills with its colour
-// (white / red / amber) and slides; the others carry a small dot of their colour.
+// (green / red / amber) and slides; the others carry a small dot of their colour.
 function ModeSwitch({ tk, modes, value, onChange }) {
   const index = Math.max(0, modes.findIndex((mode) => mode.value === value));
-  const fills = ["#f5f5f7", CV_RED, CV_AMBER];
-  const inks = ["#0a0a0b", "#ffffff", "#1a1206"];
+  const fills = ["#2bd36b", CV_RED, CV_AMBER]; // Mix is green, as in the app's mode picker
+  const inks = ["#06210f", "#ffffff", "#1a1206"];
   return (
     <div style={{ position: "relative", display: "grid", gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))`, height: 46, padding: 4, borderRadius: 16, background: tk.surface, border: `1px solid ${tk.hairline}` }}>
       <span
@@ -1191,7 +1191,7 @@ function ModeSwitch({ tk, modes, value, onChange }) {
         style={{
           position: "absolute", top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${modes.length})`, borderRadius: 12,
           background: fills[index] || fills[0], transform: `translateX(${index * 100}%)`, transition: "transform 240ms cubic-bezier(.2,.8,.2,1), background 240ms ease",
-          boxShadow: index === 0 ? "0 2px 10px rgba(0,0,0,0.35)" : `0 4px 14px ${index === 1 ? "rgba(230,70,70,0.35)" : "rgba(255,176,32,0.3)"}`,
+          boxShadow: `0 4px 14px ${["rgba(43,211,107,0.3)", "rgba(230,70,70,0.35)", "rgba(255,176,32,0.3)"][index] || "transparent"}`,
         }}
       />
       {modes.map((mode, modeIndex) => {
@@ -1204,7 +1204,7 @@ function ModeSwitch({ tk, modes, value, onChange }) {
             className="no-accent-border"
             style={{ position: "relative", zIndex: 1, border: 0, borderRadius: 12, background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontSize: 14.5, fontWeight: active ? 800 : 650, letterSpacing: "-0.01em", color: active ? inks[modeIndex] : tk.text2, transition: "color 200ms ease" }}
           >
-            {modeIndex > 0 && !active ? <span style={{ width: 7, height: 7, borderRadius: 999, background: fills[modeIndex] }} /> : null}
+            {!active ? <span style={{ width: 7, height: 7, borderRadius: 999, background: fills[modeIndex] }} /> : null}
             {mode.label}
           </button>
         );

@@ -69,14 +69,14 @@ export function CircleButton({ tk, label, onClick, href, children, highlighted =
   ) : null;
   if (href && As) {
     return (
-      <As href={href} aria-label={label} className="no-accent-border" style={base}>
+      <As href={href} aria-label={label} className="no-accent-border cv-circle-btn" style={base}>
         {children}
         {dot}
       </As>
     );
   }
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="no-accent-border" style={base}>
+    <button type="button" aria-label={label} onClick={onClick} className="no-accent-border cv-circle-btn" style={base}>
       {children}
       {dot}
     </button>

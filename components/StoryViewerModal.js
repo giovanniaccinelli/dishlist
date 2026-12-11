@@ -786,7 +786,7 @@ export default function StoryViewerModal({
                 }}
                 className="relative z-50 flex h-10 w-10 items-center justify-center text-white [filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.6))]"
                   style={{ background: "transparent", border: 0, boxShadow: "none" }}
-                aria-label="Close story"
+                aria-label="Exit story"
               >
                 <X size={24} strokeWidth={2.2} />
               </button>

@@ -9,6 +9,7 @@ import { ClaudeStepTitle } from "../../../components/claude/kit";
 import { db } from "../../lib/firebase";
 import { useAuth } from "../../lib/auth";
 import SwipeDeck from "../../../components/SwipeDeck";
+import { noteDeckDish } from "../../lib/listReturn";
 import { useClaudeUIEnabled } from "../../lib/claudeUI";
 import BottomNav from "../../../components/BottomNav";
 import { FullScreenLoading } from "../../../components/AppLoadingState";
@@ -1898,6 +1899,7 @@ export default function DishDetail() {
             ref={activeDeckRef}
             dishes={orderedList}
             initialIndex={initialDeckIndex}
+            onIndexChange={returnTo ? (_index, card) => noteDeckDish(card?.id) : undefined}
             preserveContinuity
             disabled={editOpen}
             currentUser={user}

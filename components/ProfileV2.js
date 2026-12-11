@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ChefHat, Map as MapIcon, MapPin, Plus, UtensilsCrossed } from "lucide-react";
 import { getDishImageUrl } from "../app/lib/dishImage";
@@ -98,6 +98,8 @@ export default function ProfileV2({
   onCreateDishlist,
 }) {
   const it = language !== "en";
+  const [allListsOpen, setAllListsOpen] = useState(false);
+  const LIST_PREVIEW = 8;
 
   const taste = useMemo(() => {
     const dishes = allDishes.filter(Boolean);
@@ -145,8 +147,8 @@ export default function ProfileV2({
             style={{ width: 84, height: 84, borderRadius: 999, padding: 3, border: 0, background: hasStories ? GREEN : tk.hairlineStrong }}
           >
             <span style={{ display: "block", width: "100%", height: "100%", borderRadius: 999, padding: 3, background: tk.bg }}>
-              <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", borderRadius: 999, overflow: "hidden", background: tk.surface2, color: tk.text, fontSize: 28, fontWeight: 800 }}>
-                {photoURL ? <img src={photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (displayName || "U").charAt(0).toUpperCase()}
+              <span style={{ position: "relative", display: "grid", placeItems: "center", width: "100%", height: "100%", borderRadius: 999, overflow: "hidden", background: tk.surface2, color: tk.text, fontSize: 28, fontWeight: 800 }}>
+                {photoURL ? <img src={photoURL} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", display: "block" }} /> : (displayName || "U").charAt(0).toUpperCase()}
               </span>
             </span>
           </button>
@@ -238,14 +240,15 @@ export default function ProfileV2({
         <div style={{ borderRadius: 22, background: tk.surface, border: `1px solid ${tk.hairline}`, overflow: "hidden" }}>
           {[
             { key: "__map", map: true },
-            ...lists.map((list) => ({ key: list.id, list })),
+            ...(allListsOpen ? lists : lists.slice(0, LIST_PREVIEW)).map((list) => ({ key: list.id, list })),
+            ...(lists.length > LIST_PREVIEW ? [{ key: "__more", more: true }] : []),
             { key: "__new", create: true },
           ].map((row, index) => {
             const border = index ? `1px solid ${tk.hairline}` : "none";
             if (row.map) {
               return (
                 <button key={row.key} type="button" onClick={onOpenMap} className="no-accent-border" style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", border: 0, borderTop: border, background: "transparent", color: tk.text, textAlign: "left" }}>
-                  <span style={{ width: 62, height: 46, flex: "none", borderRadius: 12, display: "grid", placeItems: "center", background: "rgba(230,70,70,0.14)", color: "#ff6b6b" }}>
+                  <span style={{ width: 52, height: 52, flex: "none", borderRadius: 13, display: "grid", placeItems: "center", background: "rgba(230,70,70,0.14)", color: "#ff6b6b" }}>
                     <MapIcon size={20} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -256,10 +259,17 @@ export default function ProfileV2({
                 </button>
               );
             }
+            if (row.more) {
+              return (
+                <button key={row.key} type="button" onClick={() => setAllListsOpen((open) => !open)} className="no-accent-border" style={{ width: "100%", padding: "13px 14px", border: 0, borderTop: border, background: "transparent", color: tk.text2, fontSize: 14.5, fontWeight: 700, textAlign: "center" }}>
+                  {allListsOpen ? (it ? "Mostra meno" : "Show less") : it ? `Mostra tutte (${lists.length})` : `Show all (${lists.length})`}
+                </button>
+              );
+            }
             if (row.create) {
               return (
                 <button key={row.key} type="button" onClick={onCreateDishlist} className="no-accent-border" style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", border: 0, borderTop: border, background: "transparent", color: tk.text2, textAlign: "left" }}>
-                  <span style={{ width: 62, height: 46, flex: "none", borderRadius: 12, display: "grid", placeItems: "center", border: `1.5px dashed ${tk.hairlineStrong}` }}>
+                  <span style={{ width: 52, height: 52, flex: "none", borderRadius: 13, display: "grid", placeItems: "center", border: `1.5px dashed ${tk.hairlineStrong}` }}>
                     <Plus size={18} />
                   </span>
                   <span style={{ fontSize: 15, fontWeight: 700 }}>{it ? "Nuova lista" : "New list"}</span>
@@ -267,14 +277,12 @@ export default function ProfileV2({
               );
             }
             const { list } = row;
-            const previews = (list.dishes || []).filter((dish) => hasDishMedia(dish)).slice(0, 3);
+            const previews = (list.dishes || []).filter((dish) => hasDishMedia(dish)).slice(0, 1);
             return (
               <button key={row.key} type="button" onClick={() => onSelectDishlist?.(list.id)} className="no-accent-border" style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", border: 0, borderTop: border, background: "transparent", color: tk.text, textAlign: "left" }}>
-                <span style={{ position: "relative", width: 62, height: 46, flex: "none" }}>
+                <span style={{ position: "relative", width: 52, height: 52, flex: "none" }}>
                   {previews.length ? (
-                    previews.map((dish, previewIndex) => (
-                      <Photo key={dish.id} dish={dish} tk={tk} radius={10} style={{ position: "absolute", top: 0, left: previewIndex * 8, width: 46, height: 46, border: `2px solid ${tk.surface}`, zIndex: 3 - previewIndex }} />
-                    ))
+                    <Photo dish={previews[0]} tk={tk} radius={13} style={{ position: "absolute", inset: 0 }} />
                   ) : (
                     <span style={{ position: "absolute", inset: 0, borderRadius: 12, display: "grid", placeItems: "center", background: tk.surface2, color: tk.text3 }}>
                       <UtensilsCrossed size={18} />

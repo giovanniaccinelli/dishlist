@@ -2591,3 +2591,13 @@ html.claude-ui.claude-ui .cv-composer .dish-modal-next-btn[data-ready="true"]:no
   60% { transform: scale(1.1); box-shadow: 0 0 0 12px rgba(43, 211, 107, 0), 0 12px 30px rgba(43, 211, 107, 0.42); }
   100% { transform: scale(1); }
 }
+
+/* Focused text fields: no amber ring. The 4px amber shadow showed up as a yellow rectangle
+   inside every search pill (the input sits borderless inside the pill). Fields with their
+   own border just get a slightly brighter neutral edge. The upload composer keeps its tint. */
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not(.cv-composer *):focus,
+html.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui.claude-ui :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not(.cv-composer *):focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}

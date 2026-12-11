@@ -1758,10 +1758,13 @@ export default function Explore() {
             <RestaurantExplore
               dishes={allDishes}
               leaderboardQuestions={visibleLeaderboardQuestions}
+              appliedTags={selectedTagsApplied}
               user={user}
               location={currentLocation}
               tk={cvTokens(true)}
               language={language}
+              t={t}
+              getRowIcon={getClaudeRowIcon}
               renderLeaderboards={(questions) => (
                 <ClaudeLeaderboardRail questions={questions} t={t} tk={cvTokens(true)} />
               )}

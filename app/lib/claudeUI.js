@@ -136,3 +136,40 @@ export function useProfileV2Enabled() {
   }, []);
   return enabled;
 }
+
+// "Profilo v3": the classic profile (same lists and actions) with a new look (components/ProfileV3.js).
+// Opt-in from Settings, default OFF; only works with the Claude version on. Wins over "Profilo nuovo".
+export const PROFILE_V3_STORAGE_KEY = "dishlist:profile-v3";
+export const PROFILE_V3_CHANGE_EVENT = "dishlist:profile-v3-change";
+
+export function isProfileV3Enabled() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PROFILE_V3_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setProfileV3Enabled(enabled) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROFILE_V3_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {}
+  window.dispatchEvent(new CustomEvent(PROFILE_V3_CHANGE_EVENT, { detail: enabled ? "1" : "0" }));
+}
+
+export function useProfileV3Enabled() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const sync = () => setEnabled(isProfileV3Enabled());
+    sync();
+    window.addEventListener(PROFILE_V3_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(PROFILE_V3_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  return enabled;
+}

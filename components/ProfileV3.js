@@ -35,16 +35,27 @@ function listDecor(dishlist) {
   return { color: "#a78bfa", Icon: null, custom: false };
 }
 
-function photoUrls(dishlist, preview, max = 3) {
-  const urls = [];
+function dishPhoto(dish) {
+  if (!dish || !hasDishMedia(dish)) return "";
+  const url = getDishImageUrl(dish, isDishVideo(dish) ? "thumb" : "card");
+  if (!url || /\.(mp4|mov|webm)(\?|$)/i.test(url) || /default/i.test(url)) return "";
+  return url;
+}
+
+// Photos for one tile. Lists overlap a lot (the same dish is in Tutti, Fit, Facile...), so
+// photos already shown by an earlier tile are skipped when the list has others to offer.
+function pickPhotos(dishlist, preview, max, used) {
   const cover = dishlist?.coverCardURL || dishlist?.coverURL || dishlist?.coverThumbURL || "";
-  if (cover) urls.push(cover);
-  (preview || []).forEach((dish) => {
-    if (!dish || !hasDishMedia(dish)) return;
-    const url = getDishImageUrl(dish, isDishVideo(dish) ? "thumb" : "card");
-    if (url && !urls.includes(url) && !/\.(mp4|mov|webm)(\?|$)/i.test(url)) urls.push(url);
+  const candidates = [];
+  if (cover) candidates.push(cover);
+  [...(preview || []), ...(Array.isArray(dishlist?.dishes) ? dishlist.dishes.slice(0, 40) : [])].forEach((dish) => {
+    const url = dishPhoto(dish);
+    if (url && !candidates.includes(url)) candidates.push(url);
   });
-  return urls.slice(0, max);
+  const fresh = candidates.filter((url) => !used.has(url));
+  const picked = [...fresh, ...candidates.filter((url) => used.has(url))].slice(0, max);
+  picked.forEach((url) => used.add(url));
+  return picked;
 }
 
 function Img({ src, style }) {
@@ -60,7 +71,7 @@ function Img({ src, style }) {
   );
 }
 
-function IconBadge({ decor, size = 30 }) {
+function IconBadge({ decor, size = 32 }) {
   const { Icon, color } = decor;
   if (!Icon) return null;
   return (
@@ -71,22 +82,22 @@ function IconBadge({ decor, size = 30 }) {
         borderRadius: 999,
         display: "grid",
         placeItems: "center",
-        background: "rgba(10,10,12,0.55)",
-        border: `1px solid ${color}66`,
+        background: "rgba(10,10,12,0.66)",
+        border: `1.5px solid ${color}aa`,
+        boxShadow: `0 4px 12px rgba(0,0,0,0.35), 0 0 12px ${color}33`,
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
         color,
         flex: "none",
       }}
     >
-      <Icon className={`h-[15px] w-[15px] ${decor.iconClass || ""}`} strokeWidth={2.3} style={{ color }} />
+      <Icon className={`h-[17px] w-[17px] ${decor.iconClass || ""}`} strokeWidth={2.4} style={{ color }} />
     </span>
   );
 }
 
-function ListTile({ dishlist, preview, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen }) {
+function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen }) {
   const decor = listDecor(dishlist);
-  const urls = photoUrls(dishlist, preview, variant === "core" ? 1 : 3);
   const isMap = dishlist?.type === "map";
   const tall = variant === "core";
   const { onPointerDown, onPointerUp, onPointerCancel, onPointerLeave, shouldSkipClick } = pressHandlers;
@@ -275,11 +286,12 @@ export default function ProfileV3({
     onSelectDishlist?.(dishlist.id);
   };
 
+  const usedPhotos = new Set();
   const renderTile = (dishlist, variant) => (
     <ListTile
       key={dishlist.id}
       dishlist={dishlist}
-      preview={getPreview(dishlist)}
+      urls={dishlist.type === "map" ? [] : pickPhotos(dishlist, getPreview(dishlist), variant === "core" ? 1 : 3, usedPhotos)}
       name={getDisplayName(dishlist)}
       countLabel={`${Number(dishlist.count || 0)} ${t("dishes")}`}
       countReady={countReady || Number(dishlist.count || 0) > 0}
@@ -318,6 +330,7 @@ export default function ProfileV3({
             <span style={{ display: "block", width: "100%", height: "100%", borderRadius: 999, padding: 3, background: "#0a0a0b" }}>
               <span
                 style={{
+                  position: "relative",
                   display: "grid",
                   placeItems: "center",
                   width: "100%",
@@ -331,7 +344,7 @@ export default function ProfileV3({
                 }}
               >
                 {photoURL ? (
-                  <img src={photoURL} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img src={photoURL} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center" }} />
                 ) : (
                   (displayName?.[0] || "U").toUpperCase()
                 )}

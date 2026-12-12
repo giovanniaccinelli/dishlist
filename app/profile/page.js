@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { setClaudeStackEnabled, setClaudeUIEnabled, setProfileV2Enabled, useClaudeStackEnabled, useClaudeUIEnabled, useProfileV2Enabled } from "../lib/claudeUI";
+import { setClaudeStackEnabled, setClaudeUIEnabled, setProfileV2Enabled, setProfileV3Enabled, useClaudeStackEnabled, useClaudeUIEnabled, useProfileV2Enabled, useProfileV3Enabled } from "../lib/claudeUI";
 import ProfileV2 from "../../components/ProfileV2";
+import ProfileV3 from "../../components/ProfileV3";
 import { rememberListPosition, restoreListPosition } from "../lib/listReturn";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
@@ -935,7 +936,9 @@ export default function Profile() {
   const [coloredCardsEnabled, setColoredCardsEnabled] = useState(false);
   const claudeUIEnabled = useClaudeUIEnabled();
   const profileV2Setting = useProfileV2Enabled();
-  const profileV2 = profileV2Setting && claudeUIEnabled;
+  const profileV3Setting = useProfileV3Enabled();
+  const profileV3 = profileV3Setting && claudeUIEnabled;
+  const profileV2 = profileV2Setting && claudeUIEnabled && !profileV3;
   const claudeStackEnabled = useClaudeStackEnabled();
   const [toast, setToast] = useState("");
   const [toastVariant, setToastVariant] = useState("success");
@@ -3533,7 +3536,7 @@ export default function Profile() {
           </button>
         </div>
       </div>
-      <div className={`cv-profile-hero mb-4 ${(claudeUIEnabled && !showingDishlistOverview) || (profileV2 && showingDishlistOverview) ? "hidden" : ""}`}>
+      <div className={`cv-profile-hero mb-4 ${(claudeUIEnabled && !showingDishlistOverview) || ((profileV2 || profileV3) && showingDishlistOverview) ? "hidden" : ""}`}>
         <div className="cv-profile-hero__row flex items-start gap-4">
           <div className="relative shrink-0">
             <button
@@ -3658,7 +3661,39 @@ export default function Profile() {
               onCreateDishlist={handleOpenCreateDishlist}
             />
           ) : null}
-          {showingDishlistOverview && !(profileV2 && !dishlistManagementMode) ? (
+          {profileV3 && showingDishlistOverview && !dishlistManagementMode ? (
+            <ProfileV3
+              t={t}
+              language={language}
+              displayName={effectiveDisplayName || t("My Profile")}
+              photoURL={effectiveProfilePhotoURL}
+              avatarTone={avatarTone}
+              bio={profileMeta.bio}
+              hasStories={hasStories}
+              counts={profileCounts}
+              dishlists={visibleProfileDishlists}
+              getPreview={getDishlistPreviewDishes}
+              getDisplayName={(dishlist) => getDishlistDisplayName(dishlist, t)}
+              countReady={profileDishesReady}
+              pendingCount={pendingQueueCount}
+              restaurantGroups={uploadedRestaurantGroups}
+              hasMore={hasMoreProfileDishlists}
+              onLoadMore={() => setVisibleProfileDishlistCount((count) => Math.min(Math.max(count, nonEmptyProfileDishlistCount) + PROFILE_DISHLIST_LOAD_INCREMENT, allDishlists.length))}
+              onOpenStories={() => setStoriesOpen(true)}
+              onAddStory={() => setStoryActionOpen(true)}
+              onOpenConnections={openConnections}
+              onSelectDishlist={selectDishlist}
+              onOpenPending={openPendingDishlistQueue}
+              onOpenMap={() => setProfileMapOpen(true)}
+              onCreateDishlist={handleOpenCreateDishlist}
+              onLongPressStart={() => {
+                if (!dishlistManagementMode) startDishlistLongPress();
+              }}
+              onLongPressClear={clearDishlistLongPress}
+              longPressTriggeredRef={dishlistLongPressTriggeredRef}
+            />
+          ) : null}
+          {showingDishlistOverview && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
             <div className={`mx-auto w-full max-w-3xl px-2 ${profileMapPreviewOpen ? "mb-4" : "mb-2"}`}>
               <div className="flex items-center justify-between gap-3 leading-none">
                 <div className="flex min-w-0 items-center gap-2">
@@ -3690,7 +3725,7 @@ export default function Profile() {
             </div>
           ) : null}
 
-          {showingDishlistOverview && !(profileV2 && !dishlistManagementMode) ? (
+          {showingDishlistOverview && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
             <div className="mx-auto w-full max-w-3xl px-2 pb-4">
               {dishlistManagementMode ? (
                 <div className="mb-3 flex items-center justify-between rounded-[1rem] border border-[#E64646]/35 bg-[#E64646]/12 px-3 py-2 text-sm font-bold text-[#FF8A8A]">
@@ -4503,6 +4538,25 @@ export default function Profile() {
                     profileV2Setting ? "bg-[#2BD36B]" : "bg-black/14"
                   }`}>
                     <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${profileV2Setting ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProfileV3Enabled(!profileV3Setting)}
+                  className={`claude-ui-toggle no-accent-border mt-3 flex w-full items-center justify-between rounded-[1.45rem] p-4 text-left ${
+                    darkMode ? "bg-[#141414] text-white" : "bg-white text-black"
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold">{language === "it" ? "Profilo v3" : "Profile v3"}</div>
+                    <div className={`mt-1 text-sm ${darkMode ? "text-white/52" : "text-black/50"}`}>
+                      {language === "it" ? "Il profilo classico, stesse liste, con un look tutto nuovo" : "The classic profile, same lists, with a whole new look"}
+                    </div>
+                  </div>
+                  <span className={`no-accent-border flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition ${
+                    profileV3Setting ? "bg-[#2BD36B]" : "bg-black/14"
+                  }`}>
+                    <span className={`no-accent-border h-6 w-6 rounded-full shadow-sm transition ${profileV3Setting ? "translate-x-6 bg-black" : "translate-x-0 bg-white"}`} />
                   </span>
                 </button>
               </section>

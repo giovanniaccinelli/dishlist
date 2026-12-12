@@ -3903,7 +3903,7 @@ export default function Profile() {
                 </div>
               ) : null}
             </div>
-          ) : (
+          ) : !showingDishlistOverview ? (
             <div
               onPointerDown={handleDishlistDetailPointerDown}
               onPointerUp={handleDishlistDetailPointerUp}
@@ -4065,7 +4065,7 @@ export default function Profile() {
 	                emptyText={dishlistSearchTerm ? t("No matching dishes.") : t("No dishes here.")}
 	              />
             </div>
-          )}
+          ) : null}
         </>
       )}
 

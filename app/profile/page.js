@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { setClaudeStackEnabled, setClaudeUIEnabled, setProfileV2Enabled, setProfileV3Enabled, useClaudeStackEnabled, useClaudeUIEnabled, useProfileV2Enabled, useProfileV3Enabled } from "../lib/claudeUI";
 import ProfileV2 from "../../components/ProfileV2";
 import ProfileV3, { ListTile as PhotoDishlistTile, pickPhotos as pickDishlistTilePhotos } from "../../components/ProfileV3";
@@ -3717,7 +3717,48 @@ export default function Profile() {
               longPressTriggeredRef={dishlistLongPressTriggeredRef}
             />
           ) : null}
-          {showingDishlistOverview && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
+          {showingDishlistOverview && claudeUIEnabled && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
+            <div className="mx-auto w-full max-w-3xl px-2 mb-1">
+              <button
+                type="button"
+                onClick={() => setProfileMapOpen(true)}
+                className="no-accent-border"
+                aria-label="Open map"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  width: "100%",
+                  height: 62,
+                  padding: "0 14px 0 10px",
+                  borderRadius: 20,
+                  border: 0,
+                  textAlign: "left",
+                  color: "#f5f5f7",
+                  background: "radial-gradient(120% 160% at 0% 50%, rgba(230,70,70,0.22) 0%, rgba(230,70,70,0.06) 40%, transparent 70%), #141417",
+                  boxShadow: "inset 0 0 0 1px rgba(230,70,70,0.28), 0 10px 26px rgba(0,0,0,0.3)",
+                }}
+              >
+                <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", flex: "none", background: "#e64646", boxShadow: "0 6px 16px rgba(230,70,70,0.45)" }}>
+                  <RestaurantMapIcon className="h-[1.3rem] w-[1.3rem] text-white" strokeWidth={2.2} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("Restaurant map")}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2, fontSize: 12.5, fontWeight: 650, color: "rgba(245,245,247,0.6)" }}>
+                    <span>{uploadedRestaurantGroups.length} {language === LANGUAGE_IT ? (uploadedRestaurantGroups.length === 1 ? "posto" : "posti") : uploadedRestaurantGroups.length === 1 ? "place" : "places"}</span>
+                    {savedOnlyRestaurantGroups.length ? (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#38bdf8" }}>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="#38bdf8" stroke="#38bdf8" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+                        {savedOnlyRestaurantGroups.length} {language === LANGUAGE_IT ? (savedOnlyRestaurantGroups.length === 1 ? "salvato" : "salvati") : "saved"}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                <ChevronRight size={19} strokeWidth={2.5} style={{ flex: "none", color: "rgba(245,245,247,0.45)" }} />
+              </button>
+            </div>
+          ) : null}
+          {showingDishlistOverview && !claudeUIEnabled && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
             <div className={`mx-auto w-full max-w-3xl px-2 ${profileMapPreviewOpen ? "mb-4" : "mb-2"}`}>
               <div className="flex items-center justify-between gap-3 leading-none">
                 <div className="flex min-w-0 items-center gap-2">
@@ -3782,7 +3823,22 @@ export default function Profile() {
                   // list only when it actually has dish photos; empty ones keep the icon tile.
                   const tilePhotos = claudeUIEnabled && !isMap ? pickDishlistTilePhotos(dishlist, preview, 3, usedTilePhotos) : [];
                   const usePhotoTile = claudeUIEnabled && !isMap && (CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) || tilePhotos.length > 0);
+                  const isCoreTile = CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id);
+                  const prevIsCore = index > 0 && CORE_PROFILE_DISHLIST_ORDER.includes(visibleProfileDishlists[index - 1]?.id);
+                  const sectionTitle = !claudeUIEnabled
+                    ? ""
+                    : index === 0 && isCoreTile
+                      ? (language === LANGUAGE_IT ? "Le tue liste" : "Your lists")
+                      : !isCoreTile && (index === 0 || prevIsCore)
+                        ? (language === LANGUAGE_IT ? "Per categoria" : "By category")
+                        : "";
                   return (
+                    <Fragment key={`wrap-${dishlist.id}`}>
+                    {sectionTitle ? (
+                      <div className="col-span-2" style={{ margin: index === 0 ? "12px 4px 0" : "18px 4px 0", fontSize: 20, fontWeight: 800, letterSpacing: "-0.03em", color: "#f5f5f7" }}>
+                        {sectionTitle}
+                      </div>
+                    ) : null}
                     <motion.div
                       key={dishlist.id}
                       data-profile-dishlist-id={dishlist.id}
@@ -3804,6 +3860,7 @@ export default function Profile() {
                         countReady={profileDishesReady || Number(dishlist.count || 0) > 0}
                         badgeCount={hasPendingBadge ? pendingQueueCount : 0}
                         variant={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "core" : "rest"}
+                        aspect={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "1 / 0.9" : undefined}
                         pressHandlers={{
                           onPointerDown: () => {
                             if (!dishlistManagementMode) startDishlistLongPress();
@@ -3931,6 +3988,7 @@ export default function Profile() {
                       </>
                     ) : null}
                     </motion.div>
+                    </Fragment>
                   );
                 }); })()}
               </div>

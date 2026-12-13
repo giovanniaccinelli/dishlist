@@ -1060,6 +1060,22 @@ export default function RestaurantMapView({
     mapRef.current.setZoom(5);
   }, [claudeUI, hideAvatars, currentLocation?.lat, currentLocation?.lng, displayedGroups, followingIdSet, initialSelectedPlaceId, mapState, ownIdSet, selectedPlaceId, useRestaurantCarousel]);
 
+  // "Salvati" on: frame the saved places, wherever they are.
+  useEffect(() => {
+    if (!enableSavedFilter || restaurantFilter !== "saved") return;
+    if (!mapRef.current || mapState !== "ready" || !window.google?.maps) return;
+    const points = displayedGroups.filter((group) => Number.isFinite(group.lat) && Number.isFinite(group.lng));
+    if (!points.length) return;
+    if (points.length === 1) {
+      animateMapCamera({ lat: points[0].lat, lng: points[0].lng }, 14, { duration: 420 });
+      return;
+    }
+    const bounds = new window.google.maps.LatLngBounds();
+    points.forEach((group) => bounds.extend({ lat: group.lat, lng: group.lng }));
+    mapRef.current.fitBounds(bounds, { top: 130, right: 50, bottom: 60, left: 50 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enableSavedFilter, restaurantFilter, mapState]);
+
   useEffect(() => {
     if (!mapRef.current || mapState !== "ready") return;
     if (!Number.isFinite(currentLocation?.lat) || !Number.isFinite(currentLocation?.lng)) return;

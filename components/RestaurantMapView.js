@@ -399,6 +399,7 @@ function createRestaurantPinOverlay({
   onClick,
   claude = false,
   photoUrl = "",
+  savedPin = false,
 }) {
   if (typeof window === "undefined" || !window.google?.maps) return null;
   const overlay = new window.google.maps.OverlayView();
@@ -411,11 +412,13 @@ function createRestaurantPinOverlay({
       const size = selected ? 52 : 40;
       const ring = selected
         ? "#ffffff"
-        : markerTone === "own"
-          ? "#2bd36b"
-          : markerTone === "followed"
-            ? "#ffb020"
-            : (tagTheme?.fill || "#e64646");
+        : markerTone === "saved"
+          ? "#38bdf8"
+          : markerTone === "own"
+            ? "#2bd36b"
+            : markerTone === "followed"
+              ? "#ffb020"
+              : (tagTheme?.fill || "#e64646");
       node = document.createElement("button");
       node.type = "button";
       node.setAttribute("aria-label", title || "Open restaurant");
@@ -469,6 +472,30 @@ function createRestaurantPinOverlay({
         inner.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
       }
       bubble.appendChild(inner);
+      if (savedPin) {
+        // Saved-only place (you saved a dish there, never posted from it): blue ring + bookmark badge.
+        bubble.style.position = "relative";
+        bubble.style.boxShadow = selected
+          ? bubble.style.boxShadow
+          : "0 0 0 3px rgba(56,189,248,0.28), 0 2px 6px rgba(0,0,0,0.3)";
+        const badge = document.createElement("div");
+        Object.assign(badge.style, {
+          position: "absolute",
+          top: "-5px",
+          right: "-5px",
+          width: "18px",
+          height: "18px",
+          borderRadius: "999px",
+          background: "#38bdf8",
+          border: "2px solid #0b0b0d",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxSizing: "border-box",
+        });
+        badge.innerHTML = '<svg width="9" height="9" viewBox="0 0 24 24" fill="#0b0b0d" stroke="#0b0b0d" stroke-width="2.4" stroke-linejoin="round"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+        bubble.appendChild(badge);
+      }
       const tail = document.createElement("div");
       Object.assign(tail.style, {
         width: "0",
@@ -604,6 +631,7 @@ export default function RestaurantMapView({
   onMapClick = null,
   currentLocation = null,
   enableFollowingFilter = false,
+  enableSavedFilter = false,
   claudeFrame = false,
   claudeTopAction = null,
   hideAvatars = false,
@@ -651,11 +679,12 @@ export default function RestaurantMapView({
   const ownIdSet = useMemo(() => normalizeUserIds([user?.uid, user?.id, user?.userId]), [user?.id, user?.uid, user?.userId]);
   const displayedGroups = useMemo(() => {
     const categoryFiltered = groups.filter((group) => groupMatchesRestaurantCategory(group, restaurantCategoryFilter));
+    if (enableSavedFilter && restaurantFilter === "saved") return categoryFiltered.filter((group) => group.savedOnly);
     if (!enableFollowingFilter || restaurantFilter !== "following") return categoryFiltered;
     return categoryFiltered.filter((group) =>
       (group.users || []).some((groupUser) => mapUserMatchesIdSet(groupUser, followingIdSet))
     );
-  }, [enableFollowingFilter, followingIdSet, groups, restaurantCategoryFilter, restaurantFilter]);
+  }, [enableFollowingFilter, enableSavedFilter, followingIdSet, groups, restaurantCategoryFilter, restaurantFilter]);
 
   const animateMapCamera = (center, zoom, { duration = 520 } = {}) => {
     const map = mapRef.current;
@@ -960,11 +989,12 @@ export default function RestaurantMapView({
         map: mapRef.current,
         position,
         title: group.name,
-        markerTone: selected ? "selected" : hasOwnUser ? "own" : hasFollowedUser ? "followed" : "default",
+        markerTone: selected ? "selected" : group.savedOnly ? "saved" : hasOwnUser ? "own" : hasFollowedUser ? "followed" : "default",
         tagMarkup,
         tagTheme,
         selected,
         claude: claudeUI,
+        savedPin: Boolean(group.savedOnly),
         photoUrl: claudeUI ? (() => {
           const all = [
             ...(Array.isArray(group.dishes) ? group.dishes : []),
@@ -1814,22 +1844,26 @@ export default function RestaurantMapView({
           {claudeFrame ? claudeTopAction : null}
         </div>
         ) : null}
-        {claudeUI && enableFollowingFilter && !showPredictions && !loadingPredictions ? (
+        {claudeUI && (enableFollowingFilter || enableSavedFilter) && !showPredictions && !loadingPredictions ? (
           <div
             className="absolute z-[11] flex items-center gap-2"
             style={{ left: 14, right: 14, top: claudeFrame ? "calc(var(--app-top-nav-offset) + 66px)" : "4.2rem" }}
           >
             {[
               { key: "all", label: language === "it" ? "Tutti" : "All", active: restaurantFilter === "all", onClick: () => setRestaurantFilter("all") },
-              { key: "following", label: language === "it" ? "Seguiti" : "Following", active: restaurantFilter === "following", onClick: () => setRestaurantFilter("following") },
-            ].map((chip) => (
+              enableFollowingFilter ? { key: "following", label: language === "it" ? "Seguiti" : "Following", active: restaurantFilter === "following", onClick: () => setRestaurantFilter("following") } : null,
+              enableSavedFilter ? { key: "saved", label: language === "it" ? "Salvati" : "Saved", active: restaurantFilter === "saved", onClick: () => setRestaurantFilter(restaurantFilter === "saved" ? "all" : "saved"), dot: "#38bdf8" } : null,
+            ].filter(Boolean).map((chip) => (
               <button
                 key={chip.key}
                 type="button"
                 onClick={chip.onClick}
                 className="no-accent-border"
-                style={{ height: 36, padding: "0 15px", borderRadius: 999, fontSize: 13.5, fontWeight: chip.active ? 750 : 600, background: chip.active ? "#f5f5f7" : "rgba(16,16,19,0.86)", color: chip.active ? "#0a0a0b" : "#f5f5f7", WebkitTextFillColor: chip.active ? "#0a0a0b" : "#f5f5f7", border: chip.active ? "0" : "1px solid rgba(255,255,255,0.14)", boxShadow: "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+                style={{ height: 36, padding: "0 15px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: chip.active ? 750 : 600, background: chip.active ? (chip.dot || "#f5f5f7") : "rgba(16,16,19,0.86)", color: chip.active ? "#0a0a0b" : "#f5f5f7", WebkitTextFillColor: chip.active ? "#0a0a0b" : "#f5f5f7", border: chip.active ? "0" : `1px solid ${chip.dot ? `${chip.dot}88` : "rgba(255,255,255,0.14)"}`, boxShadow: chip.active && chip.dot ? `0 8px 22px rgba(0,0,0,0.35), 0 0 16px ${chip.dot}55` : "0 8px 22px rgba(0,0,0,0.35)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
               >
+                {chip.dot ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill={chip.active ? "#0a0a0b" : chip.dot} stroke={chip.active ? "#0a0a0b" : chip.dot} strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+                ) : null}
                 {chip.label}
               </button>
             ))}

@@ -44,7 +44,7 @@ function dishPhoto(dish) {
 
 // Photos for one tile. Lists overlap a lot (the same dish is in Tutti, Fit, Facile...), so
 // photos already shown by an earlier tile are skipped when the list has others to offer.
-function pickPhotos(dishlist, preview, max, used) {
+export function pickPhotos(dishlist, preview, max, used) {
   const cover = dishlist?.coverCardURL || dishlist?.coverURL || dishlist?.coverThumbURL || "";
   const candidates = [];
   if (cover) candidates.push(cover);
@@ -96,7 +96,7 @@ function IconBadge({ decor, size = 32 }) {
   );
 }
 
-function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen }) {
+export function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen }) {
   const decor = listDecor(dishlist);
   const isMap = dishlist?.type === "map";
   const tall = variant === "core";
@@ -137,11 +137,16 @@ function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, va
         <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "radial-gradient(circle at 50% 40%, rgba(230,70,70,0.25), transparent 65%), #121214" }}>
           <MapPin size={44} strokeWidth={2} color="#e64646" />
         </div>
-      ) : urls.length >= 3 && !tall ? (
+      ) : urls.length >= 3 ? (
         <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1.55fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2 }}>
           <div style={{ position: "relative", gridRow: "1 / span 2" }}><Img src={urls[0]} /></div>
           <div style={{ position: "relative" }}><Img src={urls[1]} /></div>
           <div style={{ position: "relative" }}><Img src={urls[2]} /></div>
+        </div>
+      ) : urls.length === 2 ? (
+        <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
+          <div style={{ position: "relative" }}><Img src={urls[0]} /></div>
+          <div style={{ position: "relative" }}><Img src={urls[1]} /></div>
         </div>
       ) : urls.length ? (
         <Img src={urls[0]} />
@@ -291,7 +296,7 @@ export default function ProfileV3({
     <ListTile
       key={dishlist.id}
       dishlist={dishlist}
-      urls={dishlist.type === "map" ? [] : pickPhotos(dishlist, getPreview(dishlist), variant === "core" ? 1 : 3, usedPhotos)}
+      urls={dishlist.type === "map" ? [] : pickPhotos(dishlist, getPreview(dishlist), 3, usedPhotos)}
       name={getDisplayName(dishlist)}
       countLabel={`${Number(dishlist.count || 0)} ${t("dishes")}`}
       countReady={countReady || Number(dishlist.count || 0) > 0}

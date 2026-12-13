@@ -2730,16 +2730,14 @@ export default function Profile() {
       const aCoreRank = coreOrderRank.has(a.id) ? coreOrderRank.get(a.id) : Number.POSITIVE_INFINITY;
       const bCoreRank = coreOrderRank.has(b.id) ? coreOrderRank.get(b.id) : Number.POSITIVE_INFINITY;
       if (aCoreRank !== bCoreRank) return aCoreRank - bCoreRank;
-      const aHasManualRank = orderRank.has(a.id);
-      const bHasManualRank = orderRank.has(b.id);
-      if (aHasManualRank || bHasManualRank) {
-        const aRank = aHasManualRank ? orderRank.get(a.id) : Number.POSITIVE_INFINITY;
-        const bRank = bHasManualRank ? orderRank.get(b.id) : Number.POSITIVE_INFINITY;
-        return aRank - bRank || a.fallbackRank - b.fallbackRank;
-      }
+      // Everything else: most dishes first, empty lists always last. The order saved from
+      // "manage dishlists" only breaks ties between lists with the same count.
       const aCount = Number(a.count || 0);
       const bCount = Number(b.count || 0);
       if (aCount !== bCount) return bCount - aCount;
+      const aRank = orderRank.has(a.id) ? orderRank.get(a.id) : Number.POSITIVE_INFINITY;
+      const bRank = orderRank.has(b.id) ? orderRank.get(b.id) : Number.POSITIVE_INFINITY;
+      if (aRank !== bRank) return aRank - bRank;
       return a.fallbackRank - b.fallbackRank;
     })
     .map(({ fallbackRank, ...dishlist }) => dishlist);
@@ -3727,24 +3725,24 @@ export default function Profile() {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 12,
+                  gap: 10,
                   width: "100%",
-                  height: 62,
-                  padding: "0 14px 0 10px",
-                  borderRadius: 20,
+                  height: 44,
+                  padding: "0 12px 0 7px",
+                  borderRadius: 14,
                   border: 0,
                   textAlign: "left",
                   color: "#f5f5f7",
-                  background: "radial-gradient(120% 160% at 0% 50%, rgba(230,70,70,0.22) 0%, rgba(230,70,70,0.06) 40%, transparent 70%), #141417",
-                  boxShadow: "inset 0 0 0 1px rgba(230,70,70,0.28), 0 10px 26px rgba(0,0,0,0.3)",
+                  background: "rgba(255,255,255,0.045)",
+                  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
                 }}
               >
-                <span style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", flex: "none", background: "#e64646", boxShadow: "0 6px 16px rgba(230,70,70,0.45)" }}>
-                  <RestaurantMapIcon className="h-[1.3rem] w-[1.3rem] text-white" strokeWidth={2.2} />
+                <span style={{ width: 30, height: 30, borderRadius: 10, display: "grid", placeItems: "center", flex: "none", background: "rgba(230,70,70,0.16)" }}>
+                  <RestaurantMapIcon className="h-[1rem] w-[1rem] text-[#ff6b6b]" strokeWidth={2.2} />
                 </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("Restaurant map")}</span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2, fontSize: 12.5, fontWeight: 650, color: "rgba(245,245,247,0.6)" }}>
+                <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 10 }}>
+                  <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>{t("Restaurant map")}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: 12.5, fontWeight: 600, color: "rgba(245,245,247,0.5)", whiteSpace: "nowrap", overflow: "hidden" }}>
                     <span>{uploadedRestaurantGroups.length} {language === LANGUAGE_IT ? (uploadedRestaurantGroups.length === 1 ? "posto" : "posti") : uploadedRestaurantGroups.length === 1 ? "place" : "places"}</span>
                     {savedOnlyRestaurantGroups.length ? (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#38bdf8" }}>
@@ -3754,7 +3752,7 @@ export default function Profile() {
                     ) : null}
                   </span>
                 </span>
-                <ChevronRight size={19} strokeWidth={2.5} style={{ flex: "none", color: "rgba(245,245,247,0.45)" }} />
+                <ChevronRight size={17} strokeWidth={2.4} style={{ flex: "none", color: "rgba(245,245,247,0.35)" }} />
               </button>
             </div>
           ) : null}
@@ -3860,7 +3858,7 @@ export default function Profile() {
                         countReady={profileDishesReady || Number(dishlist.count || 0) > 0}
                         badgeCount={hasPendingBadge ? pendingQueueCount : 0}
                         variant={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "core" : "rest"}
-                        aspect={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "1 / 0.9" : undefined}
+                        aspect={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "1 / 0.98" : undefined}
                         pressHandlers={{
                           onPointerDown: () => {
                             if (!dishlistManagementMode) startDishlistLongPress();
@@ -3905,7 +3903,7 @@ export default function Profile() {
                         }
                         isMap ? setProfileMapOpen(true) : selectDishlist(dishlist.id);
                       }}
-                      className={claudeUIEnabled ? `cv-dishlist-tile no-accent-border relative w-full text-left ${isTagDishlist ? `border-2 ${getTagDishlistCardClass(dishlist, darkMode)}` : ""}` : `cv-dishlist-tile relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
+                      className={claudeUIEnabled ? `cv-dishlist-tile no-accent-border relative w-full text-left ${isTagDishlist ? `border-2 ${getTagDishlistCardClass({ ...dishlist, count: Math.max(1, Number(dishlist.count || 0)) }, darkMode)}` : ""}` : `cv-dishlist-tile relative w-full rounded-[1.5rem] p-3 text-left ${isTagDishlist ? `aspect-square border-2 shadow-[0_12px_28px_rgba(0,0,0,0.08)] ${getTagDishlistCardClass(dishlist, darkMode)}` : neonDishlistStyle ? "profile-system-dishlist-card text-white" : darkMode ? "border border-white/10 bg-[#151515] shadow-[0_12px_28px_rgba(0,0,0,0.08)]" : "border border-black/10 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.08)]"}`}
                       style={claudeUIEnabled ? claudeDishlistTileStyle({ dishlist, isTagDishlist, neonDishlistStyle, darkMode }) : neonDishlistStyle || undefined}
                     >
                       {claudeUIEnabled ? (

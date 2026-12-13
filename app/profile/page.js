@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { setClaudeStackEnabled, setClaudeUIEnabled, setProfileV2Enabled, setProfileV3Enabled, useClaudeStackEnabled, useClaudeUIEnabled, useProfileV2Enabled, useProfileV3Enabled } from "../lib/claudeUI";
 import ProfileV2 from "../../components/ProfileV2";
-import ProfileV3 from "../../components/ProfileV3";
+import ProfileV3, { ListTile as PhotoDishlistTile, pickPhotos as pickDishlistTilePhotos } from "../../components/ProfileV3";
 import { rememberListPosition, restoreListPosition } from "../lib/listReturn";
 import { ClaudeDishlistTileBody, claudeDishlistTileStyle } from "../../components/claude/DishlistTile";
 import { Chip, cvTokens, CV_AMBER, CV_RED } from "../../components/claude/kit";
@@ -2862,6 +2862,30 @@ export default function Profile() {
     [uploadedDishes]
   );
 
+  // Personal map only (owner view): restaurants where you never posted a dish but have one
+  // saved in any dishlist. Drawn with a blue ring + bookmark and filterable as "Salvati".
+  const savedOnlyRestaurantGroups = useMemo(() => {
+    const uploadedIds = new Set(uploadedDishes.map((dish) => String(dish?.id || "")).filter(Boolean));
+    const uploadedPlaceIds = new Set(uploadedRestaurantGroups.map((group) => String(group?.placeId || "")).filter(Boolean));
+    const byId = new Map();
+    allDishlists.forEach((dishlist) => {
+      (dishlist.dishes || []).forEach((dish) => {
+        const id = String(dish?.id || "");
+        if (!id || uploadedIds.has(id) || byId.has(id)) return;
+        if (user?.uid && String(dish?.owner || dish?.ownerId || dish?.userId || "") === String(user.uid)) return;
+        byId.set(id, dish);
+      });
+    });
+    return getRestaurantDishGroups(Array.from(byId.values()))
+      .filter((group) => group?.placeId && !uploadedPlaceIds.has(String(group.placeId)))
+      .map((group) => ({ ...group, savedOnly: true }));
+  }, [allDishlists, uploadedDishes, uploadedRestaurantGroups, user?.uid]);
+
+  const personalMapGroups = useMemo(
+    () => [...uploadedRestaurantGroups, ...savedOnlyRestaurantGroups],
+    [uploadedRestaurantGroups, savedOnlyRestaurantGroups]
+  );
+
   const storyCalendarDays = useMemo(() => {
     const dishById = new Map();
     allDishlists.forEach((dishlist) => {
@@ -3743,7 +3767,7 @@ export default function Profile() {
                 />
               ) : null}
               <div className={`grid grid-cols-2 gap-3 ${claudeUIEnabled ? "" : "sm:grid-cols-3"}`}>
-                {visibleProfileDishlists.map((dishlist, index) => {
+                {(() => { const usedTilePhotos = new Set(); return visibleProfileDishlists.map((dishlist, index) => {
                   const isMap = dishlist.type === "map";
                   const isTagDishlist = dishlist.type === "tag_system";
                   const isTopDishlistPreview = index < 4 && !isTagDishlist && !isMap;
@@ -3754,6 +3778,10 @@ export default function Profile() {
                   const canManageDishlist = dishlist.type === "custom";
                   const canReorderDishlist = !CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) && !isMap;
                   const isDraggingDishlist = draggingDishlistId === dishlist.id;
+                  // Photo tiles (same look as Profilo v3): the 4 main lists always, every other
+                  // list only when it actually has dish photos; empty ones keep the icon tile.
+                  const tilePhotos = claudeUIEnabled && !isMap ? pickDishlistTilePhotos(dishlist, preview, 3, usedTilePhotos) : [];
+                  const usePhotoTile = claudeUIEnabled && !isMap && (CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) || tilePhotos.length > 0);
                   return (
                     <motion.div
                       key={dishlist.id}
@@ -3767,6 +3795,39 @@ export default function Profile() {
                       onPointerUp={handleDishlistDragEnd}
                       onPointerCancel={handleDishlistDragEnd}
                     >
+                    {usePhotoTile ? (
+                      <PhotoDishlistTile
+                        dishlist={dishlist}
+                        urls={tilePhotos}
+                        name={getDishlistDisplayName(dishlist, t)}
+                        countLabel={`${Number(dishlist.count || 0)} ${t("dishes")}`}
+                        countReady={profileDishesReady || Number(dishlist.count || 0) > 0}
+                        badgeCount={hasPendingBadge ? pendingQueueCount : 0}
+                        variant={CORE_PROFILE_DISHLIST_ORDER.includes(dishlist.id) ? "core" : "rest"}
+                        pressHandlers={{
+                          onPointerDown: () => {
+                            if (!dishlistManagementMode) startDishlistLongPress();
+                          },
+                          onPointerUp: clearDishlistLongPress,
+                          onPointerCancel: clearDishlistLongPress,
+                          onPointerLeave: clearDishlistLongPress,
+                          shouldSkipClick: () => {
+                            if (dishlistLongPressTriggeredRef.current) {
+                              dishlistLongPressTriggeredRef.current = false;
+                              return true;
+                            }
+                            return dishlistManagementMode;
+                          },
+                        }}
+                        onOpen={() => {
+                          if (hasPendingBadge) {
+                            openPendingDishlistQueue();
+                            return;
+                          }
+                          selectDishlist(dishlist.id);
+                        }}
+                      />
+                    ) : (
                     <button
                       type="button"
                       onPointerDown={() => {
@@ -3840,6 +3901,7 @@ export default function Profile() {
                       )}
                       </>)}
                     </button>
+                    )}
                     {dishlistManagementMode && canManageDishlist ? (
                       <>
                       <div className="absolute left-2 top-2 z-50">
@@ -3870,7 +3932,7 @@ export default function Profile() {
                     ) : null}
                     </motion.div>
                   );
-                })}
+                }); })()}
               </div>
               <button
                 type="button"
@@ -6415,7 +6477,137 @@ export default function Profile() {
             </motion.div>
           </motion.div>
         ) : null}
-        {storyActionOpen && (
+        {storyActionOpen && claudeUIEnabled && (() => {
+          const it = language === LANGUAGE_IT;
+          const close = () => setStoryActionOpen(false);
+          const options = [
+            {
+              key: "upload",
+              color: "#e64646",
+              Icon: Plus,
+              title: it ? "Carica un piatto" : "Upload a dish",
+              sub: it ? "Scatta o scegli una foto e mettila nella storia" : "Take or pick a photo and post it to your story",
+              primary: true,
+              onClick: () => {
+                close();
+                router.push("/upload?story=1");
+              },
+            },
+            {
+              key: "find",
+              color: "#ffb020",
+              Icon: Search,
+              title: it ? "Scegli un piatto" : "Pick a dish",
+              sub: it ? "Uno che hai già caricato o salvato" : "One you already uploaded or saved",
+              onClick: () => {
+                close();
+                router.push("/dishes?storyPicker=1");
+              },
+            },
+            {
+              key: "calendar",
+              color: "#2bd36b",
+              Icon: CalendarDays,
+              title: it ? "Solo calendario" : "Calendar only",
+              sub: it ? "Segna cosa hai mangiato, senza pubblicare" : "Log what you ate, without posting",
+              onClick: () => {
+                close();
+                setProfileCalendarOpen(true);
+                openMealCalendarEntry(getStoryCalendarKey(Date.now()));
+              },
+            },
+          ];
+          return (
+            <motion.div
+              key="story-action-sheet"
+              className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 backdrop-blur-[3px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={close}
+            >
+              <motion.div
+                className="no-accent-border w-full max-w-md text-white"
+                style={{
+                  background: "#0f0f11",
+                  borderRadius: "28px 28px 0 0",
+                  boxShadow: "0 -20px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)",
+                  padding: "10px 16px calc(env(safe-area-inset-bottom) + 22px)",
+                }}
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 40, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div style={{ width: 40, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.18)", margin: "0 auto 16px" }} />
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "0 4px 14px" }}>
+                  <div>
+                    <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1 }}>{it ? "Cosa hai mangiato?" : "What did you eat?"}</div>
+                    <div style={{ marginTop: 4, fontSize: 13.5, color: "rgba(245,245,247,0.55)" }}>{it ? "Aggiungilo alla storia o al calendario" : "Add it to your story or your calendar"}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={close}
+                    aria-label="Dismiss"
+                    className="no-accent-border"
+                    style={{ width: 36, height: 36, borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: 0, color: "rgba(245,245,247,0.8)", flex: "none" }}
+                  >
+                    <X size={18} strokeWidth={2.4} />
+                  </button>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {options.map(({ key, color, Icon, title, sub, primary, onClick }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={onClick}
+                      className="no-accent-border"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 14,
+                        width: "100%",
+                        minHeight: primary ? 92 : 74,
+                        padding: primary ? "14px 14px 14px 14px" : "12px 14px",
+                        borderRadius: 22,
+                        textAlign: "left",
+                        color: "#f5f5f7",
+                        border: 0,
+                        background: primary
+                          ? `radial-gradient(120% 140% at 0% 0%, ${color}38 0%, ${color}12 45%, transparent 75%), #17171b`
+                          : "#17171b",
+                        boxShadow: primary ? `inset 0 0 0 1.5px ${color}88, 0 10px 30px ${color}22` : "inset 0 0 0 1px rgba(255,255,255,0.07)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: primary ? 56 : 46,
+                          height: primary ? 56 : 46,
+                          borderRadius: primary ? 18 : 15,
+                          display: "grid",
+                          placeItems: "center",
+                          flex: "none",
+                          background: primary ? color : `${color}22`,
+                          color: primary ? "#fff" : color,
+                          boxShadow: primary ? `0 6px 18px ${color}66` : "none",
+                        }}
+                      >
+                        <Icon size={primary ? 28 : 22} strokeWidth={primary ? 2.6 : 2.3} />
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "block", fontSize: primary ? 18 : 16, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</span>
+                        <span style={{ display: "block", marginTop: 3, fontSize: 13, lineHeight: 1.35, color: "rgba(245,245,247,0.55)" }}>{sub}</span>
+                      </span>
+                      <ChevronRight size={19} strokeWidth={2.4} style={{ flex: "none", color: "rgba(245,245,247,0.35)" }} />
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+        {storyActionOpen && !claudeUIEnabled && (
           <motion.div
             className="fixed inset-0 z-[90] overflow-y-auto bg-black/45 backdrop-blur-sm flex items-center justify-center p-2"
             initial={{ opacity: 0 }}
@@ -7211,7 +7403,8 @@ export default function Profile() {
               </div>
               <RestaurantMapView
                 hideAvatars={claudeUIEnabled}
-                groups={uploadedRestaurantGroups}
+                groups={personalMapGroups}
+                enableSavedFilter={savedOnlyRestaurantGroups.length > 0}
                 currentLocation={currentLocation}
                 className="h-full min-h-0 flex-1 max-h-none"
                 emptyTitle="No restaurant dishes yet"

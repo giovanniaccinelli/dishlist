@@ -96,7 +96,7 @@ function IconBadge({ decor, size = 32 }) {
   );
 }
 
-export function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen }) {
+export function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCount, variant, pressHandlers, onOpen, aspect }) {
   const decor = listDecor(dishlist);
   const isMap = dishlist?.type === "map";
   const tall = variant === "core";
@@ -118,7 +118,7 @@ export function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCo
         position: "relative",
         display: "block",
         width: "100%",
-        aspectRatio: tall ? "4 / 5" : "1 / 1",
+        aspectRatio: aspect || (tall ? "4 / 5" : "1 / 1"),
         borderRadius: 22,
         overflow: "hidden",
         padding: 0,

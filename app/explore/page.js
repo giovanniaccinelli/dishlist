@@ -18,6 +18,7 @@ import {
   Sun,
   Search as SearchIcon,
   Send,
+  Sparkles,
   Sprout,
   Timer,
   Trophy,
@@ -38,6 +39,7 @@ import { hasDishMedia } from "../lib/dishContent";
 import { getDishIngredientItems, getIngredientPillStyle } from "../lib/ingredients";
 import { getSessionPageCache } from "../lib/sessionPageCache";
 import { EXPLORE_CACHE_KEY, getDishThumbUrls, loadExploreData, warmImages } from "../lib/backgroundPreload";
+import { loadFoodProfile, pickDishesForProfile, readUsableLocalFoodProfile } from "../lib/foodProfile";
 import { getDishRestaurantLocation, getRestaurantDistanceMeters } from "../lib/restaurants";
 import { usePrivateGeolocation } from "../lib/usePrivateGeolocation";
 import DishRatingBadge from "../../components/DishRatingBadge";
@@ -938,7 +940,7 @@ function ExpandedCategoryModal({ row, onClose, t, darkMode = false, onDishOpen, 
 
 function getClaudeRowTitle(row, t) {
   if (row.key.startsWith("restaurant-")) return row.title;
-  if (row.key === "most-saved" || row.key === "trending") return toTitleCase(t(row.title));
+  if (row.key === "most-saved" || row.key === "trending" || row.key === "for-you") return toTitleCase(t(row.title));
   return toTitleCase(t(String(row.rawTag || row.title || "")));
 }
 
@@ -1055,6 +1057,7 @@ function ClaudeRankedList({ row, t, tk, onExpand, onDishOpen }) {
 
 function getClaudeRowIcon(row) {
   if (row.key === "most-saved") return <Trophy size={20} strokeWidth={2.2} className="shrink-0 text-[#D7B443]" />;
+  if (row.key === "for-you") return <Sparkles size={20} strokeWidth={2.2} className="shrink-0 text-[#2BD36B]" />;
   if (row.key === "trending") return <Flame size={20} strokeWidth={2.2} className="shrink-0 text-[#F26A21]" />;
   if (row.key.startsWith("restaurant-")) return null;
   const decor = TAG_DECOR[String(row.rawTag || "").toLowerCase()];
@@ -1308,6 +1311,18 @@ export default function Explore() {
   const [dishModeFilterOpen, setDishModeFilterOpen] = useState(false);
   const [selectedDishMode, setSelectedDishMode] = usePersistentDishMode("dish-mode:explore", DISH_MODE_ALL);
   const claudeUI = useClaudeUIEnabled();
+  // Food profile answers drive the "For you" row.
+  const [foodProfile, setFoodProfile] = useState(null);
+  useEffect(() => {
+    setFoodProfile(readUsableLocalFoodProfile());
+    let cancelled = false;
+    loadFoodProfile(user?.uid || "").then((value) => {
+      if (!cancelled && value) setFoodProfile(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid]);
   const { location: currentLocation, status: locationStatus } = usePrivateGeolocation({
     enabled: selectedDishMode === DISH_MODE_RESTAURANT,
   });
@@ -1484,6 +1499,13 @@ export default function Explore() {
     const modePool = basePool.filter((dish) => dishModeMatches(dish, selectedDishMode));
 
     const rows = [];
+    if (foodProfile) {
+      rows.push({
+        key: "for-you",
+        title: "For you",
+        dishes: pickDishesForProfile(modePool.filter((dish) => dish?.owner !== user?.uid), foodProfile, BASE_LIMIT),
+      });
+    }
     rows.push({
       key: "most-saved",
       title: "Most Saved",
@@ -1561,7 +1583,7 @@ export default function Explore() {
     rows.push(...tagRows);
 
     return rows.filter((row) => row.dishes.length > 0);
-  }, [allDishes, currentLocation?.lat, currentLocation?.lng, mostSavedPending, claudeUI, normalizedAppliedTags, search, selectedDishMode, t, trendingDishes]);
+  }, [allDishes, currentLocation?.lat, currentLocation?.lng, mostSavedPending, claudeUI, foodProfile, user?.uid, normalizedAppliedTags, search, selectedDishMode, t, trendingDishes]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1851,6 +1873,7 @@ export default function Explore() {
               language={language}
               t={t}
               getRowIcon={getClaudeRowIcon}
+              foodProfile={foodProfile}
               renderLeaderboards={(questions) => (
                 <ClaudeLeaderboardRail questions={questions} t={t} tk={cvTokens(true)} />
               )}

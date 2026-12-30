@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, Sparkles, UserPlus, X } from "lucide-react";
+import { ArrowLeft, Check, Pencil, UserPlus, X } from "lucide-react";
 import { useAuth } from "../app/lib/auth";
 import { useLanguage } from "./LanguageProvider";
 import { loadExploreData } from "../app/lib/backgroundPreload";
@@ -20,65 +20,78 @@ import {
 
 const GREEN = "#2bd36b";
 const SCREEN_TRANSITION = { type: "spring", stiffness: 340, damping: 32 };
+const iconButton = { width: 40, height: 40, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" };
 
 function ProgressBar({ total, index }) {
   return (
     <div style={{ display: "flex", gap: 4 }}>
       {Array.from({ length: total }).map((_, i) => (
-        <span key={i} style={{ flex: 1, height: 4, borderRadius: 999, background: i <= index ? GREEN : "rgba(255,255,255,0.12)", boxShadow: i === index ? "0 0 10px rgba(43,211,107,0.6)" : "none", transition: "background 220ms ease" }} />
+        <span key={i} style={{ flex: 1, height: 4, borderRadius: 999, background: i <= index ? GREEN : "rgba(255,255,255,0.12)", transition: "background 220ms ease" }} />
       ))}
     </div>
   );
 }
 
-function OptionCard({ option, label, selected, onClick, wide, multi }) {
-  const accent = option.color || GREEN;
+// Single choice: full-width rows.
+function RowOption({ label, selected, onClick }) {
   return (
     <motion.button
       type="button"
       onClick={onClick}
-      whileTap={{ scale: 0.96 }}
+      whileTap={{ scale: 0.98 }}
       className="no-accent-border"
       style={{
-        position: "relative",
         display: "flex",
-        flexDirection: wide ? "row" : "column",
-        alignItems: wide ? "center" : "flex-start",
-        justifyContent: wide ? "flex-start" : "space-between",
-        gap: wide ? 14 : 10,
-        minHeight: wide ? 72 : 104,
-        padding: wide ? "14px 18px" : "14px 14px 13px",
-        borderRadius: 22,
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        width: "100%",
+        minHeight: 62,
+        padding: "0 18px",
+        borderRadius: 18,
         textAlign: "left",
-        background: selected ? `linear-gradient(160deg, ${accent}33, ${accent}14)` : "#141417",
-        border: `1.5px solid ${selected ? accent : "rgba(255,255,255,0.08)"}`,
-        boxShadow: selected ? `0 0 26px ${accent}40` : "none",
+        background: selected ? "rgba(43,211,107,0.14)" : "#141417",
+        border: `1.5px solid ${selected ? GREEN : "rgba(255,255,255,0.08)"}`,
         color: "#f5f5f7",
-        transition: "background 160ms ease, border-color 160ms ease, box-shadow 160ms ease",
+        fontSize: 17,
+        fontWeight: 700,
+        letterSpacing: "-0.015em",
+        transition: "background 140ms ease, border-color 140ms ease",
       }}
     >
-      <span style={{ fontSize: wide ? 28 : 30, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.02em" }}>{option.emoji}</span>
-      <span style={{ flex: wide ? 1 : "none", fontSize: wide ? 17 : 15, fontWeight: 750, lineHeight: 1.2, letterSpacing: "-0.015em" }}>{label}</span>
-      {multi || selected ? (
-        <span
-          style={{
-            position: wide ? "static" : "absolute",
-            top: 11,
-            right: 11,
-            width: 24,
-            height: 24,
-            flex: "none",
-            borderRadius: 999,
-            display: "grid",
-            placeItems: "center",
-            background: selected ? accent : "transparent",
-            border: selected ? 0 : "1.5px solid rgba(255,255,255,0.22)",
-            color: "#04140a",
-          }}
-        >
-          {selected ? <Check size={15} strokeWidth={3} /> : null}
-        </span>
-      ) : null}
+      {label}
+      <span style={{ width: 22, height: 22, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: selected ? GREEN : "transparent", border: selected ? 0 : "1.5px solid rgba(255,255,255,0.2)", color: "#04140a" }}>
+        {selected ? <Check size={14} strokeWidth={3} /> : null}
+      </span>
+    </motion.button>
+  );
+}
+
+// Multiple choice: pills that wrap.
+function PillOption({ label, selected, disabled, onClick }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: 0.95 }}
+      className="no-accent-border"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 7,
+        height: 48,
+        padding: selected ? "0 16px 0 12px" : "0 18px",
+        borderRadius: 999,
+        background: selected ? GREEN : "#141417",
+        border: `1.5px solid ${selected ? GREEN : "rgba(255,255,255,0.1)"}`,
+        color: selected ? "#04140a" : disabled ? "rgba(245,245,247,0.3)" : "#f5f5f7",
+        fontSize: 15.5,
+        fontWeight: 750,
+        transition: "background 140ms ease, border-color 140ms ease, color 140ms ease",
+      }}
+    >
+      {selected ? <Check size={16} strokeWidth={3} /> : null}
+      {label}
     </motion.button>
   );
 }
@@ -95,11 +108,24 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
   const [direction, setDirection] = useState(1);
   const visible = useMemo(() => getVisibleQuestions(answers), [answers]);
   const question = visible[Math.min(index, visible.length - 1)];
+  // Taps during the slide to the next question are ignored (a quick second tap would
+  // otherwise change the previous answer).
+  const advancingRef = useRef(false);
 
   const [profile, setProfile] = useState(initialProfile?.completedAt ? initialProfile : null);
-  const [suggestions, setSuggestions] = useState({ loading: false, dish: null, alternatives: [], people: [] });
-  const [dishSaved, setDishSaved] = useState(false);
+  const [suggestions, setSuggestions] = useState({ loading: false, dishes: [], people: [] });
+  const [savedDishIds, setSavedDishIds] = useState([]);
   const [followed, setFollowed] = useState([]);
+
+  const finish = async (finalAnswers) => {
+    const asked = new Set(getVisibleQuestions(finalAnswers).map((item) => item.id));
+    const cleaned = Object.fromEntries(Object.entries(finalAnswers).filter(([key]) => asked.has(key)));
+    const saved = await saveFoodProfile({ ...cleaned, completedAt: Date.now() }, user?.uid || "");
+    setProfile(saved);
+    setSavedDishIds([]);
+    setFollowed([]);
+    setPhase("result");
+  };
 
   const goNext = (nextAnswers = answers) => {
     const nextVisible = getVisibleQuestions(nextAnswers);
@@ -110,29 +136,22 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     }
     setDirection(1);
     setIndex(current + 1);
+    advancingRef.current = true;
+    window.setTimeout(() => {
+      advancingRef.current = false;
+    }, 450);
   };
 
   const goBack = () => {
     if (index === 0) {
-      setPhase("intro");
+      if (profile) setPhase("result");
+      else setPhase("intro");
       return;
     }
     setDirection(-1);
     setIndex((value) => Math.max(0, value - 1));
   };
 
-  const finish = async (finalAnswers) => {
-    // Keep only answers to questions this person was actually asked.
-    const asked = new Set(getVisibleQuestions(finalAnswers).map((item) => item.id));
-    const cleaned = Object.fromEntries(Object.entries(finalAnswers).filter(([key]) => asked.has(key)));
-    const saved = await saveFoodProfile({ ...cleaned, completedAt: Date.now() }, user?.uid || "");
-    setProfile(saved);
-    setDishSaved(false);
-    setFollowed([]);
-    setPhase("result");
-  };
-
-  // Suggestions for the result screen.
   useEffect(() => {
     if (phase !== "result" || !profile) return undefined;
     let cancelled = false;
@@ -140,22 +159,19 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     (async () => {
       try {
         const data = await loadExploreData();
-        const dishes = (data?.allDishes || []).filter((dish) => dish?.isPublic !== false);
-        const [dish, ...alternatives] = pickDishesForProfile(dishes, profile, 4);
+        const dishes = (data?.allDishes || []).filter((dish) => dish?.isPublic !== false && dish?.owner !== user?.uid);
+        const picks = pickDishesForProfile(dishes, profile, 6);
         const owners = rankOwnersForProfile(dishes, profile, user?.uid || "").slice(0, 6);
         const people = owners.length ? await getUsersByIds(owners.map((owner) => owner.ownerId)) : [];
         const peopleById = new Map(people.map((person) => [person.id, person]));
         if (cancelled) return;
         setSuggestions({
           loading: false,
-          dish: dish || null,
-          alternatives,
-          people: owners
-            .map((owner) => ({ ...owner, user: peopleById.get(owner.ownerId) }))
-            .filter((owner) => owner.user),
+          dishes: picks,
+          people: owners.map((owner) => ({ ...owner, user: peopleById.get(owner.ownerId) })).filter((owner) => owner.user),
         });
       } catch {
-        if (!cancelled) setSuggestions({ loading: false, dish: null, alternatives: [], people: [] });
+        if (!cancelled) setSuggestions({ loading: false, dishes: [], people: [] });
       }
     })();
     return () => {
@@ -163,13 +179,12 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     };
   }, [phase, profile, user?.uid]);
 
-  const saveFirstDish = async () => {
-    const dish = suggestions.dish;
-    if (!dish || dishSaved) return;
-    setDishSaved(true);
+  const saveDish = async (dish) => {
+    if (!dish || savedDishIds.includes(dish.id)) return;
+    setSavedDishIds((prev) => [...prev, dish.id]);
     if (user?.uid) {
       const ok = await saveDishToUserList(user.uid, dish.id, dish).catch(() => false);
-      if (!ok) setDishSaved(false);
+      if (!ok) setSavedDishIds((prev) => prev.filter((id) => id !== dish.id));
     } else {
       setPendingFoodProfileActions({ saveDish: { id: dish.id, name: dish.name, owner: dish.owner || "", dishMode: dish.dishMode || "" } });
     }
@@ -186,16 +201,49 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     }
   };
 
-  /* ------------------------------------------------------------------ render */
+  const startQuestions = (fromAnswers = answers) => {
+    setAnswers(fromAnswers);
+    setDirection(1);
+    setIndex(0);
+    setPhase("questions");
+  };
+
   const shell = (children) => (
     <div data-no-translate="true" style={{ position: "relative", height: "100dvh", background: "#0a0a0b", color: "#f5f5f7", overflow: "hidden" }}>
-      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(60% 30% at 15% 0%, rgba(43,211,107,0.18), transparent 70%), radial-gradient(50% 30% at 90% 8%, rgba(255,176,32,0.14), transparent 70%)" }} />
-      <div style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", maxWidth: 480, margin: "0 auto", padding: "calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 22px)" }}>
+      {/* Same top line as every page's top nav (globals.css --app-top-nav-offset): in the iOS
+          app env(safe-area-inset-*) reads 0, so it alone would put this under the notch. */}
+      <div style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", maxWidth: 480, margin: "0 auto", padding: "var(--app-top-nav-offset) 20px calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 8px)" }}>
         {children}
       </div>
     </div>
   );
 
+  const primaryButton = (label, onClick, enabled = true) => (
+    <motion.button
+      type="button"
+      whileTap={enabled ? { scale: 0.97 } : undefined}
+      disabled={!enabled}
+      onClick={onClick}
+      className="no-accent-border"
+      style={{
+        flex: "none",
+        height: 56,
+        marginTop: 12,
+        borderRadius: 18,
+        border: enabled ? 0 : "1.5px dashed rgba(255,255,255,0.2)",
+        background: enabled ? GREEN : "rgba(255,255,255,0.05)",
+        color: enabled ? "#04140a" : "rgba(245,245,247,0.35)",
+        fontSize: 16.5,
+        fontWeight: 800,
+        boxShadow: enabled ? "0 12px 30px rgba(43,211,107,0.3)" : "none",
+        transition: "background 160ms ease, color 160ms ease",
+      }}
+    >
+      {label}
+    </motion.button>
+  );
+
+  /* ------------------------------------------------------------------ intro */
   if (phase === "intro") {
     return shell(
       <>
@@ -206,69 +254,59 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             </button>
           ) : null}
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <motion.div initial={{ scale: 0.6, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }} style={{ display: "flex", gap: 10, fontSize: 46, marginBottom: 22 }}>
-            <span>🍝</span><span>🍣</span><span>🥗</span><span>🍔</span>
-          </motion.div>
-          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: GREEN }}>{it ? "Il tuo profilo food" : "Your food profile"}</div>
-          <h1 style={{ margin: "8px 0 0", fontSize: 38, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.02 }}>
-            {it ? "Dimmi come mangi, e ti dico cosa mangiare." : "Tell us how you eat. We'll tell you what to eat."}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", paddingBottom: 28 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: GREEN }}>{it ? "Profilo food" : "Food profile"}</div>
+          <h1 style={{ margin: "10px 0 0", fontSize: 36, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.04 }}>
+            {it ? "Come mangi, e come cucini?" : "How do you eat, and how do you cook?"}
           </h1>
-          <p style={{ margin: "14px 0 0", fontSize: 16, lineHeight: 1.45, color: "rgba(245,245,247,0.62)" }}>
-            {it ? "Qualche domanda veloce su cosa ti piace e come cucini. Poi ti diamo il primo piatto e le persone giuste da seguire." : "A few quick questions about what you like and how you cook. Then we give you your first dish and the right people to follow."}
+          <p style={{ margin: "14px 0 0", fontSize: 16, lineHeight: 1.45, color: "rgba(245,245,247,0.6)" }}>
+            {it
+              ? "Una decina di domande veloci. Servono a scegliere i piatti che vedi nel feed e le persone da seguire. Puoi cambiare le risposte quando vuoi dalle impostazioni."
+              : "About ten quick questions. They decide which dishes you see in your feed and who to follow. You can change your answers any time in Settings."}
           </p>
         </div>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.97 }}
-          onClick={() => {
-            setDirection(1);
-            setIndex(0);
-            setPhase("questions");
-          }}
-          className="no-accent-border"
-          style={{ height: 58, borderRadius: 20, border: 0, background: GREEN, color: "#04140a", fontSize: 17, fontWeight: 800, boxShadow: "0 14px 34px rgba(43,211,107,0.38)" }}
-        >
-          {it ? "Iniziamo" : "Let's go"}
-        </motion.button>
+        {primaryButton(it ? "Inizia" : "Start", () => startQuestions(answers))}
       </>
     );
   }
 
+  /* ------------------------------------------------------------------ question */
   if (phase === "questions" && question) {
     const copy = L(question);
     const value = answers[question.id];
     const selectedList = Array.isArray(value) ? value : [];
     const multiOk = selectedList.length >= (question.min || 0);
-    const wide = question.type === "single" && question.options.length <= 4;
+    const atMax = question.max && selectedList.length >= question.max;
+    let buttonLabel = it ? "Avanti" : "Continue";
+    if (question.type === "multi" && selectedList.length === 0 && (question.min || 0) === 0) buttonLabel = question.noneLabel?.[it ? "it" : "en"] || (it ? "Nessuno, avanti" : "None, continue");
+    if (question.type === "text" && !String(value || "").trim()) buttonLabel = it ? "Salta" : "Skip";
     return shell(
       <>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-          <button type="button" onClick={goBack} aria-label="Back" className="no-accent-border" style={{ width: 40, height: 40, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <button type="button" onClick={goBack} aria-label="Back" className="no-accent-border" style={iconButton}>
             <ArrowLeft size={18} />
           </button>
           <div style={{ flex: 1 }}>
             <ProgressBar total={visible.length} index={index} />
           </div>
           {onSkip ? (
-            <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={{ width: 40, height: 40, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7" }}>
+            <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={iconButton}>
               <X size={17} />
             </button>
           ) : null}
         </div>
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={question.id}
-            custom={direction}
-            initial={{ x: direction * 60, opacity: 0 }}
+            initial={{ x: direction * 50, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: direction * -60, opacity: 0, transition: { duration: 0.15 } }}
+            exit={{ x: direction * -50, opacity: 0, transition: { duration: 0.14 } }}
             transition={SCREEN_TRANSITION}
             style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
           >
-            <h2 style={{ margin: "10px 0 0", fontSize: 31, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.06 }}>{copy.title}</h2>
-            {copy.hint ? <p style={{ margin: "8px 0 0", fontSize: 14.5, color: "rgba(245,245,247,0.5)" }}>{copy.hint}</p> : null}
-            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", margin: "18px -4px 0", padding: "4px 4px 12px" }}>
+            <h2 style={{ margin: "26px 0 0", fontSize: 29, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.08 }}>{copy.title}</h2>
+            {copy.hint ? <p style={{ margin: "8px 0 0", fontSize: 15, color: "rgba(245,245,247,0.5)" }}>{copy.hint}</p> : null}
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", margin: "22px -4px 0", padding: "2px 4px 12px" }}>
               {question.type === "text" ? (
                 <input
                   type="text"
@@ -276,32 +314,44 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
                   onChange={(event) => setAnswers((prev) => ({ ...prev, [question.id]: event.target.value }))}
                   placeholder={copy.placeholder}
                   className="no-accent-border"
-                  style={{ width: "100%", height: 60, padding: "0 18px", borderRadius: 20, background: "#141417", border: "1.5px solid rgba(255,255,255,0.1)", color: "#f5f5f7", fontSize: 20, fontWeight: 700, outline: "none" }}
+                  style={{ width: "100%", height: 58, padding: "0 18px", borderRadius: 18, background: "#141417", border: "1.5px solid rgba(255,255,255,0.1)", color: "#f5f5f7", fontSize: 19, fontWeight: 700, outline: "none" }}
                 />
+              ) : question.type === "single" ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {question.options.map((option) => (
+                    <RowOption
+                      key={option.value}
+                      label={option[it ? "it" : "en"]}
+                      selected={value === option.value}
+                      onClick={() => {
+                        if (advancingRef.current) return;
+                        advancingRef.current = true;
+                        const next = { ...answers, [question.id]: option.value };
+                        setAnswers(next);
+                        window.setTimeout(() => goNext(next), 200);
+                      }}
+                    />
+                  ))}
+                </div>
               ) : (
-                <div style={{ display: "grid", gridTemplateColumns: wide ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
                   {question.options.map((option) => {
-                    const selected = question.type === "multi" ? selectedList.includes(option.value) : value === option.value;
+                    const selected = selectedList.includes(option.value);
                     return (
-                      <OptionCard
+                      <PillOption
                         key={option.value}
-                        option={option}
                         label={option[it ? "it" : "en"]}
                         selected={selected}
-                        wide={wide}
-                        multi={question.type === "multi"}
-                        onClick={() => {
-                          if (question.type === "multi") {
-                            setAnswers((prev) => {
-                              const list = Array.isArray(prev[question.id]) ? prev[question.id] : [];
-                              return { ...prev, [question.id]: list.includes(option.value) ? list.filter((item) => item !== option.value) : [...list, option.value] };
-                            });
-                            return;
-                          }
-                          const next = { ...answers, [question.id]: option.value };
-                          setAnswers(next);
-                          window.setTimeout(() => goNext(next), 230);
-                        }}
+                        disabled={!selected && atMax}
+                        onClick={() =>
+                          !advancingRef.current &&
+                          setAnswers((prev) => {
+                            const list = Array.isArray(prev[question.id]) ? prev[question.id] : [];
+                            if (list.includes(option.value)) return { ...prev, [question.id]: list.filter((item) => item !== option.value) };
+                            if (question.max && list.length >= question.max) return { ...prev, [question.id]: [...list.slice(1), option.value] };
+                            return { ...prev, [question.id]: [...list, option.value] };
+                          })
+                        }
                       />
                     );
                   })}
@@ -310,177 +360,142 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             </div>
           </motion.div>
         </AnimatePresence>
-        {question.type !== "single" ? (
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            disabled={question.type === "multi" && !multiOk}
-            onClick={() => goNext()}
-            className="no-accent-border"
-            style={{
-              height: 56,
-              borderRadius: 20,
-              border: multiOk ? 0 : "1.5px dashed rgba(255,255,255,0.2)",
-              background: multiOk ? GREEN : "rgba(255,255,255,0.05)",
-              color: multiOk ? "#04140a" : "rgba(245,245,247,0.35)",
-              fontSize: 16.5,
-              fontWeight: 800,
-              boxShadow: multiOk ? "0 12px 30px rgba(43,211,107,0.34)" : "none",
-              transition: "background 160ms ease, color 160ms ease",
-            }}
-          >
-            {question.type === "multi" && selectedList.length === 0 && (question.min || 0) === 0
-              ? it ? "Nessuna, avanti" : "None, continue"
-              : question.type === "text" && !String(value || "").trim()
-                ? it ? "Salta" : "Skip"
-                : it ? "Avanti" : "Continue"}
-          </motion.button>
-        ) : null}
+        {question.type !== "single" ? primaryButton(buttonLabel, () => goNext(), question.type !== "multi" || multiOk) : null}
       </>
     );
   }
 
-  // ---- result
-  const summary = describeFoodProfile(profile || {}, language);
-  const { dish, people, loading } = suggestions;
-  const isRestaurantDish = String(dish?.dishMode || "").toLowerCase() === "restaurant";
-  const dishAccent = isRestaurantDish ? "#ff4d5e" : "#ffb020";
+  /* ------------------------------------------------------------------ result */
+  const { rows } = describeFoodProfile(profile || {}, language);
+  const { dishes, people, loading } = suggestions;
   return shell(
     <>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: GREEN }}>{it ? "Il tuo profilo food" : "Your food profile"}</div>
-        <button
-          type="button"
-          onClick={() => {
-            setAnswers(profile || {});
-            setDirection(1);
-            setIndex(0);
-            setPhase("questions");
-          }}
-          className="no-accent-border"
-          style={{ height: 34, padding: "0 13px", borderRadius: 999, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 13, fontWeight: 700 }}
-        >
-          {it ? "Rifai" : "Redo"}
-        </button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
+        <div>
+          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: GREEN }}>{it ? "Profilo food" : "Food profile"}</div>
+          <div style={{ marginTop: 4, fontSize: 23, fontWeight: 800, letterSpacing: "-0.035em" }}>{it ? "Ecco cosa abbiamo capito" : "Here's what we got"}</div>
+        </div>
+        {onSkip && context === "settings" ? (
+          <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={iconButton}>
+            <X size={17} />
+          </button>
+        ) : null}
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", margin: "0 -20px", padding: "0 20px 16px" }}>
-        {/* Persona card */}
-        <motion.div
-          initial={{ y: 20, opacity: 0, scale: 0.97 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          transition={SCREEN_TRANSITION}
-          style={{ borderRadius: 26, padding: "20px 18px", background: "linear-gradient(150deg, rgba(43,211,107,0.22), rgba(43,211,107,0.04) 60%), #121215", border: "1.5px solid rgba(43,211,107,0.5)", boxShadow: "0 0 34px rgba(43,211,107,0.18)" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: GREEN, fontSize: 13, fontWeight: 800 }}>
-            <Sparkles size={16} /> {it ? "Sei un…" : "You're a…"}
-          </div>
-          <div style={{ marginTop: 6, fontSize: 30, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>{summary.persona}</div>
-          <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 7 }}>
-            {summary.lines.map((line) => (
-              <span key={line} style={{ padding: "6px 11px", borderRadius: 999, fontSize: 13, fontWeight: 700, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>{line}</span>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* First dish */}
-        <div style={{ margin: "24px 0 10px", fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>{it ? "Il tuo primo piatto" : "Your first dish"}</div>
-        {loading ? (
-          <div className="animate-pulse" style={{ height: 230, borderRadius: 24, background: "#151518" }} />
-        ) : dish ? (
-          <motion.div initial={{ rotateY: 90, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ duration: 0.55, ease: [0.2, 0.9, 0.3, 1.1], delay: 0.15 }} style={{ position: "relative", height: 250, borderRadius: 24, overflow: "hidden", border: `2px solid ${dishAccent}`, boxShadow: `0 0 30px ${dishAccent}55`, background: "#000" }}>
-            <img src={getDishImageUrl(dish)} alt={dish.name} className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0.2) 50%, rgba(0,0,0,0) 70%)" }} />
-            <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, display: "flex", alignItems: "flex-end", gap: 12 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: dishAccent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {isRestaurantDish ? dish?.restaurant?.name || (it ? "Ristorante" : "Restaurant") : it ? "Ricetta" : "Recipe"}
-                </div>
-                <div style={{ marginTop: 3, fontSize: 25, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05, color: "#fff" }}>{dish.name}</div>
-              </div>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.94 }}
-                onClick={saveFirstDish}
-                className="no-accent-border"
-                style={{ height: 44, padding: "0 16px", borderRadius: 999, flex: "none", display: "flex", alignItems: "center", gap: 6, border: 0, background: dishSaved ? "rgba(255,255,255,0.16)" : GREEN, color: dishSaved ? "#fff" : "#04140a", fontSize: 14.5, fontWeight: 800, boxShadow: dishSaved ? "none" : "0 10px 24px rgba(43,211,107,0.4)" }}
-              >
-                {dishSaved ? <Check size={16} strokeWidth={3} /> : null}
-                {dishSaved ? (it ? "Salvato" : "Saved") : it ? "Salva" : "Save"}
-              </motion.button>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", margin: "0 -20px", padding: "0 20px 12px" }}>
+        {/* What we understood */}
+        <div style={{ borderRadius: 22, background: "#131316", border: "1px solid rgba(255,255,255,0.08)", overflow: "hidden" }}>
+          {rows.map((row, i) => (
+            <div key={row.label} style={{ display: "flex", gap: 12, padding: "12px 16px", borderTop: i ? "1px solid rgba(255,255,255,0.06)" : 0 }}>
+              <div style={{ width: 112, flex: "none", fontSize: 13.5, fontWeight: 650, color: "rgba(245,245,247,0.45)" }}>{row.label}</div>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>{row.value}</div>
             </div>
-          </motion.div>
+          ))}
+          <button
+            type="button"
+            onClick={() => startQuestions(profile || {})}
+            className="no-accent-border"
+            style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, height: 46, borderTop: "1px solid rgba(255,255,255,0.06)", background: "transparent", color: GREEN, fontSize: 14.5, fontWeight: 800 }}
+          >
+            <Pencil size={15} /> {it ? "Cambia risposte" : "Change answers"}
+          </button>
+        </div>
+
+        {/* Dishes */}
+        <div style={{ margin: "24px 0 10px", fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>{it ? "Piatti per te" : "Dishes for you"}</div>
+        {loading ? (
+          <div style={{ display: "flex", gap: 10 }}>
+            {[0, 1].map((i) => <div key={i} className="animate-pulse" style={{ flex: "0 0 62%", height: 230, borderRadius: 22, background: "#151518" }} />)}
+          </div>
+        ) : dishes.length ? (
+          <div className="scrollbar-hide" style={{ display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px", padding: "0 20px 4px", scrollPaddingLeft: 20 }}>
+            {dishes.map((dish) => {
+              const isRestaurant = String(dish?.dishMode || "").toLowerCase() === "restaurant";
+              const accent = isRestaurant ? "#ff4d5e" : "#ffb020";
+              const saved = savedDishIds.includes(dish.id);
+              return (
+                <div key={dish.id} style={{ position: "relative", flex: "0 0 62%", height: 240, borderRadius: 22, overflow: "hidden", scrollSnapAlign: "start", border: `1.5px solid ${accent}`, background: "#000" }}>
+                  <img src={getDishImageUrl(dish)} alt={dish.name} className="no-accent-border" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.src = DEFAULT_DISH_IMAGE; }} />
+                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0.15) 55%, rgba(0,0,0,0) 70%)" }} />
+                  <div style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {isRestaurant ? dish?.restaurant?.name || (it ? "Ristorante" : "Restaurant") : it ? "Ricetta" : "Recipe"}
+                    </div>
+                    <div style={{ marginTop: 2, fontSize: 18, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, color: "#fff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{dish.name}</div>
+                    <button
+                      type="button"
+                      onClick={() => saveDish(dish)}
+                      className="no-accent-border"
+                      style={{ marginTop: 9, height: 34, padding: "0 13px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 5, border: 0, background: saved ? "rgba(255,255,255,0.18)" : GREEN, color: saved ? "#fff" : "#04140a", fontSize: 13, fontWeight: 800 }}
+                    >
+                      {saved ? <Check size={14} strokeWidth={3} /> : null}
+                      {saved ? (it ? "Salvato" : "Saved") : it ? "Salva" : "Save"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         ) : (
-          <div style={{ borderRadius: 22, padding: "24px 16px", textAlign: "center", background: "#151518", color: "rgba(245,245,247,0.55)", fontSize: 14 }}>
-            {it ? "Ancora nessun piatto perfetto per te: arriveranno nel feed." : "No perfect dish yet: they'll show up in your feed."}
+          <div style={{ borderRadius: 20, padding: "20px 16px", textAlign: "center", background: "#151518", color: "rgba(245,245,247,0.55)", fontSize: 14 }}>
+            {it ? "Ancora niente di adatto: li troverai nel feed." : "Nothing matching yet: you'll find them in your feed."}
           </div>
         )}
 
         {/* People */}
-        <div style={{ margin: "26px 0 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>{it ? "Persone come te" : "People like you"}</div>
+        <div style={{ margin: "24px 0 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>{it ? "Da seguire" : "Worth following"}</div>
           {people.length > 1 ? (
-            <button type="button" onClick={() => follow(people.map((person) => person.ownerId))} className="no-accent-border" style={{ height: 32, padding: "0 12px", borderRadius: 999, background: "rgba(43,211,107,0.14)", border: "1px solid rgba(43,211,107,0.55)", color: GREEN, fontSize: 13, fontWeight: 800 }}>
+            <button type="button" onClick={() => follow(people.map((person) => person.ownerId))} className="no-accent-border" style={{ height: 32, padding: "0 12px", borderRadius: 999, background: "transparent", border: "1px solid rgba(43,211,107,0.55)", color: GREEN, fontSize: 13, fontWeight: 800 }}>
               {it ? "Segui tutti" : "Follow all"}
             </button>
           ) : null}
         </div>
         {loading ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[0, 1, 2].map((i) => <div key={i} className="animate-pulse" style={{ height: 74, borderRadius: 20, background: "#151518" }} />)}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {[0, 1, 2].map((i) => <div key={i} className="animate-pulse" style={{ height: 70, borderRadius: 18, background: "#151518" }} />)}
           </div>
         ) : people.length ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {people.map((person, i) => {
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {people.map((person) => {
               const isFollowed = followed.includes(person.ownerId);
               const photo = normalizeProfilePhotoURL(person.user?.photoURL || person.user?.photoUrl || "");
               const name = person.user?.displayName || person.user?.name || "User";
               return (
-                <motion.div key={person.ownerId} initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ ...SCREEN_TRANSITION, delay: 0.25 + i * 0.06 }} style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 20, background: "#141417", border: "1px solid rgba(255,255,255,0.07)" }}>
-                  <div style={{ width: 46, height: 46, borderRadius: 999, flex: "none", overflow: "hidden", background: "#232327", display: "grid", placeItems: "center", fontWeight: 800 }}>
+                <div key={person.ownerId} style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 18, background: "#141417", border: "1px solid rgba(255,255,255,0.07)" }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 999, flex: "none", overflow: "hidden", background: "#232327", display: "grid", placeItems: "center", fontWeight: 800 }}>
                     {photo ? <img src={photo} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : name.slice(0, 1).toUpperCase()}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 15, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
-                    <div style={{ marginTop: 5, display: "flex", gap: 4 }}>
-                      {person.dishes.slice(0, 3).map((item) => (
-                        <img key={item.id} src={getDishImageUrl(item, "thumb")} alt="" className="no-accent-border" style={{ width: 30, height: 30, borderRadius: 8, objectFit: "cover", background: "#222" }} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />
-                      ))}
+                    <div style={{ marginTop: 2, fontSize: 12.5, color: "rgba(245,245,247,0.5)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {person.dishes.slice(0, 3).map((item) => item.name).join(" · ")}
                     </div>
                   </div>
-                  <motion.button
+                  <button
                     type="button"
-                    whileTap={{ scale: 0.94 }}
                     onClick={() => follow([person.ownerId])}
                     className="no-accent-border"
-                    style={{ height: 38, padding: "0 14px", borderRadius: 999, flex: "none", display: "flex", alignItems: "center", gap: 6, border: isFollowed ? "1px solid rgba(255,255,255,0.18)" : 0, background: isFollowed ? "transparent" : GREEN, color: isFollowed ? "#f5f5f7" : "#04140a", fontSize: 13.5, fontWeight: 800 }}
+                    style={{ height: 36, padding: "0 13px", borderRadius: 999, flex: "none", display: "flex", alignItems: "center", gap: 6, border: isFollowed ? "1px solid rgba(255,255,255,0.18)" : 0, background: isFollowed ? "transparent" : GREEN, color: isFollowed ? "#f5f5f7" : "#04140a", fontSize: 13.5, fontWeight: 800 }}
                   >
                     {isFollowed ? <Check size={15} strokeWidth={3} /> : <UserPlus size={15} strokeWidth={2.5} />}
-                    {isFollowed ? (it ? "Segui già" : "Following") : it ? "Segui" : "Follow"}
-                  </motion.button>
-                </motion.div>
+                    {isFollowed ? (it ? "Seguito" : "Following") : it ? "Segui" : "Follow"}
+                  </button>
+                </div>
               );
             })}
             {!user && followed.length ? (
               <div style={{ fontSize: 12.5, color: "rgba(245,245,247,0.5)", padding: "2px 4px" }}>
-                {it ? "Li seguirai appena crei l'account." : "You'll follow them as soon as you create your account."}
+                {it ? "Li seguirai appena crei l'account." : "You'll follow them once you create your account."}
               </div>
             ) : null}
           </div>
         ) : (
-          <div style={{ borderRadius: 22, padding: "20px 16px", textAlign: "center", background: "#151518", color: "rgba(245,245,247,0.55)", fontSize: 14 }}>
+          <div style={{ borderRadius: 20, padding: "20px 16px", textAlign: "center", background: "#151518", color: "rgba(245,245,247,0.55)", fontSize: 14 }}>
             {it ? "Nessun suggerimento per ora." : "No suggestions yet."}
           </div>
         )}
       </div>
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.97 }}
-        onClick={() => onDone?.(profile)}
-        className="no-accent-border"
-        style={{ height: 58, marginTop: 10, borderRadius: 20, border: 0, background: GREEN, color: "#04140a", fontSize: 17, fontWeight: 800, boxShadow: "0 14px 34px rgba(43,211,107,0.38)" }}
-      >
-        {context === "onboarding" ? (it ? "Continua" : "Continue") : it ? "Fatto" : "Done"}
-      </motion.button>
+      {primaryButton(context === "onboarding" ? (it ? "Continua" : "Continue") : it ? "Fatto" : "Done", () => onDone?.(profile))}
     </>
   );
 }

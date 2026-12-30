@@ -59,6 +59,7 @@ import { getDishRestaurantLocation, getRestaurantDistanceMeters } from "./lib/re
 import { usePrivateGeolocation } from "./lib/usePrivateGeolocation";
 import { hapticError, hapticImpact, hapticSuccess } from "./lib/haptics";
 import { hasDishMedia } from "./lib/dishContent";
+import { describeFoodProfile, hasUsableFoodProfile, orderByFoodProfile, readUsableLocalFoodProfile } from "./lib/foodProfile";
 
 const DONE_KEY = "onboarding:done";
 const MODE_KEY = "onboarding:mode";
@@ -559,7 +560,7 @@ export default function Feed() {
       })
       .map(({ dish }) => dish);
   };
-  const requestAiFeedOrder = async ({ deck, tagCounts, followedSet, representativeTags }) => {
+  const requestAiFeedOrder = async ({ deck, tagCounts, followedSet, representativeTags, foodProfile = null }) => {
     if (!Array.isArray(deck) || deck.length < 6) return [];
     const candidates = deck.slice(0, FEED_AI_CANDIDATE_LIMIT).map((dish) => ({
       id: dish.id,
@@ -583,6 +584,7 @@ export default function Feed() {
             representativeTags,
             savedTagCounts: mapCountsToObject(tagCounts),
             mode: selectedDishMode,
+            foodProfile: foodProfile ? describeFoodProfile(foodProfile, "en").rows.map((row) => `${row.label}: ${row.value}`) : [],
           },
           candidates,
         }),
@@ -921,8 +923,18 @@ export default function Feed() {
       return counts;
     };
 
-    const buildForYouFeed = (items, tagCounts, followedOwners, representativeTags = []) => {
-      if (!userId) return shuffleArray(sortNewest(items));
+    const buildForYouFeed = (items, tagCounts, followedOwners, representativeTags = [], foodProfile = null) => {
+      if (!userId) return foodProfile ? orderByFoodProfile(sortNewest(items), foodProfile) : shuffleArray(sortNewest(items));
+      if (foodProfile) {
+        // Food profile answers lead; saved-dish tags and follows still count on top.
+        const representativeTagSet = new Set(representativeTags.map((tag) => String(tag || "").trim().toLowerCase()).filter(Boolean));
+        return orderByFoodProfile(items, foodProfile, (dish) => {
+          const dishTags = Array.isArray(dish.tags) ? dish.tags.map((tag) => String(tag || "").trim().toLowerCase()).filter(Boolean) : [];
+          const overlap = dishTags.reduce((sum, tag) => sum + (tagCounts.get(tag) || 0), 0);
+          const representativeOverlap = dishTags.reduce((sum, tag) => sum + (representativeTagSet.has(tag) ? 1 : 0), 0);
+          return representativeOverlap * 1.5 + Math.min(3, overlap * 0.25) + (isFromFollowedUser(dish, followedOwners) ? 2 : 0);
+        });
+      }
       const representativeTagSet = new Set(
         representativeTags.map((tag) => String(tag || "").trim().toLowerCase()).filter(Boolean)
       );
@@ -976,7 +988,8 @@ export default function Feed() {
         };
         const unseenPublicItems = getLeastSeenItems(publicItems);
 
-        const quickForYou = shuffleArray(sortNewest(unseenPublicItems));
+        const localFoodProfile = readUsableLocalFoodProfile();
+        const quickForYou = localFoodProfile ? orderByFoodProfile(sortNewest(unseenPublicItems), localFoodProfile) : shuffleArray(sortNewest(unseenPublicItems));
         if (!userId) {
           setForYouDeck(quickForYou);
           setForYouIndex(0);
@@ -990,7 +1003,9 @@ export default function Feed() {
                 ...(Array.isArray(data.savedDishes) ? data.savedDishes : []),
                 ...(Array.isArray(data.toTryDishes) ? data.toTryDishes : []),
               ].map((id) => String(id || "")).filter(Boolean));
-              const quickDeck = shuffleArray(sortNewest(getLeastSeenItems(publicItems.filter((dish) => !quickExcludedIds.has(String(dish.id))))));
+              const quickProfile = hasUsableFoodProfile(data.foodProfile) ? data.foodProfile : localFoodProfile;
+              const quickPool = sortNewest(getLeastSeenItems(publicItems.filter((dish) => !quickExcludedIds.has(String(dish.id)))));
+              const quickDeck = quickProfile ? orderByFoodProfile(quickPool, quickProfile) : shuffleArray(quickPool);
               setForYouDeck(quickDeck);
               setForYouIndex(0);
               setForYouIndexByMode({});
@@ -1048,7 +1063,8 @@ export default function Feed() {
           const savedOrOwnedIds = new Set([...saved, ...toTry, ...uploaded].map((dish) => String(dish?.id || "")).filter(Boolean));
           const eligiblePublicItems = publicItems.filter((dish) => !savedOrOwnedIds.has(String(dish.id)));
           const feedCandidates = getLeastSeenItems(eligiblePublicItems);
-          const forYou = keepFewestViewsFirst(buildForYouFeed(feedCandidates, tagCounts, followedSet, representativeTags), seenCounts);
+          const foodProfile = hasUsableFoodProfile(userData?.foodProfile) ? userData.foodProfile : localFoodProfile;
+          const forYou = keepFewestViewsFirst(buildForYouFeed(feedCandidates, tagCounts, followedSet, representativeTags, foodProfile), seenCounts);
           // Following = only people you follow: dishes you haven't seen yet, newest first, then
           // the ones you've seen, newest first. (It used to fall back to everyone's dishes when
           // none matched, and to drop seen dishes entirely.)
@@ -1059,7 +1075,7 @@ export default function Feed() {
           ];
           setFollowingIds(expandedFollowingIds);
           setForYouDeck(forYou);
-          requestAiFeedOrder({ deck: forYou, tagCounts, followedSet, representativeTags }).then((orderedIds) => {
+          requestAiFeedOrder({ deck: forYou, tagCounts, followedSet, representativeTags, foodProfile }).then((orderedIds) => {
             if (cancelled || !orderedIds.length) return;
             const originalFirstId = String(forYou[0]?.id || "");
             setForYouDeck((prev) => {

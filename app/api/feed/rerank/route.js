@@ -99,6 +99,11 @@ export async function POST(request) {
         .slice(0, 24)
     ),
     mode: cleanString(body?.userTaste?.mode || "anywhere", 32),
+    // The person's own answers from the food profile questionnaire, e.g. "You don't eat: Meat".
+    foodProfile: (Array.isArray(body?.userTaste?.foodProfile) ? body.userTaste.foodProfile : [])
+      .map((line) => cleanString(line, 160))
+      .filter(Boolean)
+      .slice(0, 10),
   };
 
   const abortController = new AbortController();

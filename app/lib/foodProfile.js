@@ -3,6 +3,7 @@
 import { arrayUnion, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { recordFollowActivity, saveDishToUserList } from "./firebaseHelpers";
+import { clearSessionPageCache } from "./sessionPageCache";
 
 // Food profile: who the user is as an eater/cook. Collected by the questionnaire
 // (components/FoodProfileFlow.js), kept on this device and on users/{uid}.foodProfile.
@@ -11,177 +12,177 @@ const LOCAL_KEY = "dishlist:food-profile:v1";
 const PENDING_KEY = "dishlist:food-profile:pending:v1";
 
 /* ------------------------------------------------------------------ questions */
-// type: "single" (tap = next), "multi" (pick several, then Continue), "text".
-// when(answers): the question is only asked if this returns true (branching).
-const eatsHome = (a) => a.eatWhere === "home" || a.eatWhere === "both";
-const eatsOut = (a) => a.eatWhere === "out" || a.eatWhere === "both";
+// Concrete, everyday questions. type: "single" (tap = next), "multi" (pick, then Continue;
+// min/max), "text". when(answers): only asked if true (branching).
+const cooks = (a) => Number(a.cookFreq || 0) >= 1;
+const eatsOut = (a) => Number(a.outFreq || 0) >= 1;
 
 export const FOOD_PROFILE_QUESTIONS = [
   {
-    id: "eatWhere",
+    id: "cookFreq",
     type: "single",
-    it: { title: "Dove mangi di solito?", hint: "Da qui capiamo che domande farti." },
-    en: { title: "Where do you usually eat?", hint: "This decides what we ask next." },
+    it: { title: "Quante sere a settimana cucini?" },
+    en: { title: "How many evenings a week do you cook?" },
     options: [
-      { value: "home", emoji: "🏠", it: "Quasi sempre a casa", en: "Mostly at home", color: "#ffb020" },
-      { value: "out", emoji: "🍽️", it: "Quasi sempre fuori", en: "Mostly out", color: "#ff4d5e" },
-      { value: "both", emoji: "🔀", it: "Metà e metà", en: "Half and half", color: "#2bd36b" },
+      { value: "0", it: "Quasi mai", en: "Almost never" },
+      { value: "1", it: "1–2", en: "1–2" },
+      { value: "2", it: "3–5", en: "3–5" },
+      { value: "3", it: "Quasi tutte", en: "Almost every evening" },
     ],
   },
   {
-    id: "goals",
-    type: "multi",
-    min: 1,
-    it: { title: "Cosa cerchi nel cibo?", hint: "Scegline quante vuoi." },
-    en: { title: "What do you want from food?", hint: "Pick as many as you like." },
-    options: [
-      { value: "fit", emoji: "🥗", it: "Mangiare sano e fit", en: "Eating healthy & fit" },
-      { value: "protein", emoji: "💪", it: "Tante proteine", en: "High protein" },
-      { value: "pleasure", emoji: "🤤", it: "Puro piacere", en: "Pure pleasure" },
-      { value: "budget", emoji: "💸", it: "Spendere poco", en: "Spending little" },
-      { value: "discover", emoji: "🧭", it: "Scoprire cose nuove", en: "Discovering new things" },
-      { value: "fast", emoji: "⚡", it: "Fare in fretta", en: "Being quick" },
-    ],
-  },
-  {
-    id: "diet",
+    id: "outFreq",
     type: "single",
-    it: { title: "Come mangi?", hint: "" },
-    en: { title: "How do you eat?", hint: "" },
+    it: { title: "E quante volte mangi fuori o ordini?", hint: "In una settimana normale." },
+    en: { title: "And how often do you eat out or order in?", hint: "In a normal week." },
     options: [
-      { value: "all", emoji: "🍖", it: "Mangio di tutto", en: "I eat everything" },
-      { value: "pescatarian", emoji: "🐟", it: "Pesce sì, carne no", en: "Pescatarian" },
-      { value: "vegetarian", emoji: "🧀", it: "Vegetariano", en: "Vegetarian" },
-      { value: "vegan", emoji: "🌱", it: "Vegano", en: "Vegan" },
+      { value: "0", it: "Quasi mai", en: "Almost never" },
+      { value: "1", it: "1–2 volte", en: "1–2 times" },
+      { value: "2", it: "3 o più", en: "3 or more" },
     ],
   },
   {
-    id: "avoid",
+    id: "noEat",
     type: "multi",
     min: 0,
-    it: { title: "Qualcosa che eviti?", hint: "Facoltativo." },
-    en: { title: "Anything you avoid?", hint: "Optional." },
+    noneLabel: { it: "Mangio tutto", en: "I eat everything" },
+    it: { title: "C'è qualcosa che non mangi?" },
+    en: { title: "Anything you don't eat?" },
     options: [
-      { value: "gluten", emoji: "🌾", it: "Glutine", en: "Gluten" },
-      { value: "lactose", emoji: "🥛", it: "Lattosio", en: "Lactose" },
-      { value: "pork", emoji: "🐖", it: "Maiale", en: "Pork" },
-      { value: "spicy", emoji: "🌶️", it: "Piccante", en: "Spicy" },
-      { value: "seafood", emoji: "🦐", it: "Frutti di mare", en: "Shellfish" },
+      { value: "meat", it: "Carne", en: "Meat" },
+      { value: "fish", it: "Pesce", en: "Fish" },
+      { value: "dairy", it: "Latticini", en: "Dairy" },
+      { value: "gluten", it: "Glutine", en: "Gluten" },
+      { value: "pork", it: "Maiale", en: "Pork" },
+      { value: "spicy", it: "Piccante", en: "Spicy food" },
     ],
   },
   {
-    id: "cuisines",
+    id: "priorities",
     type: "multi",
     min: 1,
-    it: { title: "Le cucine che ami", hint: "Scegline almeno una." },
-    en: { title: "Cuisines you love", hint: "Pick at least one." },
+    max: 2,
+    it: { title: "Quando scegli cosa mangiare, cosa conta di più?", hint: "Massimo due." },
+    en: { title: "When you choose what to eat, what matters most?", hint: "Two at most." },
     options: [
-      { value: "italian", emoji: "🍝", it: "Italiana", en: "Italian" },
-      { value: "japanese", emoji: "🍣", it: "Giapponese", en: "Japanese" },
-      { value: "chinese", emoji: "🥟", it: "Cinese", en: "Chinese" },
-      { value: "thai", emoji: "🍜", it: "Thai / Vietnamita", en: "Thai / Vietnamese" },
-      { value: "indian", emoji: "🍛", it: "Indiana", en: "Indian" },
-      { value: "mexican", emoji: "🌮", it: "Messicana", en: "Mexican" },
-      { value: "middle_eastern", emoji: "🧆", it: "Mediorientale", en: "Middle Eastern" },
-      { value: "american", emoji: "🍔", it: "Americana", en: "American" },
-      { value: "mediterranean", emoji: "🫒", it: "Mediterranea", en: "Mediterranean" },
-      { value: "korean", emoji: "🥢", it: "Coreana", en: "Korean" },
+      { value: "fit", it: "Che sia sano", en: "That it's healthy" },
+      { value: "protein", it: "Tante proteine", en: "Lots of protein" },
+      { value: "pleasure", it: "Che sia buonissimo", en: "That it's delicious" },
+      { value: "fast", it: "Che sia veloce", en: "That it's quick" },
+      { value: "budget", it: "Che costi poco", en: "That it's cheap" },
+      { value: "discover", it: "Provare cose nuove", en: "Trying new things" },
     ],
   },
-  // ---- home branch
   {
-    id: "cookLevel",
+    id: "cravings",
+    type: "multi",
+    min: 1,
+    it: { title: "Cosa mangeresti stasera?", hint: "Tutto quello che ti tenta." },
+    en: { title: "What would you eat tonight?", hint: "Anything that tempts you." },
+    options: [
+      { value: "pizza", it: "Pizza", en: "Pizza" },
+      { value: "pasta", it: "Pasta", en: "Pasta" },
+      { value: "sushi", it: "Sushi", en: "Sushi" },
+      { value: "burger", it: "Burger", en: "Burger" },
+      { value: "ramen", it: "Ramen", en: "Ramen" },
+      { value: "poke", it: "Poke", en: "Poke" },
+      { value: "curry", it: "Curry", en: "Curry" },
+      { value: "tacos", it: "Tacos", en: "Tacos" },
+      { value: "kebab", it: "Kebab", en: "Kebab" },
+      { value: "dimsum", it: "Ravioli cinesi", en: "Dumplings" },
+      { value: "steak", it: "Bistecca", en: "Steak" },
+      { value: "salad", it: "Insalatona", en: "Big salad" },
+    ],
+  },
+  // ---- cooks at home
+  {
+    id: "cookTime",
     type: "single",
-    when: eatsHome,
-    it: { title: "Come te la cavi in cucina?", hint: "" },
-    en: { title: "How good a cook are you?", hint: "" },
+    when: cooks,
+    it: { title: "Una sera normale, quanto tempo dai alla cena?" },
+    en: { title: "On a normal evening, how long do you spend on dinner?" },
     options: [
-      { value: "survive", emoji: "🥫", it: "Sopravvivo", en: "I survive" },
-      { value: "ok", emoji: "🍳", it: "Me la cavo", en: "I get by" },
-      { value: "good", emoji: "👨‍🍳", it: "Sono bravo", en: "I'm good" },
-      { value: "chef", emoji: "⭐", it: "Praticamente uno chef", en: "Basically a chef" },
+      { value: "10", it: "10 minuti", en: "10 minutes" },
+      { value: "30", it: "20–30 minuti", en: "20–30 minutes" },
+      { value: "60", it: "Un'ora", en: "An hour" },
+      { value: "90", it: "Quanto serve", en: "As long as it takes" },
     ],
   },
   {
-    id: "recipeStyle",
-    type: "multi",
-    min: 1,
-    when: eatsHome,
-    it: { title: "Cosa vuoi da una ricetta?", hint: "Anche più di una." },
-    en: { title: "What do you want from a recipe?", hint: "More than one is fine." },
-    options: [
-      { value: "quick", emoji: "⏱️", it: "Veloce e buona (sotto 20')", en: "Quick & good (under 20 min)" },
-      { value: "dinner", emoji: "🍷", it: "Una cena come si deve", en: "A proper dinner" },
-      { value: "project", emoji: "🧪", it: "Progetti complessi che mi divertono", en: "Complex projects I enjoy" },
-      { value: "mealprep", emoji: "📦", it: "Meal prep per la settimana", en: "Meal prep for the week" },
-    ],
-  },
-  {
-    id: "equipment",
+    id: "skills",
     type: "multi",
     min: 0,
-    when: (a) => eatsHome(a) && (a.cookLevel === "survive" || a.cookLevel === "ok"),
-    it: { title: "Cosa hai in cucina?", hint: "Facoltativo." },
-    en: { title: "What's in your kitchen?", hint: "Optional." },
+    when: cooks,
+    noneLabel: { it: "Nessuno di questi", en: "None of these" },
+    it: { title: "Cosa sai fare senza guardare la ricetta?" },
+    en: { title: "What can you make without a recipe?" },
     options: [
-      { value: "pan", emoji: "🍳", it: "Padella e fornelli", en: "Pan & stove" },
-      { value: "oven", emoji: "🔥", it: "Forno", en: "Oven" },
-      { value: "airfryer", emoji: "🌀", it: "Friggitrice ad aria", en: "Air fryer" },
-      { value: "microwave", emoji: "📡", it: "Microonde", en: "Microwave" },
+      { value: "tomato_pasta", it: "Pasta al pomodoro", en: "Tomato pasta" },
+      { value: "roast_chicken", it: "Pollo al forno", en: "Roast chicken" },
+      { value: "carbonara", it: "Carbonara", en: "Carbonara" },
+      { value: "risotto", it: "Risotto", en: "Risotto" },
+      { value: "curry", it: "Un curry", en: "A curry" },
+      { value: "fresh_pasta", it: "Pasta fresca", en: "Fresh pasta" },
+      { value: "bread", it: "Pane o pizza", en: "Bread or pizza dough" },
+      { value: "sushi", it: "Sushi", en: "Sushi" },
     ],
   },
   {
-    id: "challenges",
+    id: "learn",
     type: "multi",
     min: 0,
-    when: (a) => eatsHome(a) && (a.cookLevel === "good" || a.cookLevel === "chef"),
-    it: { title: "Con cosa ti piace sfidarti?", hint: "Facoltativo." },
-    en: { title: "What do you like to challenge yourself with?", hint: "Optional." },
+    when: cooks,
+    noneLabel: { it: "Niente in particolare", en: "Nothing in particular" },
+    it: { title: "Cosa vorresti cucinare più spesso?" },
+    en: { title: "What would you like to cook more often?" },
     options: [
-      { value: "fresh_pasta", emoji: "🥚", it: "Pasta fresca", en: "Fresh pasta" },
-      { value: "bread", emoji: "🍞", it: "Pane e lievitati", en: "Bread & doughs" },
-      { value: "broths", emoji: "🍲", it: "Ramen e brodi", en: "Ramen & broths" },
-      { value: "desserts", emoji: "🍰", it: "Dolci", en: "Desserts" },
-      { value: "slow", emoji: "🥩", it: "Carne a lunga cottura", en: "Slow-cooked meat" },
-      { value: "fish", emoji: "🐠", it: "Pesce", en: "Fish" },
+      { value: "weeknight", it: "Cene veloci infrasettimanali", en: "Quick weeknight dinners" },
+      { value: "mealprep", it: "Meal prep", en: "Meal prep" },
+      { value: "protein", it: "Piatti proteici", en: "High-protein dishes" },
+      { value: "veg", it: "Più verdure", en: "More vegetables" },
+      { value: "asian", it: "Cucina asiatica", en: "Asian food" },
+      { value: "fresh_pasta", it: "Pasta fresca", en: "Fresh pasta" },
+      { value: "bread", it: "Pane e lievitati", en: "Bread & doughs" },
+      { value: "desserts", it: "Dolci", en: "Desserts" },
+      { value: "fish", it: "Pesce", en: "Fish" },
     ],
   },
-  // ---- out branch
+  // ---- eats out
   {
-    id: "places",
+    id: "occasions",
     type: "multi",
     min: 1,
     when: eatsOut,
-    it: { title: "Che posti ti piacciono?", hint: "Scegline quanti vuoi." },
-    en: { title: "What kind of places?", hint: "Pick as many as you like." },
+    it: { title: "Quando mangi fuori, di solito è…" },
+    en: { title: "When you eat out, it's usually…" },
     options: [
-      { value: "trattoria", emoji: "🍷", it: "Trattorie", en: "Trattorias" },
-      { value: "pizzeria", emoji: "🍕", it: "Pizzerie", en: "Pizzerias" },
-      { value: "sushi", emoji: "🍣", it: "Sushi", en: "Sushi" },
-      { value: "fine", emoji: "🥂", it: "Fine dining", en: "Fine dining" },
-      { value: "street", emoji: "🌯", it: "Street food", en: "Street food" },
-      { value: "brunch", emoji: "🥞", it: "Brunch", en: "Brunch" },
-      { value: "delivery", emoji: "🛵", it: "Delivery a casa", en: "Delivery at home" },
+      { value: "lunch", it: "Pranzo veloce", en: "A quick lunch" },
+      { value: "friends", it: "Cena con amici", en: "Dinner with friends" },
+      { value: "date", it: "Un appuntamento", en: "A date" },
+      { value: "delivery", it: "Delivery sul divano", en: "Delivery on the couch" },
+      { value: "aperitivo", it: "Aperitivo", en: "Drinks & bites" },
+      { value: "brunch", it: "Brunch", en: "Brunch" },
     ],
   },
   {
     id: "budget",
     type: "single",
     when: eatsOut,
-    it: { title: "Quanto spendi di solito?", hint: "" },
-    en: { title: "How much do you usually spend?", hint: "" },
+    it: { title: "Quanto spendi a testa, più o meno?" },
+    en: { title: "How much do you spend per person, roughly?" },
     options: [
-      { value: "1", emoji: "€", it: "Poco", en: "Little" },
-      { value: "2", emoji: "€€", it: "Il giusto", en: "Fair" },
-      { value: "3", emoji: "€€€", it: "Mi tratto bene", en: "I treat myself" },
+      { value: "1", it: "Fino a 15 €", en: "Up to €15" },
+      { value: "2", it: "15–30 €", en: "€15–30" },
+      { value: "3", it: "30–60 €", en: "€30–60" },
+      { value: "4", it: "Oltre 60 €", en: "Over €60" },
     ],
   },
   {
     id: "city",
     type: "text",
     when: eatsOut,
-    it: { title: "In che città mangi?", hint: "Facoltativo.", placeholder: "Es. Milano" },
-    en: { title: "Which city do you eat in?", hint: "Optional.", placeholder: "E.g. Milan" },
+    it: { title: "In che città mangi di solito?", hint: "Facoltativo.", placeholder: "Milano" },
+    en: { title: "Which city do you usually eat in?", hint: "Optional.", placeholder: "Milan" },
   },
 ];
 
@@ -204,11 +205,19 @@ export function hasCompletedFoodProfile() {
   return Boolean(readLocalFoodProfile()?.completedAt);
 }
 
+// Version 1 profiles (the first question set) don't fit the current questions.
+export function readUsableLocalFoodProfile() {
+  const profile = readLocalFoodProfile();
+  return profile?.completedAt && profile?.version >= 2 ? profile : null;
+}
+
 export async function saveFoodProfile(profile, uid = "") {
-  const value = { ...profile, version: 1, completedAt: profile.completedAt || Date.now() };
+  const value = { ...profile, version: 2, completedAt: profile.completedAt || Date.now() };
   try {
     window.localStorage.setItem(LOCAL_KEY, JSON.stringify(value));
   } catch {}
+  // Rebuild the feed with the new answers next time it opens.
+  clearSessionPageCache("feed:");
   if (uid) {
     try {
       await setDoc(doc(db, "users", uid), { foodProfile: value }, { merge: true });
@@ -224,10 +233,10 @@ export async function loadFoodProfile(uid = "") {
     try {
       const snap = await getDoc(doc(db, "users", uid));
       const remote = snap.data()?.foodProfile;
-      if (remote?.completedAt) return remote;
+      if (remote?.completedAt && remote?.version >= 2) return remote;
     } catch {}
   }
-  return readLocalFoodProfile();
+  return readUsableLocalFoodProfile();
 }
 
 /* ---------------------------------------- guest actions applied after sign-in */
@@ -285,93 +294,129 @@ export async function syncFoodProfileAfterSignIn(uid) {
 }
 
 /* ------------------------------------------------------------------ matching */
-// How each answer maps onto the app's dish tags (app/lib/tags.js).
-const CUISINE_TAGS = {
-  italian: ["italian", "pasta"],
-  japanese: ["asian", "rice", "seafood"],
-  chinese: ["asian", "rice"],
-  thai: ["asian", "spicy", "rice"],
-  indian: ["ethnic", "spicy", "rice"],
-  mexican: ["ethnic", "spicy"],
-  middle_eastern: ["ethnic", "fresh"],
-  american: ["american", "fast food", "fried"],
-  mediterranean: ["fresh", "seafood", "italian"],
-  korean: ["asian", "spicy"],
+// Answers -> the app's dish tags (app/lib/tags.js) and words found in dish names.
+const CRAVINGS = {
+  pizza: { tags: ["italian"], words: ["pizza", "focaccia"] },
+  pasta: { tags: ["pasta", "italian"], words: ["pasta", "spaghetti", "carbonara", "lasagn", "gnocchi", "tagliatell", "rigatoni", "penne", "amatriciana", "cacio"] },
+  sushi: { tags: ["asian", "seafood"], words: ["sushi", "nigiri", "uramaki", "sashimi", "temaki"] },
+  burger: { tags: ["american", "fast food"], words: ["burger", "hamburger"] },
+  ramen: { tags: ["asian"], words: ["ramen", "udon", "noodle", "pho"] },
+  poke: { tags: ["fresh", "fit"], words: ["poke", "bowl"] },
+  curry: { tags: ["ethnic", "spicy"], words: ["curry", "masala", "tikka", "dal"] },
+  tacos: { tags: ["ethnic"], words: ["taco", "burrito", "quesadilla", "nachos"] },
+  kebab: { tags: ["ethnic"], words: ["kebab", "shawarma", "falafel", "pita"] },
+  dimsum: { tags: ["asian"], words: ["ravioli cinesi", "dumpling", "gyoza", "bao", "dim sum", "wonton"] },
+  steak: { tags: ["high protein"], words: ["bistecca", "tagliata", "steak", "fiorentina", "filetto", "costata"] },
+  salad: { tags: ["fit", "light", "fresh"], words: ["insalat", "salad"] },
 };
-const CUISINE_WORDS = {
-  japanese: ["sushi", "ramen", "poke", "udon", "tempura", "gyoza", "onigiri", "katsu"],
-  chinese: ["dumpling", "ravioli cinesi", "dim sum", "noodle", "bao", "wonton"],
-  thai: ["pad thai", "curry", "pho", "banh"],
-  indian: ["curry", "tikka", "masala", "naan", "biryani", "dal"],
-  mexican: ["taco", "burrito", "nachos", "quesadilla", "guacamole"],
-  middle_eastern: ["hummus", "falafel", "kebab", "shawarma", "pita"],
-  american: ["burger", "hot dog", "ribs", "pancake", "wings"],
-  korean: ["bibimbap", "kimchi", "bulgogi"],
-  italian: ["pasta", "pizza", "risotto", "carbonara", "lasagna", "gnocchi", "tiramis"],
-};
-const GOAL_TAGS = {
+const PRIORITY_TAGS = {
   fit: ["fit", "light", "fresh", "low carb"],
   protein: ["high protein"],
-  pleasure: ["comfort", "cheat", "fried", "dessert"],
-  budget: ["budget"],
-  discover: ["ethnic", "aesthetic", "gourmet"],
+  pleasure: ["comfort", "cheat", "fried"],
   fast: ["quick", "easy"],
+  budget: ["budget"],
+  discover: ["ethnic", "gourmet", "aesthetic"],
 };
-const RECIPE_TAGS = { quick: ["quick", "easy"], dinner: ["date night", "fancy"], project: ["gourmet", "fancy"], mealprep: ["fit", "high protein", "budget"] };
-const PLACE_TAGS = { trattoria: ["italian", "comfort"], pizzeria: ["italian"], sushi: ["asian", "seafood"], fine: ["gourmet", "fancy", "premium"], street: ["fast food", "budget"], brunch: ["aesthetic"], delivery: ["delivery", "late night"] };
-const MEAT_WORDS = ["carne", "manzo", "pollo", "maiale", "salsiccia", "guanciale", "pancetta", "bacon", "burger", "beef", "chicken", "pork", "kebab", "prosciutto", "speck", "salame", "bresaola", "ragù", "ragu", "carbonara", "amatriciana", "wurstel", "hot dog", "ribs", "wings", "bulgogi"];
-const FISH_WORDS = ["pesce", "tonno", "salmone", "gamber", "sushi", "fish", "tuna", "salmon", "shrimp", "cozze", "vongole", "polpo", "calamar", "seafood", "branzino", "orata", "acciugh", "alici"];
+const LEARN = {
+  weeknight: { tags: ["quick", "easy"] },
+  mealprep: { tags: ["fit", "high protein", "budget"] },
+  protein: { tags: ["high protein"] },
+  veg: { tags: ["veg", "fresh"] },
+  asian: { tags: ["asian"] },
+  fresh_pasta: { tags: ["pasta"], words: ["pasta fresca", "tortell", "ravioli", "tagliatell"] },
+  bread: { tags: [], words: ["pane", "pizza", "focaccia", "bread", "brioche"] },
+  desserts: { tags: ["dessert"] },
+  fish: { tags: ["seafood"] },
+};
+const OCCASION_TAGS = {
+  lunch: ["quick", "budget"],
+  friends: ["comfort"],
+  date: ["date night", "fancy"],
+  delivery: ["delivery", "late night"],
+  aperitivo: ["fresh"],
+  brunch: ["aesthetic"],
+};
+const HARD_SKILLS = new Set(["risotto", "curry", "fresh_pasta", "bread", "sushi"]);
+const MEAT_WORDS = ["carne", "manzo", "pollo", "maiale", "salsiccia", "guanciale", "pancetta", "bacon", "burger", "beef", "chicken", "pork", "kebab", "prosciutto", "speck", "salame", "bresaola", "ragù", "ragu", "carbonara", "amatriciana", "wurstel", "hot dog", "ribs", "wings", "bulgogi", "bistecca", "tagliata", "steak", "filetto", "costata", "agnello", "vitello"];
+const FISH_WORDS = ["pesce", "tonno", "salmone", "gamber", "sushi", "fish", "tuna", "salmon", "shrimp", "cozze", "vongole", "polpo", "calamar", "seafood", "branzino", "orata", "acciugh", "alici", "nigiri", "sashimi", "uramaki"];
+const PORK_WORDS = ["maiale", "pork", "guanciale", "pancetta", "bacon", "salsiccia", "prosciutto", "speck", "salame", "carbonara", "amatriciana"];
+const DAIRY_WORDS = ["formaggio", "mozzarella", "burrata", "parmigiano", "pecorino", "panna", "cheese", "ricotta", "gorgonzola", "mascarpone", "cacio"];
+const GLUTEN_WORDS = ["pasta", "pizza", "pane", "spaghetti", "focaccia", "lasagn", "gnocchi", "burger", "bread", "ramen", "udon", "piadina", "panino"];
 
 function dishText(dish) {
   return `${dish?.name || ""} ${dish?.description || ""}`.toLowerCase();
 }
 
+function dishTagList(dish) {
+  return (Array.isArray(dish?.tags) ? dish.tags : []).map((tag) => String(tag).toLowerCase());
+}
+
+export function getCookingLevel(profile = {}) {
+  const skills = profile.skills || [];
+  if (!cooks(profile)) return 0;
+  const hard = skills.filter((skill) => HARD_SKILLS.has(skill)).length;
+  if (hard >= 2) return 3;
+  if (hard === 1 || skills.length >= 3) return 2;
+  return skills.length ? 1 : 0;
+}
+
 export function getProfileTagWeights(profile = {}) {
   const weights = new Map();
   const add = (tags, amount) => (tags || []).forEach((tag) => weights.set(tag, (weights.get(tag) || 0) + amount));
-  (profile.cuisines || []).forEach((cuisine) => add(CUISINE_TAGS[cuisine], 3));
-  (profile.goals || []).forEach((goal) => add(GOAL_TAGS[goal], 2.5));
-  (profile.recipeStyle || []).forEach((style) => add(RECIPE_TAGS[style], 2));
-  (profile.places || []).forEach((place) => add(PLACE_TAGS[place], 2));
-  if (profile.diet === "vegetarian") add(["veg"], 4);
-  if (profile.diet === "vegan") add(["vegan", "veg"], 4);
+  (profile.cravings || []).forEach((item) => add(CRAVINGS[item]?.tags, 2.5));
+  (profile.priorities || []).forEach((item) => add(PRIORITY_TAGS[item], 3));
+  (profile.learn || []).forEach((item) => add(LEARN[item]?.tags, 1.5));
+  (profile.occasions || []).forEach((item) => add(OCCASION_TAGS[item], 1.5));
+  const noEat = profile.noEat || [];
+  if (noEat.includes("meat")) add(["veg"], 3);
+  if (noEat.includes("meat") && noEat.includes("fish") && noEat.includes("dairy")) add(["vegan"], 3);
   if (profile.budget === "1") add(["budget"], 1.5);
-  if (profile.budget === "3") add(["premium", "gourmet"], 1.5);
-  if (profile.cookLevel === "survive" || profile.cookLevel === "ok") add(["easy", "quick"], 1.5);
-  if (profile.cookLevel === "chef") add(["gourmet"], 1.5);
+  if (profile.budget === "4") add(["premium", "gourmet"], 1.5);
+  if (profile.cookTime === "10") add(["quick", "easy"], 2.5);
+  if (profile.cookTime === "30") add(["quick"], 1);
+  if (profile.cookTime === "60" || profile.cookTime === "90") add(["gourmet"], 1.5);
+  const level = getCookingLevel(profile);
+  if (cooks(profile) && level <= 1) add(["easy"], 1.5);
+  if (level === 3) add(["gourmet"], 1);
   return weights;
 }
 
-// Hard rules: a dish the profile can't eat never gets suggested.
+// Hard rules: a dish the person doesn't eat is never suggested.
 export function dishFitsDiet(dish, profile = {}) {
-  const tags = (Array.isArray(dish?.tags) ? dish.tags : []).map((tag) => String(tag).toLowerCase());
+  const noEat = profile.noEat || [];
+  if (!noEat.length) return true;
+  const tags = dishTagList(dish);
   const text = dishText(dish);
-  const hasMeat = MEAT_WORDS.some((word) => text.includes(word));
-  const hasFish = FISH_WORDS.some((word) => text.includes(word)) || tags.includes("seafood");
-  if (profile.diet === "vegan") return tags.includes("vegan") || (!hasMeat && !hasFish && tags.includes("veg"));
-  if (profile.diet === "vegetarian") return tags.includes("veg") || tags.includes("vegan") || (!hasMeat && !hasFish);
-  if (profile.diet === "pescatarian") return !hasMeat;
-  const avoid = profile.avoid || [];
-  if (avoid.includes("spicy") && tags.includes("spicy")) return false;
-  if (avoid.includes("seafood") && hasFish) return false;
-  if (avoid.includes("pork") && ["maiale", "pork", "guanciale", "pancetta", "bacon", "salsiccia", "prosciutto", "speck", "salame"].some((word) => text.includes(word))) return false;
+  const has = (words) => words.some((word) => text.includes(word));
+  if (noEat.includes("meat") && has(MEAT_WORDS) && !tags.includes("veg") && !tags.includes("vegan")) return false;
+  if (noEat.includes("fish") && (has(FISH_WORDS) || tags.includes("seafood"))) return false;
+  if (noEat.includes("pork") && has(PORK_WORDS)) return false;
+  if (noEat.includes("spicy") && tags.includes("spicy")) return false;
   return true;
 }
 
 export function scoreDishForProfile(dish, profile = {}, weights = getProfileTagWeights(profile)) {
   if (!dishFitsDiet(dish, profile)) return -Infinity;
-  const tags = (Array.isArray(dish?.tags) ? dish.tags : []).map((tag) => String(tag).toLowerCase());
+  const tags = dishTagList(dish);
   const text = dishText(dish);
   let score = 0;
   tags.forEach((tag) => {
     score += weights.get(tag) || 0;
   });
-  (profile.cuisines || []).forEach((cuisine) => {
-    if ((CUISINE_WORDS[cuisine] || []).some((word) => text.includes(word))) score += 3;
+  (profile.cravings || []).forEach((item) => {
+    if ((CRAVINGS[item]?.words || []).some((word) => text.includes(word))) score += 4;
   });
+  (profile.learn || []).forEach((item) => {
+    if ((LEARN[item]?.words || []).some((word) => text.includes(word))) score += 2;
+  });
+  const noEat = profile.noEat || [];
+  if (noEat.includes("dairy") && DAIRY_WORDS.some((word) => text.includes(word))) score -= 4;
+  if (noEat.includes("gluten") && GLUTEN_WORDS.some((word) => text.includes(word))) score -= 4;
+  // Home vs out balance: mostly-cooks see more recipes, mostly-out see more restaurants.
   const isRestaurant = String(dish?.dishMode || "").toLowerCase() === "restaurant";
-  if (profile.eatWhere === "home") score += isRestaurant ? -4 : 2;
-  if (profile.eatWhere === "out") score += isRestaurant ? 2 : -4;
+  const homeLean = Number(profile.cookFreq || 0) - Number(profile.outFreq || 0);
+  if (homeLean >= 2) score += isRestaurant ? -3 : 1.5;
+  if (homeLean <= -1) score += isRestaurant ? 1.5 : -3;
   const city = String(profile.city || "").trim().toLowerCase();
   if (city && isRestaurant) {
     const place = `${dish?.restaurant?.address || ""} ${dish?.restaurant?.name || ""} ${dish?.restaurant?.city || ""}`.toLowerCase();
@@ -379,8 +424,12 @@ export function scoreDishForProfile(dish, profile = {}, weights = getProfileTagW
   }
   const hasPhoto = Boolean(dish?.imageURL || dish?.cardURL || (Array.isArray(dish?.mediaItems) && dish.mediaItems.length));
   if (!hasPhoto) score -= 3;
-  score += Math.min(3, Math.log2(1 + Number(dish?.saves || 0)));
+  score += Math.min(2, Math.log2(1 + Number(dish?.saves || 0)) * 0.6);
   return score;
+}
+
+export function hasUsableFoodProfile(profile) {
+  return Boolean(profile?.completedAt && profile?.version >= 2);
 }
 
 export function pickDishesForProfile(dishes = [], profile = {}, count = 1) {
@@ -393,7 +442,22 @@ export function pickDishesForProfile(dishes = [], profile = {}, count = 1) {
     .map((entry) => entry.dish);
 }
 
-// People whose public dishes match the profile best (sum of their best dish scores).
+// Feed order: weighted random, so matching dishes come up far more often but the deck
+// still varies. `extraScore(dish)` lets the caller add its own signals. Dishes the
+// person doesn't eat go to the very end.
+export function orderByFoodProfile(items = [], profile = {}, extraScore = null) {
+  const weights = getProfileTagWeights(profile);
+  const keyed = items.map((dish) => {
+    const base = scoreDishForProfile(dish, profile, weights);
+    if (!Number.isFinite(base)) return { dish, key: -1 - Math.random() };
+    const score = base + (typeof extraScore === "function" ? Number(extraScore(dish)) || 0 : 0);
+    const weight = Math.exp(Math.max(-6, Math.min(12, score)) / 3);
+    return { dish, key: Math.pow(Math.random(), 1 / weight) };
+  });
+  return keyed.sort((a, b) => b.key - a.key).map((entry) => entry.dish);
+}
+
+// People whose public dishes match the profile best.
 export function rankOwnersForProfile(dishes = [], profile = {}, excludeId = "") {
   const weights = getProfileTagWeights(profile);
   const byOwner = new Map();
@@ -415,6 +479,7 @@ export function rankOwnersForProfile(dishes = [], profile = {}, excludeId = "") 
 }
 
 /* ------------------------------------------------------------------ summary */
+// Plain rows for the result screen: what we understood, in the user's own terms.
 export function describeFoodProfile(profile = {}, language = "it") {
   const it = language === "it";
   const labelOf = (questionId, value) => {
@@ -422,25 +487,19 @@ export function describeFoodProfile(profile = {}, language = "it") {
     const option = question?.options?.find((item) => item.value === value);
     return option ? option[it ? "it" : "en"] : "";
   };
-  const persona = (() => {
-    if (profile.eatWhere === "out") return it ? "Esploratore di ristoranti" : "Restaurant explorer";
-    const level = profile.cookLevel;
-    if (level === "chef") return it ? "Chef di casa" : "Home chef";
-    if (level === "good") return it ? "Cuoco con le idee chiare" : "Confident home cook";
-    if (level === "ok") return it ? "Cuoco in crescita" : "Cook on the rise";
-    if (level === "survive") return it ? "Sopravvissuto in cucina" : "Kitchen survivor";
-    return it ? "Buongustaio" : "Food lover";
-  })();
-  const lines = [];
-  const cuisines = (profile.cuisines || []).slice(0, 3).map((value) => labelOf("cuisines", value)).filter(Boolean);
-  if (cuisines.length) lines.push(`${it ? "Ama la cucina" : "Loves"} ${cuisines.join(", ").toLowerCase()}`);
-  const goals = (profile.goals || []).slice(0, 2).map((value) => labelOf("goals", value)).filter(Boolean);
-  if (goals.length) lines.push(goals.join(" · "));
-  if (profile.diet && profile.diet !== "all") lines.push(labelOf("diet", profile.diet));
-  const styles = (profile.recipeStyle || []).slice(0, 2).map((value) => labelOf("recipeStyle", value)).filter(Boolean);
-  if (styles.length) lines.push(styles.join(" · "));
-  const places = (profile.places || []).slice(0, 3).map((value) => labelOf("places", value)).filter(Boolean);
-  if (places.length) lines.push(places.join(", "));
-  if (profile.city) lines.push(`📍 ${profile.city}`);
-  return { persona, lines };
+  const list = (questionId, values = [], limit = 4) => (values || []).slice(0, limit).map((value) => labelOf(questionId, value)).filter(Boolean).join(", ");
+  const rows = [];
+  if (profile.cookFreq !== undefined) {
+    const cook = labelOf("cookFreq", profile.cookFreq);
+    const time = profile.cookTime ? labelOf("cookTime", profile.cookTime) : "";
+    rows.push({ label: it ? "Cucini" : "You cook", value: `${cook}${profile.cookFreq !== "0" ? (it ? " sere a settimana" : " evenings a week") : ""}${time ? ` · ${time}` : ""}` });
+  }
+  if (profile.outFreq !== undefined) rows.push({ label: it ? "Fuori o delivery" : "Out or delivery", value: `${labelOf("outFreq", profile.outFreq)}${profile.budget ? ` · ${labelOf("budget", profile.budget)}` : ""}${profile.city ? ` · ${profile.city}` : ""}` });
+  if (profile.noEat?.length) rows.push({ label: it ? "Non mangi" : "You don't eat", value: list("noEat", profile.noEat, 6) });
+  if (profile.priorities?.length) rows.push({ label: it ? "Conta di più" : "Matters most", value: list("priorities", profile.priorities) });
+  if (profile.cravings?.length) rows.push({ label: it ? "Ti tenta" : "Tempts you", value: list("cravings", profile.cravings, 6) });
+  if (profile.skills?.length) rows.push({ label: it ? "Sai fare" : "You can make", value: list("skills", profile.skills, 5) });
+  if (profile.learn?.length) rows.push({ label: it ? "Vuoi cucinare" : "Want to cook", value: list("learn", profile.learn, 3) });
+  if (profile.occasions?.length) rows.push({ label: it ? "Fuori, di solito" : "Out, usually", value: list("occasions", profile.occasions, 3) });
+  return { rows };
 }

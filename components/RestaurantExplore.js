@@ -11,6 +11,7 @@ import { TAG_OPTIONS } from "../app/lib/tags";
 import { getRestaurantCategory, normalizeRestaurantCategoryId } from "../app/lib/restaurantCategories";
 import { trackEvent } from "../app/lib/analytics";
 import { CircleButton, Divider, GroupedList, SectionHeader, modeAccent } from "./claude/kit";
+import { getProfileTagWeights, scoreDishForProfile } from "../app/lib/foodProfile";
 
 /* ---------------------------------------------------------------------------
    Explore in Restaurant mode. Same visual language as the normal Explore
@@ -636,6 +637,7 @@ export default function RestaurantExplore({
   t = (value) => value,
   getRowIcon,
   renderLeaderboards,
+  foodProfile = null,
 }) {
   const router = useRouter();
   // The parent builds a new tokens object on every render; keep one stable copy so
@@ -774,6 +776,32 @@ export default function RestaurantExplore({
   const rows = useMemo(() => {
     const byDistance = (a, b) => a.restaurant.distance - b.restaurant.distance;
     const output = [];
+
+    // Per te: restaurants whose best dish fits the person's food profile (app/lib/foodProfile.js).
+    if (foodProfile) {
+      const weights = getProfileTagWeights(foodProfile);
+      const items = inPlace
+        .map((restaurant) => {
+          const scored = restaurant.dishes
+            .filter((dish) => dishOwnerId(dish) !== user?.uid)
+            .map((dish) => ({ dish, score: scoreDishForProfile(dish, foodProfile, weights) }))
+            .filter((entry) => Number.isFinite(entry.score) && entry.score > 0)
+            .sort((a, b) => b.score - a.score)[0];
+          return scored ? { restaurant, dish: scored.dish, people: restaurant.users, score: scored.score } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20);
+      if (items.length >= 3) {
+        output.push({
+          key: "for-you",
+          kind: "rail",
+          title: lang === "it" ? "Per te" : "For you",
+          icon: getRowIcon ? getRowIcon({ key: "for-you" }) : null,
+          items,
+        });
+      }
+    }
 
     // Ci sono stati i tuoi amici: only friends' dishes and faces.
     if (followingIds.size) {
@@ -927,7 +955,7 @@ export default function RestaurantExplore({
     }
     return output.map((row) => ({ ...row, seeAllLabel: seeAll }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inPlace, followingIds, user?.uid, showDistance, effectivePlace, lang, getRowIcon, seeAll]);
+  }, [inPlace, followingIds, user?.uid, showDistance, effectivePlace, lang, getRowIcon, seeAll, foodProfile]);
 
   const placeLeaderboards = useMemo(() => {
     if (effectivePlace === "all" || effectivePlace === "near") return leaderboardQuestions;

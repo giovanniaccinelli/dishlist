@@ -584,7 +584,7 @@ export default function Feed() {
             representativeTags,
             savedTagCounts: mapCountsToObject(tagCounts),
             mode: selectedDishMode,
-            foodProfile: foodProfile ? describeFoodProfile(foodProfile, "en").rows.map((row) => `${row.label}: ${row.value}`) : [],
+            foodProfile: foodProfile ? describeFoodProfile(foodProfile, "en").lines : [],
           },
           candidates,
         }),

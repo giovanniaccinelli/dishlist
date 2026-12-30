@@ -14,177 +14,167 @@ const PENDING_KEY = "dishlist:food-profile:pending:v1";
 /* ------------------------------------------------------------------ questions */
 // Concrete, everyday questions. type: "single" (tap = next), "multi" (pick, then Continue;
 // min/max), "text". when(answers): only asked if true (branching).
-const cooks = (a) => Number(a.cookFreq || 0) >= 1;
-const eatsOut = (a) => Number(a.outFreq || 0) >= 1;
+// Version 3: situation questions. Older answers don't map onto them and are ignored.
+const PROFILE_VERSION = 3;
+const COOK_TUESDAY = new Set(["cook_real", "cook_fast", "fridge"]);
+const cooksAtHome = (a) => COOK_TUESDAY.has(a.tuesday);
 
+// Each question: a situation, not a form field. type "single" (tap = next), "photos"
+// (dish photo grid, multi), "veto" (things you never eat, multi), "multi".
+// accent colours the screen; option icon names are lucide-react icons.
 export const FOOD_PROFILE_QUESTIONS = [
   {
-    id: "cookFreq",
+    id: "tuesday",
     type: "single",
-    it: { title: "Quante sere a settimana cucini?" },
-    en: { title: "How many evenings a week do you cook?" },
+    accent: "#FF7A1A",
+    it: { title: "Martedì sera. Torni a casa affamato. Cosa succede?" },
+    en: { title: "Tuesday night. You get home starving. What happens?" },
     options: [
-      { value: "0", it: "Quasi mai", en: "Almost never" },
-      { value: "1", it: "1–2", en: "1–2" },
-      { value: "2", it: "3–5", en: "3–5" },
-      { value: "3", it: "Quasi tutte", en: "Almost every evening" },
+      { value: "cook_real", icon: "ChefHat", color: "#FFB020", it: "Mi metto ai fornelli, sul serio", en: "I cook, properly" },
+      { value: "cook_fast", icon: "Zap", color: "#FFD23F", it: "Una cosa veloce, quindici minuti e via", en: "Something quick, fifteen minutes and done" },
+      { value: "fridge", icon: "Sofa", color: "#8E7CFF", it: "Svuoto il frigo, quello che c'è", en: "Whatever's in the fridge" },
+      { value: "delivery", icon: "Bike", color: "#FF4D5E", it: "Apro l'app del delivery", en: "I open the delivery app" },
+      { value: "out", icon: "Store", color: "#3FB5FF", it: "Si esce. A casa non si mangia", en: "We go out. Nobody eats at home" },
     ],
   },
   {
-    id: "outFreq",
-    type: "single",
-    it: { title: "E quante volte mangi fuori o ordini?", hint: "In una settimana normale." },
-    en: { title: "And how often do you eat out or order in?", hint: "In a normal week." },
+    id: "loves",
+    type: "photos",
+    min: 2,
+    accent: "#FF4D5E",
+    it: { title: "Tocca i piatti che ti fanno impazzire", hint: "Almeno due. Più ne scegli, meglio è." },
+    en: { title: "Tap the dishes you're crazy about", hint: "At least two. The more, the better." },
     options: [
-      { value: "0", it: "Quasi mai", en: "Almost never" },
-      { value: "1", it: "1–2 volte", en: "1–2 times" },
-      { value: "2", it: "3 o più", en: "3 or more" },
+      { value: "pizza", icon: "Pizza", it: "Pizza", en: "Pizza" },
+      { value: "pasta", icon: "Wheat", it: "Pasta", en: "Pasta" },
+      { value: "sushi", icon: "Fish", it: "Sushi", en: "Sushi" },
+      { value: "burger", icon: "Sandwich", it: "Burger", en: "Burger" },
+      { value: "ramen", icon: "Soup", it: "Ramen", en: "Ramen" },
+      { value: "poke", icon: "Salad", it: "Poke", en: "Poke" },
+      { value: "curry", icon: "Flame", it: "Curry", en: "Curry" },
+      { value: "tacos", icon: "Sandwich", it: "Tacos", en: "Tacos" },
+      { value: "dimsum", icon: "Soup", it: "Dumpling", en: "Dumplings" },
+      { value: "steak", icon: "Beef", it: "Carne alla griglia", en: "Grilled meat" },
+      { value: "salad", icon: "Leaf", it: "Insalatone", en: "Big salads" },
+      { value: "dessert", icon: "CakeSlice", it: "Dolci", en: "Desserts" },
     ],
   },
   {
-    id: "noEat",
-    type: "multi",
+    id: "veto",
+    type: "veto",
     min: 0,
-    noneLabel: { it: "Mangio tutto", en: "I eat everything" },
-    it: { title: "C'è qualcosa che non mangi?" },
-    en: { title: "Anything you don't eat?" },
+    accent: "#FF3B4E",
+    noneLabel: { it: "Mangio di tutto", en: "I eat everything" },
+    it: { title: "Cosa non deve mai finire nel tuo piatto?", hint: "Questi piatti non li vedrai." },
+    en: { title: "What must never end up on your plate?", hint: "You won't see these dishes." },
     options: [
-      { value: "meat", it: "Carne", en: "Meat" },
-      { value: "fish", it: "Pesce", en: "Fish" },
-      { value: "dairy", it: "Latticini", en: "Dairy" },
-      { value: "gluten", it: "Glutine", en: "Gluten" },
-      { value: "pork", it: "Maiale", en: "Pork" },
-      { value: "spicy", it: "Piccante", en: "Spicy food" },
+      { value: "meat", icon: "Beef", it: "Carne", en: "Meat" },
+      { value: "fish", icon: "Fish", it: "Pesce", en: "Fish" },
+      { value: "pork", icon: "Ham", it: "Maiale", en: "Pork" },
+      { value: "dairy", icon: "Milk", it: "Latticini", en: "Dairy" },
+      { value: "gluten", icon: "Wheat", it: "Glutine", en: "Gluten" },
+      { value: "spicy", icon: "Flame", it: "Piccante", en: "Spicy" },
     ],
   },
   {
-    id: "priorities",
+    id: "honestly",
+    type: "single",
+    accent: "#2BD36B",
+    it: { title: "Sii onesto. Cosa vuoi dal cibo, in questo periodo?" },
+    en: { title: "Be honest. What do you want from food right now?" },
+    options: [
+      { value: "pleasure", icon: "Heart", color: "#FF4D5E", it: "Godermela, senza sensi di colpa", en: "Pure enjoyment, no guilt" },
+      { value: "fit", icon: "Leaf", color: "#2BD36B", it: "Rimettermi in forma", en: "Getting back in shape" },
+      { value: "protein", icon: "Dumbbell", color: "#3FB5FF", it: "Fare massa", en: "Building muscle" },
+      { value: "discover", icon: "Compass", color: "#FFB020", it: "Scoprire sapori nuovi", en: "Discovering new flavours" },
+      { value: "fast", icon: "Timer", color: "#FFD23F", it: "Perderci meno tempo possibile", en: "Spending as little time as possible" },
+      { value: "budget", icon: "PiggyBank", color: "#FF8FB1", it: "Spendere poco", en: "Spending little" },
+    ],
+  },
+  {
+    id: "guests",
+    type: "single",
+    when: cooksAtHome,
+    accent: "#FFB020",
+    it: { title: "Stasera hai sei amici a cena da te. Tu…" },
+    en: { title: "Six friends are coming over for dinner tonight. You…" },
+    options: [
+      { value: "panic", icon: "Siren", color: "#FF4D5E", it: "Panico. Ordino le pizze", en: "Panic. I order pizza" },
+      { value: "classic", icon: "Utensils", color: "#FFB020", it: "Vado sul sicuro: il mio piatto forte", en: "Play it safe: my signature dish" },
+      { value: "risk", icon: "Rocket", color: "#8E7CFF", it: "Provo una ricetta nuova, cavie loro", en: "Try a new recipe on them" },
+      { value: "menu", icon: "Crown", color: "#FFD23F", it: "Antipasto, primo, secondo e dolce", en: "Starter, two mains and dessert" },
+    ],
+  },
+  {
+    id: "sunday",
     type: "multi",
-    min: 1,
     max: 2,
-    it: { title: "Quando scegli cosa mangiare, cosa conta di più?", hint: "Massimo due." },
-    en: { title: "When you choose what to eat, what matters most?", hint: "Two at most." },
+    when: cooksAtHome,
+    accent: "#FFD23F",
+    noneLabel: { it: "Divano. La cucina può aspettare", en: "Couch. The kitchen can wait" },
+    it: { title: "Domenica, pomeriggio libero in cucina. Ti metti a…", hint: "Anche due." },
+    en: { title: "Sunday, a free afternoon in the kitchen. You…", hint: "Pick up to two." },
     options: [
-      { value: "fit", it: "Che sia sano", en: "That it's healthy" },
-      { value: "protein", it: "Tante proteine", en: "Lots of protein" },
-      { value: "pleasure", it: "Che sia buonissimo", en: "That it's delicious" },
-      { value: "fast", it: "Che sia veloce", en: "That it's quick" },
-      { value: "budget", it: "Che costi poco", en: "That it's cheap" },
-      { value: "discover", it: "Provare cose nuove", en: "Trying new things" },
+      { value: "fresh_pasta", icon: "Wheat", color: "#FFD23F", it: "Tirare la pasta fresca a mano", en: "Roll fresh pasta by hand" },
+      { value: "ragu", icon: "Soup", color: "#FF7A1A", it: "Un ragù che cuoce per ore", en: "A sauce that simmers for hours" },
+      { value: "asian", icon: "Globe", color: "#FF4D5E", it: "Un viaggio in Asia: ramen, curry, dumpling", en: "A trip to Asia: ramen, curry, dumplings" },
+      { value: "bread", icon: "Croissant", color: "#E8A55A", it: "Pane, pizza o focaccia", en: "Bread, pizza or focaccia" },
+      { value: "dessert", icon: "CakeSlice", color: "#FF8FB1", it: "Un dolce da vetrina", en: "A showstopper dessert" },
+      { value: "mealprep", icon: "Clock", color: "#2BD36B", it: "Meal prep per tutta la settimana", en: "Meal prep for the whole week" },
     ],
   },
   {
-    id: "cravings",
-    type: "multi",
-    min: 1,
-    it: { title: "Cosa mangeresti stasera?", hint: "Tutto quello che ti tenta." },
-    en: { title: "What would you eat tonight?", hint: "Anything that tempts you." },
-    options: [
-      { value: "pizza", it: "Pizza", en: "Pizza" },
-      { value: "pasta", it: "Pasta", en: "Pasta" },
-      { value: "sushi", it: "Sushi", en: "Sushi" },
-      { value: "burger", it: "Burger", en: "Burger" },
-      { value: "ramen", it: "Ramen", en: "Ramen" },
-      { value: "poke", it: "Poke", en: "Poke" },
-      { value: "curry", it: "Curry", en: "Curry" },
-      { value: "tacos", it: "Tacos", en: "Tacos" },
-      { value: "kebab", it: "Kebab", en: "Kebab" },
-      { value: "dimsum", it: "Ravioli cinesi", en: "Dumplings" },
-      { value: "steak", it: "Bistecca", en: "Steak" },
-      { value: "salad", it: "Insalatona", en: "Big salad" },
-    ],
-  },
-  // ---- cooks at home
-  {
-    id: "cookTime",
+    id: "restaurant",
     type: "single",
-    when: cooks,
-    it: { title: "Una sera normale, quanto tempo dai alla cena?" },
-    en: { title: "On a normal evening, how long do you spend on dinner?" },
+    accent: "#3FB5FF",
+    it: { title: "Stasera il ristorante lo sceglie qualcun altro. Speri che sia…" },
+    en: { title: "Someone else picks the restaurant tonight. You hope it's…" },
     options: [
-      { value: "10", it: "10 minuti", en: "10 minutes" },
-      { value: "30", it: "20–30 minuti", en: "20–30 minutes" },
-      { value: "60", it: "Un'ora", en: "An hour" },
-      { value: "90", it: "Quanto serve", en: "As long as it takes" },
+      { value: "usual", icon: "House", color: "#FFB020", it: "Il solito posto, dove ti conoscono", en: "The usual place, where they know you" },
+      { value: "hype", icon: "Sparkles", color: "#8E7CFF", it: "Il locale nuovo di cui parlano tutti", en: "The new place everyone talks about" },
+      { value: "street", icon: "Flame", color: "#FF7A1A", it: "Street food, si mangia in piedi", en: "Street food, eaten standing up" },
+      { value: "ethnic", icon: "Globe", color: "#2BD36B", it: "Un etnico vero, di quelli nascosti", en: "Authentic foreign food, a hidden gem" },
+      { value: "fancy", icon: "Gem", color: "#3FB5FF", it: "Lo stellato, una volta ogni tanto", en: "Fine dining, once in a while" },
     ],
-  },
-  {
-    id: "skills",
-    type: "multi",
-    min: 0,
-    when: cooks,
-    noneLabel: { it: "Nessuno di questi", en: "None of these" },
-    it: { title: "Cosa sai fare senza guardare la ricetta?" },
-    en: { title: "What can you make without a recipe?" },
-    options: [
-      { value: "tomato_pasta", it: "Pasta al pomodoro", en: "Tomato pasta" },
-      { value: "roast_chicken", it: "Pollo al forno", en: "Roast chicken" },
-      { value: "carbonara", it: "Carbonara", en: "Carbonara" },
-      { value: "risotto", it: "Risotto", en: "Risotto" },
-      { value: "curry", it: "Un curry", en: "A curry" },
-      { value: "fresh_pasta", it: "Pasta fresca", en: "Fresh pasta" },
-      { value: "bread", it: "Pane o pizza", en: "Bread or pizza dough" },
-      { value: "sushi", it: "Sushi", en: "Sushi" },
-    ],
-  },
-  {
-    id: "learn",
-    type: "multi",
-    min: 0,
-    when: cooks,
-    noneLabel: { it: "Niente in particolare", en: "Nothing in particular" },
-    it: { title: "Cosa vorresti cucinare più spesso?" },
-    en: { title: "What would you like to cook more often?" },
-    options: [
-      { value: "weeknight", it: "Cene veloci infrasettimanali", en: "Quick weeknight dinners" },
-      { value: "mealprep", it: "Meal prep", en: "Meal prep" },
-      { value: "protein", it: "Piatti proteici", en: "High-protein dishes" },
-      { value: "veg", it: "Più verdure", en: "More vegetables" },
-      { value: "asian", it: "Cucina asiatica", en: "Asian food" },
-      { value: "fresh_pasta", it: "Pasta fresca", en: "Fresh pasta" },
-      { value: "bread", it: "Pane e lievitati", en: "Bread & doughs" },
-      { value: "desserts", it: "Dolci", en: "Desserts" },
-      { value: "fish", it: "Pesce", en: "Fish" },
-    ],
-  },
-  // ---- eats out
-  {
-    id: "occasions",
-    type: "multi",
-    min: 1,
-    when: eatsOut,
-    it: { title: "Quando mangi fuori, di solito è…" },
-    en: { title: "When you eat out, it's usually…" },
-    options: [
-      { value: "lunch", it: "Pranzo veloce", en: "A quick lunch" },
-      { value: "friends", it: "Cena con amici", en: "Dinner with friends" },
-      { value: "date", it: "Un appuntamento", en: "A date" },
-      { value: "delivery", it: "Delivery sul divano", en: "Delivery on the couch" },
-      { value: "aperitivo", it: "Aperitivo", en: "Drinks & bites" },
-      { value: "brunch", it: "Brunch", en: "Brunch" },
-    ],
-  },
-  {
-    id: "budget",
-    type: "single",
-    when: eatsOut,
-    it: { title: "Quanto spendi a testa, più o meno?" },
-    en: { title: "How much do you spend per person, roughly?" },
-    options: [
-      { value: "1", it: "Fino a 15 €", en: "Up to €15" },
-      { value: "2", it: "15–30 €", en: "€15–30" },
-      { value: "3", it: "30–60 €", en: "€30–60" },
-      { value: "4", it: "Oltre 60 €", en: "Over €60" },
-    ],
-  },
-  {
-    id: "city",
-    type: "text",
-    when: eatsOut,
-    it: { title: "In che città mangi di solito?", hint: "Facoltativo.", placeholder: "Milano" },
-    en: { title: "Which city do you usually eat in?", hint: "Optional.", placeholder: "Milan" },
   },
 ];
+
+// Situation answers -> the plain signals the ranking uses.
+const TUESDAY_SIGNALS = {
+  cook_real: { cookFreq: "3", outFreq: "1", cookTime: "60" },
+  cook_fast: { cookFreq: "2", outFreq: "1", cookTime: "10" },
+  fridge: { cookFreq: "2", outFreq: "1", cookTime: "10" },
+  delivery: { cookFreq: "0", outFreq: "2", occasions: ["delivery"] },
+  out: { cookFreq: "0", outFreq: "2" },
+};
+const GUEST_LEVEL = { panic: 0, classic: 1, risk: 2, menu: 3 };
+const RESTAURANT_SIGNALS = {
+  usual: { tags: ["comfort"], budget: "2" },
+  hype: { tags: ["aesthetic", "gourmet"], budget: "3" },
+  street: { tags: ["fast food", "budget"], budget: "1" },
+  ethnic: { tags: ["ethnic"], budget: "2" },
+  fancy: { tags: ["fancy", "premium", "gourmet"], budget: "4" },
+};
+
+function toScoringProfile(profile = {}) {
+  if (!profile || profile._scoring) return profile || {};
+  const tuesday = TUESDAY_SIGNALS[profile.tuesday] || {};
+  const extraPriorities = profile.guests === "risk" ? ["discover"] : [];
+  return {
+    _scoring: true,
+    cookFreq: tuesday.cookFreq,
+    outFreq: tuesday.outFreq,
+    cookTime: tuesday.cookTime,
+    occasions: tuesday.occasions || [],
+    noEat: profile.veto || [],
+    cravings: profile.loves || [],
+    priorities: [profile.honestly, ...extraPriorities].filter(Boolean),
+    learn: profile.sunday || [],
+    level: profile.guests in GUEST_LEVEL ? GUEST_LEVEL[profile.guests] : cooksAtHome(profile) ? 1 : 0,
+    restaurantTags: RESTAURANT_SIGNALS[profile.restaurant]?.tags || [],
+    budget: RESTAURANT_SIGNALS[profile.restaurant]?.budget,
+  };
+}
 
 export function getVisibleQuestions(answers = {}) {
   return FOOD_PROFILE_QUESTIONS.filter((question) => !question.when || question.when(answers));
@@ -205,14 +195,14 @@ export function hasCompletedFoodProfile() {
   return Boolean(readLocalFoodProfile()?.completedAt);
 }
 
-// Version 1 profiles (the first question set) don't fit the current questions.
+// Profiles from older question sets don't fit the current questions.
 export function readUsableLocalFoodProfile() {
   const profile = readLocalFoodProfile();
-  return profile?.completedAt && profile?.version >= 2 ? profile : null;
+  return profile?.completedAt && profile?.version >= PROFILE_VERSION ? profile : null;
 }
 
 export async function saveFoodProfile(profile, uid = "") {
-  const value = { ...profile, version: 2, completedAt: profile.completedAt || Date.now() };
+  const value = { ...profile, version: PROFILE_VERSION, completedAt: profile.completedAt || Date.now() };
   try {
     window.localStorage.setItem(LOCAL_KEY, JSON.stringify(value));
   } catch {}
@@ -233,7 +223,7 @@ export async function loadFoodProfile(uid = "") {
     try {
       const snap = await getDoc(doc(db, "users", uid));
       const remote = snap.data()?.foodProfile;
-      if (remote?.completedAt && remote?.version >= 2) return remote;
+      if (remote?.completedAt && remote?.version >= PROFILE_VERSION) return remote;
     } catch {}
   }
   return readUsableLocalFoodProfile();
@@ -301,13 +291,14 @@ const CRAVINGS = {
   sushi: { tags: ["asian", "seafood"], words: ["sushi", "nigiri", "uramaki", "sashimi", "temaki"] },
   burger: { tags: ["american", "fast food"], words: ["burger", "hamburger"] },
   ramen: { tags: ["asian"], words: ["ramen", "udon", "noodle", "pho"] },
-  poke: { tags: ["fresh", "fit"], words: ["poke", "bowl"] },
+  poke: { tags: ["fresh", "fit"], words: ["poke", "poké"] },
   curry: { tags: ["ethnic", "spicy"], words: ["curry", "masala", "tikka", "dal"] },
   tacos: { tags: ["ethnic"], words: ["taco", "burrito", "quesadilla", "nachos"] },
   kebab: { tags: ["ethnic"], words: ["kebab", "shawarma", "falafel", "pita"] },
   dimsum: { tags: ["asian"], words: ["ravioli cinesi", "dumpling", "gyoza", "bao", "dim sum", "wonton"] },
   steak: { tags: ["high protein"], words: ["bistecca", "tagliata", "steak", "fiorentina", "filetto", "costata"] },
   salad: { tags: ["fit", "light", "fresh"], words: ["insalat", "salad"] },
+  dessert: { tags: ["dessert"], words: ["tiramis", "torta", "cheesecake", "gelato", "dolce", "cannol", "brownie", "pancake"] },
 };
 const PRIORITY_TAGS = {
   fit: ["fit", "light", "fresh", "low carb"],
@@ -327,6 +318,7 @@ const LEARN = {
   bread: { tags: [], words: ["pane", "pizza", "focaccia", "bread", "brioche"] },
   desserts: { tags: ["dessert"] },
   fish: { tags: ["seafood"] },
+  ragu: { tags: ["comfort"], words: ["ragù", "ragu", "brasato", "stufato", "bolognese"] },
 };
 const OCCASION_TAGS = {
   lunch: ["quick", "budget"],
@@ -336,7 +328,6 @@ const OCCASION_TAGS = {
   aperitivo: ["fresh"],
   brunch: ["aesthetic"],
 };
-const HARD_SKILLS = new Set(["risotto", "curry", "fresh_pasta", "bread", "sushi"]);
 const MEAT_WORDS = ["carne", "manzo", "pollo", "maiale", "salsiccia", "guanciale", "pancetta", "bacon", "burger", "beef", "chicken", "pork", "kebab", "prosciutto", "speck", "salame", "bresaola", "ragù", "ragu", "carbonara", "amatriciana", "wurstel", "hot dog", "ribs", "wings", "bulgogi", "bistecca", "tagliata", "steak", "filetto", "costata", "agnello", "vitello"];
 const FISH_WORDS = ["pesce", "tonno", "salmone", "gamber", "sushi", "fish", "tuna", "salmon", "shrimp", "cozze", "vongole", "polpo", "calamar", "seafood", "branzino", "orata", "acciugh", "alici", "nigiri", "sashimi", "uramaki"];
 const PORK_WORDS = ["maiale", "pork", "guanciale", "pancetta", "bacon", "salsiccia", "prosciutto", "speck", "salame", "carbonara", "amatriciana"];
@@ -352,15 +343,11 @@ function dishTagList(dish) {
 }
 
 export function getCookingLevel(profile = {}) {
-  const skills = profile.skills || [];
-  if (!cooks(profile)) return 0;
-  const hard = skills.filter((skill) => HARD_SKILLS.has(skill)).length;
-  if (hard >= 2) return 3;
-  if (hard === 1 || skills.length >= 3) return 2;
-  return skills.length ? 1 : 0;
+  return toScoringProfile(profile).level || 0;
 }
 
-export function getProfileTagWeights(profile = {}) {
+export function getProfileTagWeights(rawProfile = {}) {
+  const profile = toScoringProfile(rawProfile);
   const weights = new Map();
   const add = (tags, amount) => (tags || []).forEach((tag) => weights.set(tag, (weights.get(tag) || 0) + amount));
   (profile.cravings || []).forEach((item) => add(CRAVINGS[item]?.tags, 2.5));
@@ -376,13 +363,15 @@ export function getProfileTagWeights(profile = {}) {
   if (profile.cookTime === "30") add(["quick"], 1);
   if (profile.cookTime === "60" || profile.cookTime === "90") add(["gourmet"], 1.5);
   const level = getCookingLevel(profile);
-  if (cooks(profile) && level <= 1) add(["easy"], 1.5);
+  add(profile.restaurantTags, 1.5);
+  if (Number(profile.cookFreq || 0) >= 1 && level <= 1) add(["easy"], 1.5);
   if (level === 3) add(["gourmet"], 1);
   return weights;
 }
 
 // Hard rules: a dish the person doesn't eat is never suggested.
-export function dishFitsDiet(dish, profile = {}) {
+export function dishFitsDiet(dish, rawProfile = {}) {
+  const profile = toScoringProfile(rawProfile);
   const noEat = profile.noEat || [];
   if (!noEat.length) return true;
   const tags = dishTagList(dish);
@@ -395,7 +384,8 @@ export function dishFitsDiet(dish, profile = {}) {
   return true;
 }
 
-export function scoreDishForProfile(dish, profile = {}, weights = getProfileTagWeights(profile)) {
+export function scoreDishForProfile(dish, rawProfile = {}, weights = getProfileTagWeights(rawProfile)) {
+  const profile = toScoringProfile(rawProfile);
   if (!dishFitsDiet(dish, profile)) return -Infinity;
   const tags = dishTagList(dish);
   const text = dishText(dish);
@@ -429,7 +419,7 @@ export function scoreDishForProfile(dish, profile = {}, weights = getProfileTagW
 }
 
 export function hasUsableFoodProfile(profile) {
-  return Boolean(profile?.completedAt && profile?.version >= 2);
+  return Boolean(profile?.completedAt && profile?.version >= PROFILE_VERSION);
 }
 
 export function pickDishesForProfile(dishes = [], profile = {}, count = 1) {
@@ -479,27 +469,35 @@ export function rankOwnersForProfile(dishes = [], profile = {}, excludeId = "") 
 }
 
 /* ------------------------------------------------------------------ summary */
-// Plain rows for the result screen: what we understood, in the user's own terms.
+// The result card: the person's own picks, grouped.
 export function describeFoodProfile(profile = {}, language = "it") {
   const it = language === "it";
-  const labelOf = (questionId, value) => {
-    const question = FOOD_PROFILE_QUESTIONS.find((item) => item.id === questionId);
-    const option = question?.options?.find((item) => item.value === value);
-    return option ? option[it ? "it" : "en"] : "";
+  const find = (questionId, value) => FOOD_PROFILE_QUESTIONS.find((item) => item.id === questionId)?.options?.find((item) => item.value === value);
+  const pick = (questionId, value) => {
+    const option = find(questionId, value);
+    return option ? { value, label: option[it ? "it" : "en"], icon: option.icon, color: option.color } : null;
   };
-  const list = (questionId, values = [], limit = 4) => (values || []).slice(0, limit).map((value) => labelOf(questionId, value)).filter(Boolean).join(", ");
-  const rows = [];
-  if (profile.cookFreq !== undefined) {
-    const cook = labelOf("cookFreq", profile.cookFreq);
-    const time = profile.cookTime ? labelOf("cookTime", profile.cookTime) : "";
-    rows.push({ label: it ? "Cucini" : "You cook", value: `${cook}${profile.cookFreq !== "0" ? (it ? " sere a settimana" : " evenings a week") : ""}${time ? ` · ${time}` : ""}` });
-  }
-  if (profile.outFreq !== undefined) rows.push({ label: it ? "Fuori o delivery" : "Out or delivery", value: `${labelOf("outFreq", profile.outFreq)}${profile.budget ? ` · ${labelOf("budget", profile.budget)}` : ""}${profile.city ? ` · ${profile.city}` : ""}` });
-  if (profile.noEat?.length) rows.push({ label: it ? "Non mangi" : "You don't eat", value: list("noEat", profile.noEat, 6) });
-  if (profile.priorities?.length) rows.push({ label: it ? "Conta di più" : "Matters most", value: list("priorities", profile.priorities) });
-  if (profile.cravings?.length) rows.push({ label: it ? "Ti tenta" : "Tempts you", value: list("cravings", profile.cravings, 6) });
-  if (profile.skills?.length) rows.push({ label: it ? "Sai fare" : "You can make", value: list("skills", profile.skills, 5) });
-  if (profile.learn?.length) rows.push({ label: it ? "Vuoi cucinare" : "Want to cook", value: list("learn", profile.learn, 3) });
-  if (profile.occasions?.length) rows.push({ label: it ? "Fuori, di solito" : "Out, usually", value: list("occasions", profile.occasions, 3) });
-  return { rows };
+  const many = (questionId, values = []) => (values || []).map((value) => pick(questionId, value)).filter(Boolean);
+  return {
+    loves: many("loves", profile.loves),
+    veto: many("veto", profile.veto),
+    moments: [pick("tuesday", profile.tuesday), pick("guests", profile.guests), pick("restaurant", profile.restaurant)].filter(Boolean),
+    goal: pick("honestly", profile.honestly),
+    sunday: many("sunday", profile.sunday),
+    // Plain text lines for the AI feed rerank.
+    lines: [
+      profile.tuesday && `Tuesday night: ${find("tuesday", profile.tuesday)?.en}`,
+      profile.loves?.length && `Loves: ${many("loves", profile.loves).map((item) => find("loves", item.value)?.en).join(", ")}`,
+      profile.veto?.length && `Never eats: ${(profile.veto || []).map((value) => find("veto", value)?.en).join(", ")}`,
+      profile.honestly && `Wants from food: ${find("honestly", profile.honestly)?.en}`,
+      profile.guests && `Cooking for guests: ${find("guests", profile.guests)?.en}`,
+      profile.sunday?.length && `Likes to cook: ${(profile.sunday || []).map((value) => find("sunday", value)?.en).join(", ")}`,
+      profile.restaurant && `Restaurant hope: ${find("restaurant", profile.restaurant)?.en}`,
+    ].filter(Boolean),
+  };
+}
+
+// Words to find a photo for each "loves" tile among real dishes.
+export function getCravingWords(value) {
+  return CRAVINGS[value]?.words || [String(value)];
 }

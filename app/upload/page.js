@@ -1334,8 +1334,8 @@ export default function UploadPage() {
     const canAddMoreMedia = dishMediaFiles.length > 0 && dishMediaFiles.length < 5 && !dishImage?.type?.startsWith("video/");
     const showMediaStrip = composerStep === 1 && dishMediaPreviews.length > 0;
     const uploadMediaBounds = {
-      top: showNameInputs ? "5rem" : "6.85rem",
-      bottom: showNameInputs ? "15.75rem" : "13.95rem",
+      top: showNameInputs ? "4.4rem" : "6.85rem",
+      bottom: showNameInputs ? "11.6rem" : "13.95rem",
     };
     const classicBottomShade =
       "linear-gradient(to top, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.72) 34%, rgba(0,0,0,0.46) 62%, rgba(0,0,0,0.18) 82%, rgba(0,0,0,0) 100%)";
@@ -1359,6 +1359,7 @@ export default function UploadPage() {
             height: bounds?.displayHeight ? bounds.displayHeight * squareScale : "100%",
             transform: `translate(calc(-50% + ${Number(frame.x || 0) * squareScale}px), calc(-50% + ${Number(frame.y || 0) * squareScale}px))`,
             objectFit: "fill",
+            borderRadius: 0,
           }
         : undefined;
       const imageClassName = frame
@@ -1515,7 +1516,11 @@ export default function UploadPage() {
           </div>
         ) : null}
 
-        <div className={`dish-card-shell relative ${showMediaStrip ? "h-[64vh] max-h-[34rem] min-h-[28rem]" : "h-[74vh] max-h-[39rem] min-h-[32rem]"} overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}>
+        <div
+          className={`dish-card-shell relative ${showMediaStrip ? "" : "h-[74vh] max-h-[39rem] min-h-[32rem]"} overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}
+          // With the photo row on top, the card takes exactly the space left between the navs.
+          style={showMediaStrip ? { height: "calc(100dvh - var(--app-top-nav-offset) - var(--app-bottom-nav-height) - 11.2rem)", minHeight: "24rem", maxHeight: "39rem" } : undefined}
+        >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
           {composerStep >= 1 ? (
             <div className="absolute left-5 right-5 z-[4] flex items-center justify-center" style={uploadMediaBounds}>
@@ -2250,9 +2255,9 @@ export default function UploadPage() {
             </div>
           </div>
 
-          <div className="absolute left-5 right-5 z-[13] text-white" style={{ bottom: "5.8rem" }}>
+          <div className="absolute left-5 right-5 z-[13] text-white" style={{ bottom: showNameInputs ? "5.15rem" : "5.8rem" }}>
             {!hideBaseText && showNameInputs && claudeUI ? (
-              <div className="cv-name-panel" style={{ borderRadius: 22, background: "rgba(12,12,14,0.94)", border: `1px solid ${composerAccent}55`, boxShadow: `0 0 28px ${composerAccent}22, 0 18px 40px rgba(0,0,0,0.45)`, padding: "10px 16px 6px", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+              <div className="cv-name-panel" style={{ borderRadius: 20, background: "rgba(12,12,14,0.94)", border: `1px solid ${composerAccent}55`, boxShadow: `0 0 28px ${composerAccent}22, 0 18px 40px rgba(0,0,0,0.45)`, padding: "8px 14px 4px", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: composerAccent }}>
                     {hasMediaCarousel ? (language === "it" ? `Nome · foto ${activeMediaIndex + 1} di ${dishMediaPreviews.length}` : `Name · photo ${activeMediaIndex + 1} of ${dishMediaPreviews.length}`) : language === "it" ? "Nome" : "Name"}
@@ -2277,17 +2282,17 @@ export default function UploadPage() {
                   enterKeyHint="next"
                   disabled={loadingUpload}
                   className="cv-plain-field no-accent-border"
-                  style={{ display: "block", width: "100%", height: 40, padding: 0, border: 0, background: "transparent", color: "#fff", fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", outline: "none" }}
+                  style={{ display: "block", width: "100%", height: 34, padding: 0, border: 0, background: "transparent", color: "#fff", fontSize: 20, fontWeight: 800, letterSpacing: "-0.02em", outline: "none" }}
                 />
-                <div style={{ height: 1, background: "rgba(255,255,255,0.1)", margin: "4px 0 2px" }} />
+                <div style={{ height: 1, background: "rgba(255,255,255,0.1)", margin: "2px 0 0" }} />
                 <textarea
                   placeholder={descriptionPlaceholder}
                   value={dishDescription}
                   onChange={(e) => setDishDescription(e.target.value)}
-                  rows={2}
+                  rows={1}
                   disabled={loadingUpload}
                   className="cv-plain-field no-accent-border"
-                  style={{ display: "block", width: "100%", padding: "6px 0", border: 0, background: "transparent", color: "rgba(255,255,255,0.85)", fontSize: 16, lineHeight: 1.4, resize: "none", outline: "none" }}
+                  style={{ display: "block", width: "100%", padding: "5px 0", border: 0, background: "transparent", color: "rgba(255,255,255,0.85)", fontSize: 16, lineHeight: 1.35, resize: "none", outline: "none" }}
                 />
               </div>
             ) : !hideBaseText && showNameInputs ? (

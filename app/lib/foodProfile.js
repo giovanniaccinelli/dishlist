@@ -24,27 +24,27 @@ const onlyDelivery = (a) => Array.isArray(a.places) && a.places.length === 1 && 
 
 // Broad categories people actually think in. One catalogue; each "where" answer shows 15.
 const LOVE_ITEMS = {
-  pasta: { emoji: "🍝", it: "Pasta", en: "Pasta", tags: ["pasta", "italian"], words: ["pasta", "spaghetti", "carbonara", "amatriciana", "lasagn", "gnocchi", "tagliatell", "rigatoni", "penne", "linguine", "fettuccine", "tortellini", "ravioli", "pesto", "cacio e pepe", "paccheri", "trofie", "orecchiette", "bucatini", "mezze maniche"] },
-  pizza: { emoji: "🍕", it: "Pizza", en: "Pizza", tags: ["italian"], words: ["pizza", "focaccia"] },
-  risotto: { emoji: "🍚", it: "Risotto", en: "Risotto", tags: ["italian"], words: ["risotto"] },
-  carne: { emoji: "🥩", it: "Carne", en: "Meat", tags: ["high protein"], words: ["bistecca", "tagliata", "pollo", "manzo", "arrosto", "filetto", "costata", "polpett", "salsiccia", "cotoletta", "brasato", "spezzatino", "agnello", "chicken", "steak", "fiorentina"] },
-  pesce: { emoji: "🐟", it: "Pesce", en: "Fish", tags: ["seafood"], words: ["pesce", "salmone", "tonno", "branzino", "orata", "merluzzo", "gamber", "vongole", "cozze", "polpo", "calamar", "baccalà", "spada", "scoglio"] },
-  sushi: { emoji: "🍣", it: "Sushi", en: "Sushi", tags: ["asian", "seafood"], words: ["sushi", "nigiri", "uramaki", "sashimi", "temaki", "hosomaki"] },
-  burger: { emoji: "🍔", it: "Burger", en: "Burgers", tags: ["american", "fast food"], words: ["burger"] },
-  verdure: { emoji: "🥦", it: "Verdure", en: "Vegetables", tags: ["veg"], words: ["verdur", "zucchin", "melanzan", "parmigiana", "spinaci", "broccoli", "cavol", "carciof", "asparag", "zucca"] },
-  legumi: { emoji: "🫘", it: "Legumi", en: "Legumes", tags: ["veg"], words: ["ceci", "lenticchie", "fagioli", "piselli", "hummus", "legumi", "falafel"] },
-  zuppe: { emoji: "🥣", it: "Zuppe", en: "Soups", tags: ["comfort", "light"], words: ["zuppa", "minestr", "vellutat", "brodo", "soup"] },
-  uova: { emoji: "🍳", it: "Uova", en: "Eggs", tags: ["quick", "easy"], words: ["uova", "uovo", "frittat", "omelette", "egg", "shakshuka"] },
-  insalate: { emoji: "🥗", it: "Insalate", en: "Salads", tags: ["fit", "light", "fresh"], words: ["insalat", "salad", "caesar"] },
+  pasta: { emoji: "🍝", icon: "pasta", it: "Pasta", en: "Pasta", tags: ["pasta", "italian"], words: ["pasta", "spaghetti", "carbonara", "amatriciana", "lasagn", "gnocchi", "tagliatell", "rigatoni", "penne", "linguine", "fettuccine", "tortellini", "ravioli", "pesto", "cacio e pepe", "paccheri", "trofie", "orecchiette", "bucatini", "mezze maniche"] },
+  pizza: { emoji: "🍕", icon: "pizza_napoletana", it: "Pizza", en: "Pizza", tags: ["italian"], words: ["pizza", "focaccia"] },
+  risotto: { emoji: "🍚", icon: "risotto", it: "Risotto", en: "Risotto", tags: ["italian"], words: ["risotto"] },
+  carne: { emoji: "🥩", icon: "steak", it: "Carne", en: "Meat", tags: ["high protein"], words: ["bistecca", "tagliata", "pollo", "manzo", "arrosto", "filetto", "costata", "polpett", "salsiccia", "cotoletta", "brasato", "spezzatino", "agnello", "chicken", "steak", "fiorentina"] },
+  pesce: { emoji: "🐟", icon: "fish", it: "Pesce", en: "Fish", tags: ["seafood"], words: ["pesce", "salmone", "tonno", "branzino", "orata", "merluzzo", "gamber", "vongole", "cozze", "polpo", "calamar", "baccalà", "spada", "scoglio"] },
+  sushi: { emoji: "🍣", icon: "maki", it: "Sushi", en: "Sushi", tags: ["asian", "seafood"], words: ["sushi", "nigiri", "uramaki", "sashimi", "temaki", "hosomaki"] },
+  burger: { emoji: "🍔", icon: "burger", it: "Burger", en: "Burgers", tags: ["american", "fast food"], words: ["burger"] },
+  verdure: { emoji: "🥦", icon: "broccoli", it: "Verdure", en: "Vegetables", tags: ["veg"], words: ["verdur", "zucchin", "melanzan", "parmigiana", "spinaci", "broccoli", "cavol", "carciof", "asparag", "zucca"] },
+  legumi: { emoji: "🫘", icon: "beans", it: "Legumi", en: "Legumes", tags: ["veg"], words: ["ceci", "lenticchie", "fagioli", "piselli", "hummus", "legumi", "falafel"] },
+  zuppe: { emoji: "🥣", icon: "soup", it: "Zuppe", en: "Soups", tags: ["comfort", "light"], words: ["zuppa", "minestr", "vellutat", "brodo", "soup"] },
+  uova: { emoji: "🍳", icon: "egg", it: "Uova", en: "Eggs", tags: ["quick", "easy"], words: ["uova", "uovo", "frittat", "omelette", "egg", "shakshuka"] },
+  insalate: { emoji: "🥗", icon: "salad", it: "Insalate", en: "Salads", tags: ["fit", "light", "fresh"], words: ["insalat", "salad", "caesar"] },
   poke: { emoji: "🥗", icon: "poke", it: "Poke", en: "Poke", tags: ["fresh", "fit"], words: ["poke", "poké", "bowl"] },
-  panini: { emoji: "🥪", it: "Panini", en: "Sandwiches", tags: ["quick"], words: ["panino", "piadina", "sandwich", "toast", "wrap", "tramezzin"] },
-  asiatico: { emoji: "🥢", it: "Asiatico", en: "Asian", tags: ["asian"], words: ["ramen", "gyoza", "dumpling", "pad thai", "noodle", "ravioli cinesi", "bao", "cantonese", "involtin", "wok", "teriyaki", "bibimbap", "pho", "dim sum", "udon"] },
-  indiano: { emoji: "🍛", it: "Indiano", en: "Indian", tags: ["ethnic", "spicy"], words: ["curry", "tikka", "naan", "masala", "biryani", "dal"] },
-  messicano: { emoji: "🌮", it: "Messicano", en: "Mexican", tags: ["ethnic"], words: ["taco", "burrito", "quesadilla", "nachos", "fajita"] },
-  fritti: { emoji: "🍤", it: "Fritti", en: "Fried food", tags: ["fried"], words: ["fritto", "frittura", "supplì", "suppli", "arancin", "crocchett", "olive ascolane", "tempura", "fish and chips"] },
-  dolci: { emoji: "🍰", it: "Dolci", en: "Desserts", tags: ["dessert"], words: ["tiramis", "torta", "cheesecake", "gelato", "dolce", "cannol", "brownie", "crostata", "panna cotta", "biscott"] },
-  colazione: { emoji: "☕", it: "Colazione", en: "Breakfast", tags: [], words: ["colazione", "cornetto", "brioche", "pancake", "porridge", "yogurt", "granola"] },
-  brunch: { emoji: "🥞", it: "Brunch", en: "Brunch", tags: ["aesthetic"], words: ["brunch", "pancake", "avocado toast", "benedict"] },
+  panini: { emoji: "🥪", icon: "sandwich", it: "Panini", en: "Sandwiches", tags: ["quick"], words: ["panino", "piadina", "sandwich", "toast", "wrap", "tramezzin"] },
+  asiatico: { emoji: "🥢", icon: "noodles", it: "Asiatico", en: "Asian", tags: ["asian"], words: ["ramen", "gyoza", "dumpling", "pad thai", "noodle", "ravioli cinesi", "bao", "cantonese", "involtin", "wok", "teriyaki", "bibimbap", "pho", "dim sum", "udon"] },
+  indiano: { emoji: "🍛", icon: "curry", it: "Indiano", en: "Indian", tags: ["ethnic", "spicy"], words: ["curry", "tikka", "naan", "masala", "biryani", "dal"] },
+  messicano: { emoji: "🌮", icon: "taco", it: "Messicano", en: "Mexican", tags: ["ethnic"], words: ["taco", "burrito", "quesadilla", "nachos", "fajita"] },
+  fritti: { emoji: "🍤", icon: "fritto", it: "Fritti", en: "Fried food", tags: ["fried"], words: ["fritto", "frittura", "supplì", "suppli", "arancin", "crocchett", "olive ascolane", "tempura", "fish and chips"] },
+  dolci: { emoji: "🍰", icon: "cake", it: "Dolci", en: "Desserts", tags: ["dessert"], words: ["tiramis", "torta", "cheesecake", "gelato", "dolce", "cannol", "brownie", "crostata", "panna cotta", "biscott"] },
+  colazione: { emoji: "☕", icon: "coffee", it: "Colazione", en: "Breakfast", tags: [], words: ["colazione", "cornetto", "brioche", "pancake", "porridge", "yogurt", "granola"] },
+  brunch: { emoji: "🥞", icon: "pancakes", it: "Brunch", en: "Brunch", tags: ["aesthetic"], words: ["brunch", "pancake", "avocado toast", "benedict"] },
 };
 const loveList = (values) => values.map((value) => ({ value, ...LOVE_ITEMS[value] }));
 const LOVES_HOME = loveList(["pasta", "pizza", "carne", "pesce", "burger", "verdure", "insalate", "uova", "poke", "panini", "asiatico", "dolci"]);
@@ -137,7 +137,7 @@ export const FOOD_PROFILE_QUESTIONS = [
     options: [
       { value: "ayce", emoji: "🍣", icon: "sushi_ayce", it: "All you can eat", en: "All you can eat", short: { it: "Sushi all you can eat", en: "All-you-can-eat sushi" }, tags: ["budget"], words: ["uramaki", "roll", "nigiri"], budget: 2 },
       { value: "good", emoji: "🍣", icon: "nigiri", it: "Ristorante giapponese", en: "Japanese restaurant", short: { it: "Giapponese buono", en: "Good Japanese" }, tags: ["gourmet"], words: ["sashimi", "nigiri", "omakase"], budget: 3 },
-      { value: "takeaway", emoji: "🥡", it: "Da asporto", en: "Takeaway", short: { it: "Sushi da asporto", en: "Takeaway sushi" }, tags: ["delivery"] },
+      { value: "takeaway", emoji: "🥡", icon: "takeout", it: "Da asporto", en: "Takeaway", short: { it: "Sushi da asporto", en: "Takeaway sushi" }, tags: ["delivery"] },
     ],
   },
   {
@@ -150,11 +150,11 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che pasta?", hint: "Anche più di una." },
     en: { title: "What kind of pasta?", hint: "Pick as many as you like." },
     options: [
-      { value: "classics", emoji: "🍝", it: "Carbonara, amatriciana, cacio e pepe", en: "Carbonara, amatriciana, cacio e pepe", short: { it: "Pasta romana", en: "Roman pasta" }, tags: ["comfort", "italian"], words: ["carbonara", "amatriciana", "cacio e pepe", "gricia"] },
-      { value: "tomato", emoji: "🍅", it: "Al pomodoro", en: "Tomato sauce", short: { it: "Pasta al pomodoro", en: "Tomato pasta" }, tags: ["italian"], words: ["pomodoro", "sugo", "arrabbiata", "norma"] },
+      { value: "classics", emoji: "🍝", icon: "pasta", it: "Carbonara, amatriciana, cacio e pepe", en: "Carbonara, amatriciana, cacio e pepe", short: { it: "Pasta romana", en: "Roman pasta" }, tags: ["comfort", "italian"], words: ["carbonara", "amatriciana", "cacio e pepe", "gricia"] },
+      { value: "tomato", emoji: "🍅", icon: "tomato", it: "Al pomodoro", en: "Tomato sauce", short: { it: "Pasta al pomodoro", en: "Tomato pasta" }, tags: ["italian"], words: ["pomodoro", "sugo", "arrabbiata", "norma"] },
       { value: "ragu", emoji: "🍝", icon: "ragu", it: "Al ragù", en: "Ragù", short: { it: "Pasta al ragù", en: "Ragù pasta" }, tags: ["comfort"], words: ["rag\u00f9", "ragu", "bolognese"] },
-      { value: "fish", emoji: "🦐", it: "Di pesce", en: "Seafood", short: { it: "Pasta di pesce", en: "Seafood pasta" }, tags: ["seafood"], words: ["vongole", "scoglio", "gamber", "tonno", "cozze"] },
-      { value: "pesto", emoji: "🌿", it: "Al pesto o con le verdure", en: "Pesto or vegetables", short: { it: "Pasta al pesto", en: "Pesto pasta" }, tags: ["fresh"], words: ["pesto", "zucchin", "verdure"] },
+      { value: "fish", emoji: "🦐", icon: "shrimp", it: "Di pesce", en: "Seafood", short: { it: "Pasta di pesce", en: "Seafood pasta" }, tags: ["seafood"], words: ["vongole", "scoglio", "gamber", "tonno", "cozze"] },
+      { value: "pesto", emoji: "🌿", icon: "basil", it: "Al pesto o con le verdure", en: "Pesto or vegetables", short: { it: "Pasta al pesto", en: "Pesto pasta" }, tags: ["fresh"], words: ["pesto", "zucchin", "verdure"] },
       { value: "baked", emoji: "🍝", icon: "lasagne", it: "Al forno, lasagne", en: "Baked, lasagne", short: { it: "Pasta al forno", en: "Baked pasta" }, tags: ["comfort"], words: ["lasagn", "al forno", "cannelloni"] },
     ],
   },
@@ -168,10 +168,10 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che carne?", hint: "Anche più di una." },
     en: { title: "What kind of meat?", hint: "Pick as many as you like." },
     options: [
-      { value: "steak", emoji: "🥩", it: "Bistecca e tagliata", en: "Steak", short: { it: "Bistecca", en: "Steak" }, tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "filetto", "steak"] },
-      { value: "chicken", emoji: "🍗", it: "Pollo", en: "Chicken", short: { it: "Pollo", en: "Chicken" }, tags: ["high protein"], words: ["pollo", "chicken"] },
+      { value: "steak", emoji: "🥩", icon: "steak", it: "Bistecca e tagliata", en: "Steak", short: { it: "Bistecca", en: "Steak" }, tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "filetto", "steak"] },
+      { value: "chicken", emoji: "🍗", icon: "drumstick", it: "Pollo", en: "Chicken", short: { it: "Pollo", en: "Chicken" }, tags: ["high protein"], words: ["pollo", "chicken"] },
       { value: "cutlet", emoji: "🍖", icon: "cotoletta", it: "Cotoletta", en: "Breaded cutlet", short: { it: "Cotoletta", en: "Cutlet" }, words: ["cotoletta", "milanese", "schnitzel"] },
-      { value: "ribs", emoji: "🍖", it: "Costine e salsiccia", en: "Ribs and sausage", short: { it: "Costine e salsiccia", en: "Ribs & sausage" }, words: ["costine", "salsiccia", "ribs", "arrosticin"] },
+      { value: "ribs", emoji: "🍖", icon: "ribs", it: "Costine e salsiccia", en: "Ribs and sausage", short: { it: "Costine e salsiccia", en: "Ribs & sausage" }, words: ["costine", "salsiccia", "ribs", "arrosticin"] },
     ],
   },
   {
@@ -184,10 +184,10 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che pesce?", hint: "Anche più di una." },
     en: { title: "What kind of fish?", hint: "Pick as many as you like." },
     options: [
-      { value: "raw", emoji: "🍣", it: "Crudo", en: "Raw", short: { it: "Pesce crudo", en: "Raw fish" }, words: ["crudo", "tartare", "carpaccio", "sushi", "sashimi"] },
-      { value: "cooked", emoji: "🐟", it: "Al forno o alla griglia", en: "Baked or grilled", short: { it: "Pesce al forno", en: "Baked fish" }, tags: ["light"], words: ["al forno", "griglia", "salmone", "orata", "branzino", "spada"] },
-      { value: "fried", emoji: "🍤", it: "Fritto", en: "Fried", short: { it: "Frittura di pesce", en: "Fried fish" }, tags: ["fried"], words: ["fritto", "frittura", "calamar"] },
-      { value: "pasta", emoji: "🍝", it: "Nella pasta", en: "In pasta", short: { it: "Pasta di pesce", en: "Seafood pasta" }, words: ["vongole", "scoglio", "gamber", "cozze"] },
+      { value: "raw", emoji: "🍣", icon: "nigiri", it: "Crudo", en: "Raw", short: { it: "Pesce crudo", en: "Raw fish" }, words: ["crudo", "tartare", "carpaccio", "sushi", "sashimi"] },
+      { value: "cooked", emoji: "🐟", icon: "fish", it: "Al forno o alla griglia", en: "Baked or grilled", short: { it: "Pesce al forno", en: "Baked fish" }, tags: ["light"], words: ["al forno", "griglia", "salmone", "orata", "branzino", "spada"] },
+      { value: "fried", emoji: "🍤", icon: "fritto", it: "Fritto", en: "Fried", short: { it: "Frittura di pesce", en: "Fried fish" }, tags: ["fried"], words: ["fritto", "frittura", "calamar"] },
+      { value: "pasta", emoji: "🍝", icon: "shrimp", it: "Nella pasta", en: "In pasta", short: { it: "Pasta di pesce", en: "Seafood pasta" }, words: ["vongole", "scoglio", "gamber", "cozze"] },
     ],
   },
   {
@@ -200,10 +200,10 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che burger?", hint: "Anche più di una." },
     en: { title: "What kind of burger?", hint: "Pick as many as you like." },
     options: [
-      { value: "classic", emoji: "🍔", it: "Classico", en: "Classic", short: { it: "Burger classico", en: "Classic burger" }, tags: ["american"], words: ["cheeseburger", "bacon", "classic"] },
+      { value: "classic", emoji: "🍔", icon: "burger", it: "Classico", en: "Classic", short: { it: "Burger classico", en: "Classic burger" }, tags: ["american"], words: ["cheeseburger", "bacon", "classic"] },
       { value: "smash", emoji: "🍔", icon: "smash", it: "Smash", en: "Smash", short: { it: "Smash burger", en: "Smash burger" }, tags: ["fast food"], words: ["smash"] },
       { value: "gourmet", emoji: "🍔", icon: "burger_gourmet", it: "Gourmet", en: "Gourmet", short: { it: "Burger gourmet", en: "Gourmet burger" }, tags: ["gourmet"], words: ["wagyu", "chianina", "angus"], budget: 3 },
-      { value: "veg", emoji: "🌱", it: "Vegetariano", en: "Vegetarian", short: { it: "Burger veg", en: "Veggie burger" }, tags: ["veg"], words: ["veg", "vegetarian", "plant"] },
+      { value: "veg", emoji: "🌱", icon: "burger_veg", it: "Vegetariano", en: "Vegetarian", short: { it: "Burger veg", en: "Veggie burger" }, tags: ["veg"], words: ["veg", "vegetarian", "plant"] },
     ],
   },
   {
@@ -216,9 +216,9 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Insalate e poke: quando?", hint: "Anche più di una." },
     en: { title: "Salads and poke: when?", hint: "Pick as many as you like." },
     options: [
-      { value: "lunch", emoji: "🕛", it: "A pranzo", en: "At lunch", short: { it: "Pranzi leggeri", en: "Light lunches" }, tags: ["light", "quick"] },
-      { value: "diet", emoji: "🏃", it: "Quando sto a dieta", en: "When I'm on a diet", short: { it: "A dieta", en: "On a diet" }, tags: ["fit", "low carb"] },
-      { value: "always", emoji: "🥗", it: "Sempre, mi piacciono", en: "Always, I like them", short: { it: "Ama il fresco", en: "Loves fresh food" }, tags: ["fresh"] },
+      { value: "lunch", emoji: "🕛", icon: "stopwatch", it: "A pranzo", en: "At lunch", short: { it: "Pranzi leggeri", en: "Light lunches" }, tags: ["light", "quick"] },
+      { value: "diet", emoji: "🏃", icon: "tape", it: "Quando sto a dieta", en: "When I'm on a diet", short: { it: "A dieta", en: "On a diet" }, tags: ["fit", "low carb"] },
+      { value: "always", emoji: "🥗", icon: "salad", it: "Sempre, mi piacciono", en: "Always, I like them", short: { it: "Ama il fresco", en: "Loves fresh food" }, tags: ["fresh"] },
     ],
   },
   {
@@ -230,26 +230,26 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Cosa proprio non ti va?", hint: "Quei piatti non te li mostriamo." },
     en: { title: "What do you just not like?", hint: "We won't show you those dishes." },
     options: [
-      { value: "mushrooms", emoji: "🍄", it: "Funghi", en: "Mushrooms", block: ["funghi", "porcini", "champignon", "mushroom", "chiodini"] },
-      { value: "onion", emoji: "🧅", it: "Cipolla", en: "Onion", block: ["cipoll", "onion"] },
-      { value: "raw_fish", emoji: "🍣", it: "Pesce crudo", en: "Raw fish", block: ["sushi", "sashimi", "nigiri", "uramaki", "poke", "poké", "tartare", "crudo di", "carpaccio di"] },
-      { value: "seafood", emoji: "🦐", it: "Frutti di mare", en: "Shellfish", block: ["gamber", "cozze", "vongole", "calamar", "polpo", "frutti di mare", "scampi", "seppi", "shrimp", "astice", "aragost"] },
-      { value: "spicy", emoji: "🌶️", it: "Piccante", en: "Spicy", block: ["piccant", "nduja", "diavola", "jalap", "arrabbiata"], blockTags: ["spicy"] },
-      { value: "cheese", emoji: "🧀", it: "Formaggi", en: "Cheese", soft: ["formagg", "gorgonzola", "burrata", "parmigian", "pecorino", "cacio", "cheese", "taleggio", "fonduta"] },
-      { value: "lactose", emoji: "🥛", it: "Lattosio", en: "Lactose", soft: ["panna", "mozzarella", "burrata", "ricotta", "mascarpone", "besciamella", "latte", "cream"] },
-      { value: "eggplant", emoji: "🍆", it: "Melanzane", en: "Aubergine", block: ["melanzan", "parmigiana", "norma", "eggplant", "aubergine"] },
-      { value: "peppers", emoji: "🫑", it: "Peperoni", en: "Peppers", block: ["peperoni", "peperone", "peperonata"] },
-      { value: "olives", emoji: "🫒", it: "Olive", en: "Olives", block: ["olive"] },
-      { value: "fish", emoji: "🐟", it: "Pesce in generale", en: "Fish in general", block: ["pesce", "tonno", "salmone", "branzino", "orata", "merluzzo", "baccalà", "acciugh", "alici", "sushi", "sashimi", "nigiri"], blockTags: ["seafood"] },
-      { value: "salad", emoji: "🥗", it: "Insalata", en: "Salad", block: ["insalat", "salad", "caesar", "rucola"] },
-      { value: "veg", emoji: "🥦", it: "Verdure", en: "Vegetables", block: ["verdur", "zucchin", "broccoli", "spinaci", "cavol", "carciof", "asparag", "bietol", "cavolfior", "fagiolin"] },
-      { value: "legumes", emoji: "🫘", it: "Legumi", en: "Legumes", block: ["ceci", "lenticchi", "fagioli", "piselli", "hummus", "falafel", "legumi"] },
-      { value: "eggs", emoji: "🥚", it: "Uova", en: "Eggs", block: ["uova", "uovo", "frittat", "omelette", "carbonara", "shakshuka", "egg"] },
-      { value: "garlic", emoji: "🧄", it: "Aglio", en: "Garlic", block: ["aglio", "garlic", "aioli"] },
-      { value: "tomato", emoji: "🍅", it: "Pomodoro crudo", en: "Raw tomato", soft: ["pomodor", "pachino", "caprese", "bruschett", "tomato"] },
-      { value: "avocado", emoji: "🥑", it: "Avocado", en: "Avocado", block: ["avocado", "guacamole"] },
-      { value: "coriander", emoji: "🌿", it: "Coriandolo", en: "Coriander", block: ["coriandol", "cilantro", "coriander"] },
-      { value: "meat", emoji: "🥩", it: "Carne, non la mangio", en: "Meat, I don't eat it", block: "MEAT" },
+      { value: "mushrooms", emoji: "🍄", icon: "mushroom", it: "Funghi", en: "Mushrooms", block: ["funghi", "porcini", "champignon", "mushroom", "chiodini"] },
+      { value: "onion", emoji: "🧅", icon: "onion", it: "Cipolla", en: "Onion", block: ["cipoll", "onion"] },
+      { value: "raw_fish", emoji: "🍣", icon: "nigiri", it: "Pesce crudo", en: "Raw fish", block: ["sushi", "sashimi", "nigiri", "uramaki", "poke", "poké", "tartare", "crudo di", "carpaccio di"] },
+      { value: "seafood", emoji: "🦐", icon: "shrimp", it: "Frutti di mare", en: "Shellfish", block: ["gamber", "cozze", "vongole", "calamar", "polpo", "frutti di mare", "scampi", "seppi", "shrimp", "astice", "aragost"] },
+      { value: "spicy", emoji: "🌶️", icon: "chili", it: "Piccante", en: "Spicy", block: ["piccant", "nduja", "diavola", "jalap", "arrabbiata"], blockTags: ["spicy"] },
+      { value: "cheese", emoji: "🧀", icon: "cheese", it: "Formaggi", en: "Cheese", soft: ["formagg", "gorgonzola", "burrata", "parmigian", "pecorino", "cacio", "cheese", "taleggio", "fonduta"] },
+      { value: "lactose", emoji: "🥛", icon: "milk", it: "Lattosio", en: "Lactose", soft: ["panna", "mozzarella", "burrata", "ricotta", "mascarpone", "besciamella", "latte", "cream"] },
+      { value: "eggplant", emoji: "🍆", icon: "eggplant", it: "Melanzane", en: "Aubergine", block: ["melanzan", "parmigiana", "norma", "eggplant", "aubergine"] },
+      { value: "peppers", emoji: "🫑", icon: "pepper", it: "Peperoni", en: "Peppers", block: ["peperoni", "peperone", "peperonata"] },
+      { value: "olives", emoji: "🫒", icon: "olive", it: "Olive", en: "Olives", block: ["olive"] },
+      { value: "fish", emoji: "🐟", icon: "fish", it: "Pesce in generale", en: "Fish in general", block: ["pesce", "tonno", "salmone", "branzino", "orata", "merluzzo", "baccalà", "acciugh", "alici", "sushi", "sashimi", "nigiri"], blockTags: ["seafood"] },
+      { value: "salad", emoji: "🥗", icon: "salad", it: "Insalata", en: "Salad", block: ["insalat", "salad", "caesar", "rucola"] },
+      { value: "veg", emoji: "🥦", icon: "broccoli", it: "Verdure", en: "Vegetables", block: ["verdur", "zucchin", "broccoli", "spinaci", "cavol", "carciof", "asparag", "bietol", "cavolfior", "fagiolin"] },
+      { value: "legumes", emoji: "🫘", icon: "beans", it: "Legumi", en: "Legumes", block: ["ceci", "lenticchi", "fagioli", "piselli", "hummus", "falafel", "legumi"] },
+      { value: "eggs", emoji: "🥚", icon: "egg", it: "Uova", en: "Eggs", block: ["uova", "uovo", "frittat", "omelette", "carbonara", "shakshuka", "egg"] },
+      { value: "garlic", emoji: "🧄", icon: "garlic", it: "Aglio", en: "Garlic", block: ["aglio", "garlic", "aioli"] },
+      { value: "tomato", emoji: "🍅", icon: "tomato", it: "Pomodoro crudo", en: "Raw tomato", soft: ["pomodor", "pachino", "caprese", "bruschett", "tomato"] },
+      { value: "avocado", emoji: "🥑", icon: "avocado", it: "Avocado", en: "Avocado", block: ["avocado", "guacamole"] },
+      { value: "coriander", emoji: "🌿", icon: "herb", it: "Coriandolo", en: "Coriander", block: ["coriandol", "cilantro", "coriander"] },
+      { value: "meat", emoji: "🥩", icon: "steak", it: "Carne, non la mangio", en: "Meat, I don't eat it", block: "MEAT" },
     ],
   },
   {
@@ -260,10 +260,10 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: (a) => (a.where === "cook" ? "Visto che cucini tu: come te la cavi?" : "Quando cucini, come te la cavi?") },
     en: { title: (a) => (a.where === "cook" ? "Since you cook: how good are you?" : "When you cook, how good are you?") },
     options: [
-      { value: "basics", emoji: "🥚", color: "#FFD23F", it: "Le basi", en: "The basics", sub: { it: "Pasta, uova, qualcosa in padella", en: "Pasta, eggs, something in a pan" }, short: { it: "Cucina base", en: "Basic cook" } },
-      { value: "recipes", emoji: "📖", color: "#FFB020", it: "Me la cavo", en: "I get by", sub: { it: "Seguo le ricette e vengono bene", en: "I follow recipes and they come out well" }, short: { it: "Te la cavi", en: "You get by" } },
-      { value: "good", emoji: "👨‍🍳", color: "#FF7A1A", it: "Sono bravo", en: "I'm good", sub: { it: "Improvviso con quello che c'è", en: "I improvise with what's there" }, short: { it: "Cuoco bravo", en: "Good cook" } },
-      { value: "passion", emoji: "🔥", color: "#FF4D5E", it: "È la mia passione", en: "It's my passion", sub: { it: "Passo ore in cucina, volentieri", en: "I happily spend hours cooking" }, short: { it: "Cucina per passione", en: "Cooks for passion" } },
+      { value: "basics", emoji: "🥚", icon: "egg", color: "#FFD23F", it: "Le basi", en: "The basics", sub: { it: "Pasta, uova, qualcosa in padella", en: "Pasta, eggs, something in a pan" }, short: { it: "Cucina base", en: "Basic cook" } },
+      { value: "recipes", emoji: "📖", icon: "book", color: "#FFB020", it: "Me la cavo", en: "I get by", sub: { it: "Seguo le ricette e vengono bene", en: "I follow recipes and they come out well" }, short: { it: "Te la cavi", en: "You get by" } },
+      { value: "good", emoji: "👨‍🍳", icon: "chef_hat", color: "#FF7A1A", it: "Sono bravo", en: "I'm good", sub: { it: "Improvviso con quello che c'è", en: "I improvise with what's there" }, short: { it: "Cuoco bravo", en: "Good cook" } },
+      { value: "passion", emoji: "🔥", icon: "flame", color: "#FF4D5E", it: "È la mia passione", en: "It's my passion", sub: { it: "Passo ore in cucina, volentieri", en: "I happily spend hours cooking" }, short: { it: "Cucina per passione", en: "Cooks for passion" } },
     ],
   },
   {
@@ -285,20 +285,20 @@ export const FOOD_PROFILE_QUESTIONS = [
     options: (a) =>
       isBasicCook(a)
         ? [
-            { value: "n_quick", emoji: "⏱️", it: "Cene in 15 minuti", en: "15-minute dinners", tags: ["quick", "easy"] },
-            { value: "n_few", emoji: "🧺", it: "Pochi ingredienti", en: "Few ingredients", tags: ["easy", "budget"] },
+            { value: "n_quick", emoji: "⏱️", icon: "stopwatch", it: "Cene in 15 minuti", en: "15-minute dinners", tags: ["quick", "easy"] },
+            { value: "n_few", emoji: "🧺", icon: "basket", it: "Pochi ingredienti", en: "Few ingredients", tags: ["easy", "budget"] },
             { value: "n_fridge", emoji: "🧊", icon: "fridge", it: "Usare quello che ho in frigo", en: "Using what's in the fridge", tags: ["easy", "budget"] },
-            { value: "n_healthy", emoji: "🥗", it: "Sano ma saporito", en: "Healthy but tasty", tags: ["fit", "light"] },
+            { value: "n_healthy", emoji: "🥗", icon: "salad", it: "Sano ma saporito", en: "Healthy but tasty", tags: ["fit", "light"] },
             { value: "n_airfryer", emoji: "🍟", icon: "airfryer", it: "Friggitrice ad aria", en: "Air fryer", tags: ["quick"], words: ["friggitrice", "air fryer", "airfryer"] },
-            { value: "n_ideas", emoji: "💡", it: "Idee nuove, basta solite cose", en: "New ideas, not the usual", tags: ["ethnic"] },
+            { value: "n_ideas", emoji: "💡", icon: "bulb", it: "Idee nuove, basta solite cose", en: "New ideas, not the usual", tags: ["ethnic"] },
           ]
         : [
-            { value: "c_classics", emoji: "🍝", it: "I classici della tradizione", en: "Traditional classics", tags: ["italian", "comfort"] },
-            { value: "c_fish", emoji: "🐟", it: "Pesce", en: "Fish", tags: ["seafood"] },
-            { value: "c_meat", emoji: "🍖", it: "Carne, al forno o alla griglia", en: "Meat, roasted or grilled", tags: ["high protein"], words: ["arrosto", "brasato", "griglia", "costine", "stinco"] },
-            { value: "c_dough", emoji: "🍞", it: "Pane, pizza e lievitati", en: "Bread, pizza & doughs", words: ["pane", "pizza", "focaccia", "brioche", "lievit"] },
-            { value: "c_dessert", emoji: "🍰", it: "Dolci", en: "Desserts", tags: ["dessert"] },
-            { value: "c_world", emoji: "🌍", it: "Piatti di altri paesi", en: "Dishes from other countries", tags: ["ethnic", "asian"] },
+            { value: "c_classics", emoji: "🍝", icon: "pasta", it: "I classici della tradizione", en: "Traditional classics", tags: ["italian", "comfort"] },
+            { value: "c_fish", emoji: "🐟", icon: "fish", it: "Pesce", en: "Fish", tags: ["seafood"] },
+            { value: "c_meat", emoji: "🍖", icon: "steak", it: "Carne, al forno o alla griglia", en: "Meat, roasted or grilled", tags: ["high protein"], words: ["arrosto", "brasato", "griglia", "costine", "stinco"] },
+            { value: "c_dough", emoji: "🍞", icon: "bread", it: "Pane, pizza e lievitati", en: "Bread, pizza & doughs", words: ["pane", "pizza", "focaccia", "brioche", "lievit"] },
+            { value: "c_dessert", emoji: "🍰", icon: "cake", it: "Dolci", en: "Desserts", tags: ["dessert"] },
+            { value: "c_world", emoji: "🌍", icon: "globe", it: "Piatti di altri paesi", en: "Dishes from other countries", tags: ["ethnic", "asian"] },
           ],
   },
   {
@@ -312,23 +312,23 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: (a) => (a.where === "out" ? "Dove ti trovi più spesso?" : "E quando esci o ordini, dove vai?"), hint: "Tutti quelli che valgono." },
     en: { title: (a) => (a.where === "out" ? "Where do you end up most often?" : "And when you go out or order, where?"), hint: "All that apply." },
     options: [
-      { value: "pizzeria", emoji: "🍕", it: "Pizzeria", en: "Pizzeria", words: ["pizza"] },
-      { value: "trattoria", emoji: "🍷", it: "Trattoria", en: "Trattoria", tags: ["comfort", "italian"] },
-      { value: "seafood", emoji: "🐟", it: "Ristorante di pesce", en: "Seafood restaurant", tags: ["seafood"] },
-      { value: "sushi", emoji: "🍣", it: "Giapponese", en: "Japanese", words: ["sushi", "uramaki", "nigiri", "ramen"] },
-      { value: "chinese", emoji: "🥡", it: "Cinese", en: "Chinese", words: ["ravioli cinesi", "cantonese", "involtin", "dim sum", "anatra"], tags: ["asian"] },
-      { value: "indian", emoji: "🍛", it: "Indiano", en: "Indian", words: ["curry", "tikka", "naan", "masala"] },
-      { value: "mexican", emoji: "🌮", it: "Messicano", en: "Mexican", words: ["taco", "burrito", "nachos"] },
-      { value: "burger", emoji: "🍔", it: "Burger", en: "Burgers", words: ["burger"] },
-      { value: "steakhouse", emoji: "🥩", it: "Steakhouse", en: "Steakhouse", tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "griglia"] },
+      { value: "pizzeria", emoji: "🍕", icon: "pizza_napoletana", it: "Pizzeria", en: "Pizzeria", words: ["pizza"] },
+      { value: "trattoria", emoji: "🍷", icon: "wine", it: "Trattoria", en: "Trattoria", tags: ["comfort", "italian"] },
+      { value: "seafood", emoji: "🐟", icon: "fish", it: "Ristorante di pesce", en: "Seafood restaurant", tags: ["seafood"] },
+      { value: "sushi", emoji: "🍣", icon: "maki", it: "Giapponese", en: "Japanese", words: ["sushi", "uramaki", "nigiri", "ramen"] },
+      { value: "chinese", emoji: "🥡", icon: "takeout", it: "Cinese", en: "Chinese", words: ["ravioli cinesi", "cantonese", "involtin", "dim sum", "anatra"], tags: ["asian"] },
+      { value: "indian", emoji: "🍛", icon: "curry", it: "Indiano", en: "Indian", words: ["curry", "tikka", "naan", "masala"] },
+      { value: "mexican", emoji: "🌮", icon: "taco", it: "Messicano", en: "Mexican", words: ["taco", "burrito", "nachos"] },
+      { value: "burger", emoji: "🍔", icon: "burger", it: "Burger", en: "Burgers", words: ["burger"] },
+      { value: "steakhouse", emoji: "🥩", icon: "steak", it: "Steakhouse", en: "Steakhouse", tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "griglia"] },
       { value: "poke", emoji: "🥗", icon: "poke", it: "Poke", en: "Poke", words: ["poke", "poké"] },
-      { value: "street", emoji: "🌯", it: "Street food", en: "Street food", tags: ["fast food"], words: ["panino", "piadina", "kebab", "arancin", "supplì"] },
-      { value: "fastfood", emoji: "🍟", it: "Fast food", en: "Fast food", tags: ["fast food", "cheat"], budget: 1 },
-      { value: "aperitivo", emoji: "🍹", it: "Aperitivo", en: "Aperitivo", words: ["aperitiv", "tagliere", "spritz"] },
-      { value: "brunch", emoji: "🥞", it: "Brunch", en: "Brunch", words: ["brunch", "pancake", "avocado toast"] },
-      { value: "pastry", emoji: "🍦", it: "Pasticceria e gelateria", en: "Pastry & gelato", tags: ["dessert"] },
-      { value: "fine", emoji: "🥂", it: "Fine dining", en: "Fine dining", tags: ["fancy", "gourmet"], budget: 4 },
-      { value: "delivery", emoji: "🛵", it: "Delivery", en: "Delivery", tags: ["delivery"] },
+      { value: "street", emoji: "🌯", icon: "wrap", it: "Street food", en: "Street food", tags: ["fast food"], words: ["panino", "piadina", "kebab", "arancin", "supplì"] },
+      { value: "fastfood", emoji: "🍟", icon: "fries", it: "Fast food", en: "Fast food", tags: ["fast food", "cheat"], budget: 1 },
+      { value: "aperitivo", emoji: "🍹", icon: "spritz", it: "Aperitivo", en: "Aperitivo", words: ["aperitiv", "tagliere", "spritz"] },
+      { value: "brunch", emoji: "🥞", icon: "pancakes", it: "Brunch", en: "Brunch", words: ["brunch", "pancake", "avocado toast"] },
+      { value: "pastry", emoji: "🍦", icon: "gelato", it: "Pasticceria e gelateria", en: "Pastry & gelato", tags: ["dessert"] },
+      { value: "fine", emoji: "🥂", icon: "cloche", it: "Fine dining", en: "Fine dining", tags: ["fancy", "gourmet"], budget: 4 },
+      { value: "delivery", emoji: "🛵", icon: "scooter", it: "Delivery", en: "Delivery", tags: ["delivery"] },
     ],
   },
   {
@@ -362,11 +362,11 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Ultima: in questo periodo, a tavola vuoi…", hint: "Una o due." },
     en: { title: "Last one: right now, at the table you want…", hint: "One or two." },
     options: [
-      { value: "light", emoji: "🥗", it: "Mangiare più leggero", en: "To eat lighter", tags: ["fit", "light", "fresh"] },
-      { value: "protein", emoji: "💪", it: "Più proteine", en: "More protein", tags: ["high protein"] },
-      { value: "budget", emoji: "💸", it: "Spendere meno", en: "To spend less", tags: ["budget"] },
-      { value: "fast", emoji: "⏱️", it: "Fare prima", en: "To be quicker", tags: ["quick", "easy"] },
-      { value: "discover", emoji: "🧭", it: "Provare cose nuove", en: "To try new things", tags: ["ethnic", "gourmet"] },
+      { value: "light", emoji: "🥗", icon: "salad", it: "Mangiare più leggero", en: "To eat lighter", tags: ["fit", "light", "fresh"] },
+      { value: "protein", emoji: "💪", icon: "dumbbell", it: "Più proteine", en: "More protein", tags: ["high protein"] },
+      { value: "budget", emoji: "💸", icon: "coin", it: "Spendere meno", en: "To spend less", tags: ["budget"] },
+      { value: "fast", emoji: "⏱️", icon: "stopwatch", it: "Fare prima", en: "To be quicker", tags: ["quick", "easy"] },
+      { value: "discover", emoji: "🧭", icon: "compass", it: "Provare cose nuove", en: "To try new things", tags: ["ethnic", "gourmet"] },
       { value: "comfort", emoji: "🍲", icon: "comfort", it: "Comfort food", en: "Comfort food", tags: ["comfort", "cheat"] },
     ],
   },
@@ -410,7 +410,7 @@ export function getProfileChips(answers = {}, language = "it") {
   getVisibleQuestions(answers).forEach((question) => {
     const value = answers[question.id];
     if (value === undefined || value === "" || !question.options) {
-      if (question.id === "city" && value) chips.push({ key: "city", emoji: "📍", label: value });
+      if (question.id === "city" && value) chips.push({ key: "city", emoji: "📍", icon: "pin", label: value });
       return;
     }
     const values = Array.isArray(value) ? value : [value];
@@ -723,7 +723,7 @@ export function describeFoodProfile(profile = {}, language = "it") {
   const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
   const followUps = FOLLOW_UP_IDS.flatMap((id) => listOf(profile[id]).map((value) => pick(id, value))).filter(Boolean);
   const cooking = [pick("cookLevel", profile.cookLevel), ...many("needs")].filter(Boolean);
-  const out = [...many("places"), pick("budget", profile.budget), profile.city ? { value: "city", label: profile.city, short: profile.city, emoji: "📍" } : null].filter(Boolean);
+  const out = [...many("places"), pick("budget", profile.budget), profile.city ? { value: "city", label: profile.city, short: profile.city, emoji: "📍", icon: "pin" } : null].filter(Boolean);
   const goals = many("goal");
 
   const enLabel = (id, value) => {

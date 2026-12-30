@@ -272,8 +272,10 @@ function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
       )}
       <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
       <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 13.5, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>
-        {photo ? <span style={{ marginRight: 4, display: "inline-block", verticalAlign: "-2px" }}><OptionGlyph option={option} size={13} /></span> : null}
-        {option[lang]}
+        <span style={{ display: "flex", alignItems: "center", gap: 3, minWidth: 0 }}>
+          {photo ? <span style={{ flex: "none", display: "inline-grid" }}><OptionGlyph option={option} size={12} /></span> : null}
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{option[lang]}</span>
+        </span>
       </span>
       <AnimatePresence>
         {selected ? (
@@ -729,7 +731,8 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
                             className="no-accent-border"
                             style={{ height: 46, padding: "0 16px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: selected ? question.accent : "rgba(255,255,255,0.06)", border: `1.5px solid ${selected ? question.accent : "rgba(255,255,255,0.1)"}`, color: selected ? "#0b0b0c" : "#f5f5f7", fontSize: 15.5, fontWeight: 800, boxShadow: selected ? `0 10px 26px ${question.accent}55` : "none" }}
                           >
-                            📍 {city}
+                            <OptionGlyph option={{ icon: "pin" }} size={15} />
+                            {city}
                           </motion.button>
                         );
                       })}
@@ -851,7 +854,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
           ) : null}
 
           <div style={{ marginTop: 16 }}>{eyebrow(it ? "Non ti va" : "Not for you", "#FF8A95")}</div>
-          {summary.dislikes.length ? chipRow(summary.dislikes, "no") : chipRow([{ value: "all", emoji: "👌", label: it ? "Ti va bene tutto" : "Fine with everything" }])}
+          {summary.dislikes.length ? chipRow(summary.dislikes, "no") : chipRow([{ value: "all", emoji: "👌", icon: "ok", label: it ? "Ti va bene tutto" : "Fine with everything" }])}
 
           {groups.map((group) => (
             <div key={group.key} style={{ marginTop: 16 }}>

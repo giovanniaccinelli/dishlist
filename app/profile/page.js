@@ -88,6 +88,7 @@ import DishRatingBadge from "../../components/DishRatingBadge";
 import { RatingStars } from "../../components/RatingStars";
 import ProfileTakesStrip from "../../components/ProfileTakesStrip";
 import MapPreview from "../../components/MapPreview";
+import { OptionGlyph } from "../../components/FoodIcons";
 import SwipeDeck from "../../components/SwipeDeck";
 import IngredientBulletTextarea from "../../components/IngredientBulletTextarea";
 import StoryMealTagModal, { getStoryMealTagLabel, getStoryMealTagOption } from "../../components/StoryMealTagModal";
@@ -4437,7 +4438,7 @@ export default function Profile() {
                 className="no-accent-border mb-5 flex w-full items-center gap-4 rounded-[1.6rem] p-4 text-left"
                 style={{ background: "linear-gradient(150deg, rgba(43,211,107,0.2), rgba(43,211,107,0.04) 65%), #141414", border: "1.5px solid rgba(43,211,107,0.45)", color: "#f5f5f7" }}
               >
-                <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", fontSize: 26, background: "rgba(43,211,107,0.16)" }}>🍽️</span>
+                <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", fontSize: 26, background: "rgba(43,211,107,0.16)" }}><OptionGlyph option={{ icon: "cloche" }} size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[1.02rem] font-semibold">{language === LANGUAGE_IT ? "I tuoi gusti" : "Your taste"}</span>
                   <span className="mt-0.5 block text-sm" style={{ color: "rgba(245,245,247,0.55)" }}>

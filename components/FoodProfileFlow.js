@@ -2,46 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Ban,
-  Beef,
-  Bike,
-  CakeSlice,
-  Check,
-  ChefHat,
-  Clock,
-  Compass,
-  Croissant,
-  Crown,
-  Dumbbell,
-  Fish,
-  Flame,
-  Gem,
-  Globe,
-  Ham,
-  Heart,
-  House,
-  Leaf,
-  Milk,
-  Pencil,
-  PiggyBank,
-  Pizza,
-  Rocket,
-  Salad,
-  Sandwich,
-  Siren,
-  Sofa,
-  Soup,
-  Sparkles,
-  Store,
-  Timer,
-  UserPlus,
-  Utensils,
-  Wheat,
-  X,
-  Zap,
-} from "lucide-react";
+import { ArrowLeft, Check, Heart, Pencil, RotateCcw, UserPlus, X } from "lucide-react";
 import { useAuth } from "../app/lib/auth";
 import { useLanguage } from "./LanguageProvider";
 import { loadExploreData } from "../app/lib/backgroundPreload";
@@ -49,10 +10,14 @@ import { getUsersByIds, normalizeProfilePhotoURL, saveDishToUserList } from "../
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
 import { hapticImpact, hapticSelection, hapticSuccess } from "../app/lib/haptics";
+import { parseCity } from "./RestaurantExplore";
 import {
+  cleanFoodProfileAnswers,
   describeFoodProfile,
   followUserFromFoodProfile,
+  getAllLoveOptions,
   getCravingWords,
+  getProfileChips,
   getVisibleQuestions,
   pickDishesForProfile,
   rankOwnersForProfile,
@@ -60,16 +25,10 @@ import {
   setPendingFoodProfileActions,
 } from "../app/lib/foodProfile";
 
-const ICONS = { Ban, Beef, Bike, CakeSlice, ChefHat, Clock, Compass, Croissant, Crown, Dumbbell, Fish, Flame, Gem, Globe, Ham, Heart, House, Leaf, Milk, PiggyBank, Pizza, Rocket, Salad, Sandwich, Siren, Sofa, Soup, Sparkles, Store, Timer, Utensils, Wheat, Zap };
 const TILE_COLORS = ["#FF4D5E", "#FFB020", "#2BD36B", "#3FB5FF", "#8E7CFF", "#FF7A1A"];
 const GREEN = "#2BD36B";
 const RED = "#FF3B4E";
 const SPRING = { type: "spring", stiffness: 380, damping: 30 };
-
-function Icon({ name, size = 22, color = "currentColor", strokeWidth = 2.3 }) {
-  const Component = ICONS[name] || Utensils;
-  return <Component size={size} color={color} strokeWidth={strokeWidth} />;
-}
 
 const roundButton = { width: 40, height: 40, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", backdropFilter: "blur(12px)" };
 
@@ -77,15 +36,15 @@ const roundButton = { width: 40, height: 40, borderRadius: 999, flex: "none", di
 function Glows({ color, second }) {
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      <div style={{ position: "absolute", width: 420, height: 420, left: -160, top: -170, borderRadius: 999, background: color, opacity: 0.32, filter: "blur(90px)", transition: "background 600ms ease" }} />
-      <div style={{ position: "absolute", width: 360, height: 360, right: -170, bottom: -120, borderRadius: 999, background: second || color, opacity: 0.2, filter: "blur(100px)", transition: "background 600ms ease" }} />
+      <div style={{ position: "absolute", width: 420, height: 420, left: -160, top: -170, borderRadius: 999, background: color, opacity: 0.3, filter: "blur(90px)", transition: "background 600ms ease" }} />
+      <div style={{ position: "absolute", width: 360, height: 360, right: -170, bottom: -120, borderRadius: 999, background: second || color, opacity: 0.18, filter: "blur(100px)", transition: "background 600ms ease" }} />
     </div>
   );
 }
 
 function Progress({ total, index, color }) {
   return (
-    <div style={{ display: "flex", gap: 5 }}>
+    <div style={{ display: "flex", gap: 4 }}>
       {Array.from({ length: total }).map((_, i) => (
         <span key={i} style={{ position: "relative", flex: 1, height: 5, borderRadius: 999, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
           <motion.span
@@ -100,16 +59,67 @@ function Progress({ total, index, color }) {
   );
 }
 
-// Big card with a coloured icon block, for situation answers.
-function SceneOption({ option, label, selected, index, onClick, multi = false }) {
-  const color = option.color || GREEN;
+// The profile building up while you answer: one chip per answer.
+function ProfileStrip({ chips, it }) {
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (node) node.scrollTo({ left: node.scrollWidth, behavior: "smooth" });
+  }, [chips.length]);
+  return (
+    <div style={{ marginTop: 14, minHeight: 34 }}>
+      {chips.length ? (
+        <div ref={scrollRef} className="scrollbar-hide" style={{ display: "flex", gap: 6, overflowX: "auto", margin: "0 -18px", padding: "0 18px", maskImage: "linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent)", WebkitMaskImage: "linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent)" }}>
+          <AnimatePresence initial={false}>
+            {chips.map((chip) => (
+              <motion.span
+                key={chip.key}
+                layout
+                initial={{ opacity: 0, scale: 0.6, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                transition={{ type: "spring", stiffness: 500, damping: 28 }}
+                style={{
+                  flex: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  height: 30,
+                  padding: "0 11px 0 8px",
+                  borderRadius: 999,
+                  background: chip.negative ? `${RED}26` : "rgba(255,255,255,0.1)",
+                  border: `1px solid ${chip.negative ? `${RED}88` : "rgba(255,255,255,0.14)"}`,
+                  color: chip.negative ? "#ffc2c8" : "#f5f5f7",
+                  fontSize: 12.5,
+                  fontWeight: 750,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span style={{ fontSize: 14 }}>{chip.emoji}</span>
+                {chip.label}
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </div>
+      ) : (
+        <div style={{ height: 30, display: "flex", alignItems: "center", fontSize: 12.5, fontWeight: 700, color: "rgba(245,245,247,0.4)" }}>
+          {it ? "Il tuo profilo si costruisce qui, risposta dopo risposta." : "Your profile builds up here, answer by answer."}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Full-width answer: emoji block, label, optional second line.
+function RowOption({ option, lang, selected, index, onClick, multi = false, accent = GREEN }) {
+  const color = option.color || accent;
   return (
     <motion.button
       type="button"
       onClick={onClick}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0, scale: selected ? 1.015 : 1 }}
-      transition={{ ...SPRING, delay: 0.06 + index * 0.045 }}
+      transition={{ ...SPRING, delay: 0.05 + index * 0.045 }}
       whileTap={{ scale: 0.97 }}
       className="no-accent-border"
       style={{
@@ -128,10 +138,11 @@ function SceneOption({ option, label, selected, index, onClick, multi = false })
         transition: "background 160ms ease, border-color 160ms ease, box-shadow 200ms ease",
       }}
     >
-      <span style={{ width: 46, height: 46, borderRadius: 15, flex: "none", display: "grid", placeItems: "center", background: color, color: "#0b0b0c", boxShadow: `0 6px 20px ${color}66` }}>
-        <Icon name={option.icon} size={23} strokeWidth={2.4} />
+      <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: `${color}30`, border: `1px solid ${color}66`, fontSize: 26, lineHeight: 1 }}>{option.emoji}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 16.5, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.2 }}>{option[lang]}</span>
+        {option.sub ? <span style={{ display: "block", marginTop: 3, fontSize: 13.5, fontWeight: 600, color: "rgba(245,245,247,0.55)", lineHeight: 1.25 }}>{option.sub[lang]}</span> : null}
       </span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 16.5, fontWeight: 750, letterSpacing: "-0.015em", lineHeight: 1.22 }}>{label}</span>
       <AnimatePresence>
         {selected ? (
           <motion.span
@@ -152,8 +163,56 @@ function SceneOption({ option, label, selected, index, onClick, multi = false })
   );
 }
 
-// Dish photo tile for "what you love".
-function PhotoTile({ option, label, photo, selected, index, accent, onClick }) {
+// Two-column card with a big emoji (multi choice).
+function GridOption({ option, lang, selected, index, accent, onClick, dimmed }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: dimmed ? 0.5 : 1, y: 0, scale: selected ? 0.97 : 1 }}
+      transition={{ ...SPRING, delay: 0.04 + index * 0.035 }}
+      whileTap={{ scale: 0.94 }}
+      className="no-accent-border"
+      style={{
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: 10,
+        minHeight: 96,
+        padding: "13px 13px 12px",
+        borderRadius: 22,
+        textAlign: "left",
+        background: selected ? `${accent}2e` : "rgba(255,255,255,0.055)",
+        border: `1.5px solid ${selected ? accent : "rgba(255,255,255,0.09)"}`,
+        boxShadow: selected ? `0 12px 30px ${accent}40` : "none",
+        color: "#f5f5f7",
+        transition: "background 160ms ease, border-color 160ms ease",
+      }}
+    >
+      <span style={{ fontSize: 30, lineHeight: 1 }}>{option.emoji}</span>
+      <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.2 }}>{option[lang]}</span>
+      <AnimatePresence>
+        {selected ? (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0 }}
+            transition={{ type: "spring", stiffness: 600, damping: 20 }}
+            style={{ position: "absolute", top: 10, right: 10, width: 24, height: 24, borderRadius: 999, display: "grid", placeItems: "center", background: accent, color: "#0b0b0c" }}
+          >
+            <Check size={15} strokeWidth={3.2} />
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
+// Dish photo tile for "what could you eat forever".
+function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
   const fallback = TILE_COLORS[index % TILE_COLORS.length];
   return (
     <motion.button
@@ -166,12 +225,12 @@ function PhotoTile({ option, label, photo, selected, index, accent, onClick }) {
       className="no-accent-border"
       style={{
         position: "relative",
-        aspectRatio: "0.82",
+        aspectRatio: "0.85",
         borderRadius: 20,
         overflow: "hidden",
         padding: 0,
         border: 0,
-        background: photo ? "#111" : `linear-gradient(150deg, ${fallback}, ${fallback}88)`,
+        background: photo ? "#111" : `linear-gradient(150deg, ${fallback}66, #17171a)`,
         boxShadow: selected ? `0 0 0 3px ${accent}, 0 12px 30px ${accent}77` : "0 0 0 1px rgba(255,255,255,0.08)",
         transition: "box-shadow 180ms ease",
       }}
@@ -189,12 +248,13 @@ function PhotoTile({ option, label, photo, selected, index, accent, onClick }) {
           }}
         />
       ) : (
-        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#0b0b0c", opacity: 0.85 }}>
-          <Icon name={option.icon} size={38} strokeWidth={2.2} />
-        </span>
+        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 40, paddingBottom: 18 }}>{option.emoji}</span>
       )}
-      <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
-      <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 14, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>{label}</span>
+      <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
+      <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 13.5, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>
+        {photo ? <span style={{ marginRight: 4 }}>{option.emoji}</span> : null}
+        {option[lang]}
+      </span>
       <AnimatePresence>
         {selected ? (
           <motion.span
@@ -212,46 +272,44 @@ function PhotoTile({ option, label, photo, selected, index, accent, onClick }) {
   );
 }
 
-// "Never on my plate" tile: picking it crosses it out.
-function VetoTile({ option, label, selected, index, onClick }) {
+// "Don't like" tile: picking it crosses it out.
+function VetoTile({ option, lang, selected, index, onClick }) {
   return (
     <motion.button
       type="button"
       onClick={onClick}
-      initial={{ opacity: 0, y: 14 }}
-      animate={selected ? { opacity: 1, y: 0, x: [0, -5, 5, -3, 3, 0] } : { opacity: 1, y: 0, x: 0 }}
-      transition={selected ? { x: { duration: 0.32 }, default: { ...SPRING, delay: 0.05 + index * 0.04 } } : { ...SPRING, delay: 0.05 + index * 0.04 }}
-      whileTap={{ scale: 0.95 }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={selected ? { opacity: 1, y: 0, x: [0, -4, 4, -2, 2, 0] } : { opacity: 1, y: 0, x: 0 }}
+      transition={selected ? { x: { duration: 0.3 }, default: { ...SPRING, delay: 0.04 + index * 0.03 } } : { ...SPRING, delay: 0.04 + index * 0.03 }}
+      whileTap={{ scale: 0.93 }}
       className="no-accent-border"
       style={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-        gap: 14,
-        height: 104,
-        padding: 14,
-        borderRadius: 22,
-        textAlign: "left",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 7,
+        height: 92,
+        padding: "8px 6px",
+        borderRadius: 20,
         background: selected ? `${RED}30` : "rgba(255,255,255,0.055)",
         border: `1.5px solid ${selected ? RED : "rgba(255,255,255,0.09)"}`,
-        boxShadow: selected ? `0 12px 32px ${RED}44` : "none",
+        boxShadow: selected ? `0 10px 26px ${RED}44` : "none",
         color: "#f5f5f7",
         transition: "background 160ms ease, border-color 160ms ease",
       }}
     >
-      <span style={{ width: 40, height: 40, borderRadius: 13, display: "grid", placeItems: "center", background: selected ? RED : "rgba(255,255,255,0.1)", color: selected ? "#fff" : "#f5f5f7", transition: "background 160ms ease" }}>
-        {selected ? <Ban size={21} strokeWidth={2.6} /> : <Icon name={option.icon} size={21} />}
-      </span>
-      <span style={{ position: "relative", fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: selected ? "#ffb3bb" : "#f5f5f7" }}>
-        {label}
+      <span style={{ position: "relative", fontSize: 30, lineHeight: 1, filter: selected ? "grayscale(0.6)" : "none" }}>
+        {option.emoji}
         <motion.span
           initial={false}
           animate={{ scaleX: selected ? 1 : 0 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          style={{ position: "absolute", left: -2, right: -2, top: "54%", height: 2.5, borderRadius: 2, background: RED, transformOrigin: "left" }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          style={{ position: "absolute", left: -6, right: -6, top: "48%", height: 3, borderRadius: 3, background: RED, transform: "rotate(-35deg)", transformOrigin: "left", boxShadow: "0 0 0 1.5px #1a0a0c" }}
         />
       </span>
+      <span style={{ fontSize: 13, fontWeight: 800, textAlign: "center", lineHeight: 1.15, color: selected ? "#ffb3bb" : "#f5f5f7", textDecoration: selected ? "line-through" : "none", textDecorationThickness: 2 }}>{option[lang]}</span>
     </motion.button>
   );
 }
@@ -272,6 +330,20 @@ function buildCravingPhotos(dishes, options) {
     }
   });
   return map;
+}
+
+// Cities with the most restaurant dishes, for one-tap choice.
+function topCities(dishes) {
+  const counts = new Map();
+  dishes.forEach((dish) => {
+    if (String(dish?.dishMode || "").toLowerCase() !== "restaurant" || !dish?.restaurant) return;
+    const city = parseCity(dish.restaurant);
+    if (city) counts.set(city, (counts.get(city) || 0) + 1);
+  });
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([city]) => city);
 }
 
 export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip, context = "settings" }) {
@@ -308,8 +380,8 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     };
   }, [user?.uid]);
 
-  const lovesOptions = useMemo(() => getVisibleQuestions({}).find((item) => item.id === "loves")?.options || [], []);
-  const cravingPhotos = useMemo(() => buildCravingPhotos(pool, lovesOptions), [pool, lovesOptions]);
+  const cravingPhotos = useMemo(() => buildCravingPhotos(pool, getAllLoveOptions()), [pool]);
+  const cities = useMemo(() => topCities(pool), [pool]);
   const introPhotos = useMemo(
     () =>
       pool
@@ -319,13 +391,20 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
         .map((dish) => getDishImageUrl(dish, "thumb")),
     [pool]
   );
+  // Chips only for questions already passed, so the strip grows as you go.
+  const chips = useMemo(() => {
+    if (phase !== "questions") return [];
+    const passed = new Set(visible.slice(0, index + 1).map((item) => item.id));
+    const partial = Object.fromEntries(Object.entries(answers).filter(([key]) => passed.has(key)));
+    return getProfileChips(partial, language);
+  }, [phase, visible, index, answers, language]);
 
   const finish = async (finalAnswers) => {
-    const asked = new Set(getVisibleQuestions(finalAnswers).map((item) => item.id));
-    const cleaned = Object.fromEntries(Object.entries(finalAnswers).filter(([key]) => asked.has(key)));
+    const cleaned = cleanFoodProfileAnswers(finalAnswers);
     const saved = await saveFoodProfile({ ...cleaned, completedAt: Date.now() }, user?.uid || "");
     hapticSuccess();
     setProfile(saved);
+    setAnswers(saved);
     setSavedDishIds([]);
     setFollowed([]);
     setPhase("result");
@@ -354,6 +433,20 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     }
     setDirection(-1);
     setIndex((value) => Math.max(0, value - 1));
+  };
+
+  const startQuestions = (fromAnswers = answers) => {
+    advancingRef.current = false;
+    setAnswers(fromAnswers);
+    setDirection(fromAnswers && Object.keys(fromAnswers).length ? 1 : -1);
+    setIndex(0);
+    setPhase("questions");
+  };
+
+  // Wipes every answer and starts over from the first question.
+  const restart = () => {
+    hapticImpact("medium");
+    startQuestions({});
   };
 
   const toggle = (questionId, value, max) => {
@@ -420,14 +513,6 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     } else {
       setPendingFoodProfileActions({ follows: Array.from(new Set([...followed, ...next])) });
     }
-  };
-
-  const startQuestions = (fromAnswers = answers) => {
-    advancingRef.current = false;
-    setAnswers(fromAnswers);
-    setDirection(1);
-    setIndex(0);
-    setPhase("questions");
   };
 
   const accent = phase === "questions" ? question?.accent || GREEN : phase === "intro" ? "#FF4D5E" : GREEN;
@@ -500,11 +585,14 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
           ))}
         </div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.35 }}>
-          <h1 style={{ margin: 0, fontSize: 40, fontWeight: 850, letterSpacing: "-0.05em", lineHeight: 1.0 }}>
-            {it ? "Prima, dicci come mangi." : "First, tell us how you eat."}
+          <div style={{ fontSize: 12.5, fontWeight: 850, letterSpacing: "0.14em", textTransform: "uppercase", color: GREEN }}>{it ? "Profilo food" : "Food profile"}</div>
+          <h1 style={{ margin: "8px 0 0", fontSize: 38, fontWeight: 850, letterSpacing: "-0.05em", lineHeight: 1.02 }}>
+            {it ? "Come mangi, davvero?" : "How do you really eat?"}
           </h1>
-          <p style={{ margin: "12px 0 0", fontSize: 16.5, lineHeight: 1.4, color: "rgba(245,245,247,0.65)" }}>
-            {it ? "Sei situazioni, un minuto. Poi il feed è costruito su di te." : "Six situations, one minute. Then your feed is built around you."}
+          <p style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.4, color: "rgba(245,245,247,0.65)" }}>
+            {it
+              ? "Qualche domanda sulle tue abitudini. Ogni risposta cambia le domande dopo, e alla fine il feed mostra i piatti adatti a te."
+              : "A few questions about your habits. Each answer changes the next questions, and in the end your feed shows dishes that fit you."}
           </p>
         </motion.div>
         {mainButton(it ? "Iniziamo" : "Let's go", () => startQuestions(answers))}
@@ -517,27 +605,44 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
     const copy = question[lang] || {};
     const value = answers[question.id];
     const list = Array.isArray(value) ? value : [];
-    const isList = question.type !== "single";
+    const isList = ["photos", "veto", "grid", "multi"].includes(question.type);
     const enough = list.length >= (question.min || 0);
     let label = it ? "Avanti" : "Continue";
-    if (isList && list.length === 0 && question.noneLabel) label = question.noneLabel[lang];
-    else if (question.type === "photos") label = enough ? `${it ? "Avanti" : "Continue"} · ${list.length}` : it ? `Ancora ${question.min - list.length}` : `${question.min - list.length} more`;
-    const buttonColor = isList && list.length === 0 && question.noneLabel ? "#f5f5f7" : question.accent;
+    let enabled = true;
+    let color = question.accent;
+    if (isList) {
+      enabled = enough;
+      if (list.length === 0 && question.noneLabel) {
+        label = question.noneLabel[lang];
+        color = "#f5f5f7";
+      } else if (!enough) label = it ? `Ancora ${question.min - list.length}` : `${question.min - list.length} more`;
+    }
+    if (question.type === "city" && !String(value || "").trim()) {
+      label = it ? "Salta" : "Skip";
+      color = "#f5f5f7";
+    }
     return shell(
       <>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button type="button" onClick={goBack} aria-label="Back" className="no-accent-border" style={roundButton}>
             <ArrowLeft size={18} />
           </button>
           <div style={{ flex: 1 }}>
             <Progress total={visible.length} index={index} color={question.accent} />
           </div>
+          {index > 0 ? (
+            <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={restart} aria-label={it ? "Ricomincia" : "Start over"} className="no-accent-border" style={{ ...roundButton, width: "auto", padding: "0 12px", gap: 6, display: "flex", fontSize: 13, fontWeight: 800 }}>
+              <RotateCcw size={15} strokeWidth={2.5} />
+              {it ? "Da capo" : "Restart"}
+            </motion.button>
+          ) : null}
           {onSkip ? (
             <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={roundButton}>
               <X size={17} />
             </button>
           ) : null}
         </div>
+        <ProfileStrip chips={chips} it={it} />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={question.id}
@@ -547,30 +652,82 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             transition={SPRING}
             style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
           >
-            <h2 style={{ margin: "26px 0 0", fontSize: 31, fontWeight: 850, letterSpacing: "-0.045em", lineHeight: 1.06 }}>{copy.title}</h2>
-            {copy.hint ? <p style={{ margin: "9px 0 0", fontSize: 15, fontWeight: 650, color: question.accent }}>{copy.hint}</p> : null}
-            <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto", margin: "20px -6px 0", padding: "4px 6px 14px" }}>
+            <h2 style={{ margin: "18px 0 0", fontSize: 29, fontWeight: 850, letterSpacing: "-0.045em", lineHeight: 1.07 }}>{copy.title}</h2>
+            {copy.hint ? <p style={{ margin: "8px 0 0", fontSize: 14.5, fontWeight: 650, color: question.accent }}>{copy.hint}</p> : null}
+            <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto", margin: "16px -6px 0", padding: "4px 6px 14px" }}>
               {question.type === "photos" ? (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 9 }}>
                   {question.options.map((option, i) => (
-                    <PhotoTile key={option.value} option={option} label={option[lang]} photo={cravingPhotos[option.value]} selected={list.includes(option.value)} index={i} accent={question.accent} onClick={() => toggle(question.id, option.value)} />
+                    <PhotoTile key={option.value} option={option} lang={lang} photo={cravingPhotos[option.value]} selected={list.includes(option.value)} index={i} accent={question.accent} onClick={() => toggle(question.id, option.value)} />
                   ))}
                 </div>
               ) : question.type === "veto" ? (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
                   {question.options.map((option, i) => (
-                    <VetoTile key={option.value} option={option} label={option[lang]} selected={list.includes(option.value)} index={i} onClick={() => toggle(question.id, option.value)} />
+                    <VetoTile key={option.value} option={option} lang={lang} selected={list.includes(option.value)} index={i} onClick={() => toggle(question.id, option.value)} />
                   ))}
+                </div>
+              ) : question.type === "grid" ? (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
+                  {question.options.map((option, i) => (
+                    <GridOption
+                      key={option.value}
+                      option={option}
+                      lang={lang}
+                      index={i}
+                      accent={question.accent}
+                      selected={list.includes(option.value)}
+                      dimmed={Boolean(question.max && list.length >= question.max && !list.includes(option.value))}
+                      onClick={() => toggle(question.id, option.value, question.max)}
+                    />
+                  ))}
+                </div>
+              ) : question.type === "city" ? (
+                <div>
+                  {cities.length ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {cities.map((city, i) => {
+                        const selected = String(value || "").toLowerCase() === city.toLowerCase();
+                        return (
+                          <motion.button
+                            key={city}
+                            type="button"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ ...SPRING, delay: 0.04 + i * 0.04 }}
+                            whileTap={{ scale: 0.94 }}
+                            onClick={() => {
+                              hapticSelection();
+                              setAnswers((prev) => ({ ...prev, city: selected ? "" : city }));
+                            }}
+                            className="no-accent-border"
+                            style={{ height: 46, padding: "0 16px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: selected ? question.accent : "rgba(255,255,255,0.06)", border: `1.5px solid ${selected ? question.accent : "rgba(255,255,255,0.1)"}`, color: selected ? "#0b0b0c" : "#f5f5f7", fontSize: 15.5, fontWeight: 800, boxShadow: selected ? `0 10px 26px ${question.accent}55` : "none" }}
+                          >
+                            📍 {city}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                  <input
+                    type="text"
+                    value={cities.some((city) => city.toLowerCase() === String(value || "").toLowerCase()) ? "" : value || ""}
+                    onChange={(event) => setAnswers((prev) => ({ ...prev, city: event.target.value }))}
+                    placeholder={copy.placeholder}
+                    className="no-accent-border"
+                    style={{ marginTop: 14, width: "100%", height: 56, padding: "0 18px", borderRadius: 18, background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(255,255,255,0.12)", color: "#f5f5f7", fontSize: 17, fontWeight: 700, outline: "none" }}
+                  />
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {question.options.map((option, i) => (
-                    <SceneOption
+                    <RowOption
                       key={option.value}
                       option={option}
-                      label={option[lang]}
+                      lang={lang}
                       index={i}
                       multi={isList}
+                      accent={question.accent}
                       selected={isList ? list.includes(option.value) : value === option.value}
                       onClick={() => (isList ? toggle(question.id, option.value, question.max) : choose(question.id, option.value))}
                     />
@@ -580,7 +737,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             </div>
           </motion.div>
         </AnimatePresence>
-        {isList ? mainButton(label, () => goNext(), { enabled: enough, color: buttonColor }) : null}
+        {question.type !== "single" ? mainButton(label, () => goNext(), { enabled, color }) : null}
       </>
     );
   }
@@ -593,41 +750,73 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
       {extra}
     </div>
   );
-  const eyebrow = (text, color) => <div style={{ fontSize: 12, fontWeight: 850, letterSpacing: "0.12em", textTransform: "uppercase", color }}>{text}</div>;
-  const styleItems = [summary.goal, ...summary.moments, ...summary.sunday].filter(Boolean);
+  const eyebrow = (text, color) => <div style={{ fontSize: 11.5, fontWeight: 850, letterSpacing: "0.12em", textTransform: "uppercase", color }}>{text}</div>;
+  const chipRow = (items, tone = "neutral") => (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 9 }}>
+      {items.map((item, i) => (
+        <span
+          key={`${item.value}-${i}`}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            height: 32,
+            padding: "0 12px 0 9px",
+            borderRadius: 999,
+            background: tone === "no" ? `${RED}26` : "rgba(255,255,255,0.09)",
+            border: `1px solid ${tone === "no" ? `${RED}88` : "rgba(255,255,255,0.14)"}`,
+            color: tone === "no" ? "#ffc2c8" : "#f5f5f7",
+            fontSize: 13.5,
+            fontWeight: 750,
+            textDecoration: tone === "no" ? "line-through" : "none",
+          }}
+        >
+          <span style={{ fontSize: 15, textDecoration: "none" }}>{item.emoji}</span>
+          {item.short || item.label}
+        </span>
+      ))}
+    </div>
+  );
+  const groups = [
+    { key: "style", title: it ? "Come ti piace" : "How you like it", items: summary.followUps },
+    { key: "cooking", title: it ? "In cucina" : "In the kitchen", items: summary.cooking },
+    { key: "out", title: it ? "Quando esci o ordini" : "Going out or ordering", items: summary.out },
+    { key: "goals", title: it ? "In questo periodo" : "Right now", items: summary.goals },
+  ].filter((group) => group.items.length);
   return shell(
     <>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-        <div>
-          {eyebrow(it ? "Il tuo profilo food" : "Your food profile", GREEN)}
-          <div style={{ marginTop: 6, fontSize: 31, fontWeight: 850, letterSpacing: "-0.045em", lineHeight: 1.04 }}>{it ? "Ora ti conosciamo." : "Now we know you."}</div>
-        </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        {eyebrow(it ? "Il tuo profilo food" : "Your food profile", GREEN)}
         {onSkip && context === "settings" ? (
           <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={roundButton}>
             <X size={17} />
           </button>
         ) : null}
       </div>
-      <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", margin: "14px -18px 0", padding: "4px 18px 14px" }}>
+      <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", margin: "10px -18px 0", padding: "4px 18px 14px" }}>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} style={{ fontSize: 27, fontWeight: 850, letterSpacing: "-0.04em", lineHeight: 1.12 }}>
+          {summary.headline}
+        </motion.div>
+
         {/* Profile card */}
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={SPRING}
-          style={{ position: "relative", borderRadius: 28, padding: 18, overflow: "hidden", background: "linear-gradient(160deg, rgba(43,211,107,0.16), rgba(255,176,32,0.08) 55%, rgba(255,77,94,0.12))", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 24px 60px rgba(0,0,0,0.4)" }}
+          transition={{ ...SPRING, delay: 0.08 }}
+          style={{ marginTop: 16, position: "relative", borderRadius: 28, padding: 18, overflow: "hidden", background: "linear-gradient(160deg, rgba(43,211,107,0.15), rgba(255,176,32,0.08) 55%, rgba(255,77,94,0.12))", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 24px 60px rgba(0,0,0,0.4)" }}
         >
           {summary.loves.length ? (
             <>
-              {eyebrow(it ? "Ti fanno impazzire" : "Crazy about", "#FF8A95")}
-              <div className="scrollbar-hide" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "12px -18px 0", padding: "2px 18px 4px" }}>
+              {eyebrow(it ? "Mangeresti sempre" : "Could eat forever", "#FF8A95")}
+              <div className="scrollbar-hide" style={{ display: "flex", gap: 12, overflowX: "auto", margin: "11px -18px 0", padding: "2px 18px 4px" }}>
                 {summary.loves.map((item, i) => {
                   const color = TILE_COLORS[i % TILE_COLORS.length];
                   return (
-                    <motion.div key={item.value} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...SPRING, delay: 0.15 + i * 0.05 }} style={{ flex: "none", width: 66, textAlign: "center" }}>
-                      <div style={{ width: 62, height: 62, margin: "0 auto", borderRadius: 999, overflow: "hidden", border: `2.5px solid ${color}`, boxShadow: `0 6px 18px ${color}55`, background: color, display: "grid", placeItems: "center", color: "#0b0b0c" }}>
-                        {cravingPhotos[item.value] ? <img src={cravingPhotos[item.value]} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Icon name={item.icon} size={26} />}
+                    <motion.div key={item.value} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...SPRING, delay: 0.15 + i * 0.05 }} style={{ flex: "none", width: 68, textAlign: "center" }}>
+                      <div style={{ width: 62, height: 62, margin: "0 auto", borderRadius: 999, overflow: "hidden", border: `2.5px solid ${color}`, boxShadow: `0 6px 18px ${color}55`, background: `${color}33`, display: "grid", placeItems: "center", fontSize: 28 }}>
+                        {cravingPhotos[item.value] ? <img src={cravingPhotos[item.value]} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : item.emoji}
                       </div>
-                      <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</div>
+                      <div style={{ marginTop: 6, fontSize: 12, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</div>
                     </motion.div>
                   );
                 })}
@@ -635,41 +824,36 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             </>
           ) : null}
 
-          <div style={{ marginTop: 18 }}>{eyebrow(it ? "Mai nel piatto" : "Never on the plate", "#FF8A95")}</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
-            {summary.veto.length ? (
-              summary.veto.map((item) => (
-                <span key={item.value} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 34, padding: "0 12px 0 10px", borderRadius: 999, background: `${RED}2a`, border: `1px solid ${RED}99`, color: "#ffc2c8", fontSize: 14, fontWeight: 800, textDecoration: "line-through", textDecorationThickness: 2 }}>
-                  <Ban size={15} strokeWidth={2.6} color={RED} /> {item.label}
-                </span>
-              ))
-            ) : (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 34, padding: "0 13px", borderRadius: 999, background: `${GREEN}26`, border: `1px solid ${GREEN}88`, color: "#a6f3c4", fontSize: 14, fontWeight: 800 }}>
-                <Check size={15} strokeWidth={3} /> {it ? "Mangi di tutto" : "You eat everything"}
-              </span>
-            )}
-          </div>
+          <div style={{ marginTop: 16 }}>{eyebrow(it ? "Non ti va" : "Not for you", "#FF8A95")}</div>
+          {summary.dislikes.length ? chipRow(summary.dislikes, "no") : chipRow([{ value: "all", emoji: "👌", label: it ? "Ti va bene tutto" : "Fine with everything" }])}
 
-          {styleItems.length ? <div style={{ marginTop: 18 }}>{eyebrow(it ? "Il tuo stile" : "Your style", "#FFC85A")}</div> : null}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-            {styleItems.map((item, i) => (
-              <motion.div key={`${item.value}-${i}`} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: 0.25 + i * 0.05 }} style={{ display: "flex", alignItems: "center", gap: 11 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 11, flex: "none", display: "grid", placeItems: "center", background: item.color || GREEN, color: "#0b0b0c", boxShadow: `0 4px 14px ${item.color || GREEN}55` }}>
-                  <Icon name={item.icon} size={18} strokeWidth={2.5} />
-                </span>
-                <span style={{ fontSize: 15, fontWeight: 750, lineHeight: 1.25 }}>{item.label}</span>
-              </motion.div>
-            ))}
-          </div>
+          {groups.map((group) => (
+            <div key={group.key} style={{ marginTop: 16 }}>
+              {eyebrow(group.title, "#FFC85A")}
+              {chipRow(group.items)}
+            </div>
+          ))}
 
-          <button
-            type="button"
-            onClick={() => startQuestions(profile || {})}
-            className="no-accent-border"
-            style={{ marginTop: 16, height: 38, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.16)", color: "#f5f5f7", fontSize: 14, fontWeight: 800 }}
-          >
-            <Pencil size={14} /> {it ? "Cambia risposte" : "Change answers"}
-          </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => startQuestions(profile || {})}
+              className="no-accent-border"
+              style={{ height: 38, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.18)", color: "#f5f5f7", fontSize: 14, fontWeight: 800 }}
+            >
+              <Pencil size={14} /> {it ? "Cambia risposte" : "Change answers"}
+            </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={restart}
+              className="no-accent-border"
+              style={{ height: 38, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 7, background: "transparent", border: "1px solid rgba(255,255,255,0.18)", color: "rgba(245,245,247,0.8)", fontSize: 14, fontWeight: 800 }}
+            >
+              <RotateCcw size={14} /> {it ? "Ricomincia da zero" : "Start from scratch"}
+            </motion.button>
+          </div>
         </motion.div>
 
         {/* Dishes */}

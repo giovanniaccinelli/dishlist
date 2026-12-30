@@ -88,7 +88,7 @@ function cleanCityCandidate(value = "") {
 
 // "Via dei Giubbonari, 21, 00186 Roma RM, Italia" -> Roma
 // "401 Santa Monica Pier, Santa Monica, CA 90401, Stati Uniti" -> Santa Monica
-function parseCity(restaurant = {}) {
+export function parseCity(restaurant = {}) {
   const explicit = cleanCityCandidate(restaurant.city);
   if (explicit) return explicit;
   const parts = String(restaurant.address || "")

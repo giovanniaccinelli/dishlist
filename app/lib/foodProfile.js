@@ -26,7 +26,9 @@ const onlyDelivery = (a) => Array.isArray(a.places) && a.places.length === 1 && 
 const LOVE_ITEMS = {
   pasta: { emoji: "🍝", icon: "pasta", it: "Pasta", en: "Pasta", tags: ["pasta", "italian"], words: ["pasta", "spaghetti", "carbonara", "amatriciana", "lasagn", "gnocchi", "tagliatell", "rigatoni", "penne", "linguine", "fettuccine", "tortellini", "ravioli", "pesto", "cacio e pepe", "paccheri", "trofie", "orecchiette", "bucatini", "mezze maniche"] },
   pizza: { emoji: "🍕", icon: "pizza_napoletana", it: "Pizza", en: "Pizza", tags: ["italian"], words: ["pizza", "focaccia"] },
-  risotto: { emoji: "🍚", icon: "risotto", it: "Risotto", en: "Risotto", tags: ["italian"], words: ["risotto"] },
+  riso: { emoji: "🍚", icon: "rice_bowl", it: "Riso", en: "Rice", tags: [], words: ["risotto", "riso", "paella", "biryani", "fried rice", "cantonese", "nasi goreng", "arancin"] },
+  tagliere: { emoji: "🧀", icon: "board", it: "Salumi e formaggi", en: "Cured meats & cheese", tags: ["italian"], words: ["tagliere", "salumi", "prosciutto", "salame", "mortadella", "burrata", "mozzarella", "formaggi", "affettati"] },
+  mediorientale: { emoji: "🥙", icon: "kebab", it: "Mediorientale", en: "Middle Eastern", tags: ["ethnic"], words: ["kebab", "shawarma", "falafel", "hummus", "gyros", "souvlaki", "pita", "baba ganoush", "tabbouleh"] },
   carne: { emoji: "🥩", icon: "steak", it: "Carne", en: "Meat", tags: ["high protein"], words: ["bistecca", "tagliata", "pollo", "manzo", "arrosto", "filetto", "costata", "polpett", "salsiccia", "cotoletta", "brasato", "spezzatino", "agnello", "chicken", "steak", "fiorentina"] },
   pesce: { emoji: "🐟", icon: "fish", it: "Pesce", en: "Fish", tags: ["seafood"], words: ["pesce", "salmone", "tonno", "branzino", "orata", "merluzzo", "gamber", "vongole", "cozze", "polpo", "calamar", "baccalà", "spada", "scoglio"] },
   sushi: { emoji: "🍣", icon: "maki", it: "Sushi", en: "Sushi", tags: ["asian", "seafood"], words: ["sushi", "nigiri", "uramaki", "sashimi", "temaki", "hosomaki"] },
@@ -47,37 +49,25 @@ const LOVE_ITEMS = {
   brunch: { emoji: "🥞", icon: "pancakes", it: "Brunch", en: "Brunch", tags: ["aesthetic"], words: ["brunch", "pancake", "avocado toast", "benedict"] },
 };
 const loveList = (values) => values.map((value) => ({ value, ...LOVE_ITEMS[value] }));
-const LOVES_HOME = loveList(["pasta", "pizza", "carne", "pesce", "burger", "verdure", "insalate", "uova", "poke", "panini", "asiatico", "dolci"]);
-const LOVES_OUT = loveList(["pizza", "pasta", "sushi", "burger", "carne", "pesce", "poke", "asiatico", "messicano", "panini", "fritti", "insalate", "verdure", "dolci", "brunch"]);
-const LOVES_MIX = loveList(["pizza", "pasta", "sushi", "burger", "carne", "pesce", "poke", "asiatico", "messicano", "panini", "fritti", "insalate", "verdure", "dolci", "brunch"]);
+const LOVES_HOME = loveList(["pasta", "pizza", "riso", "carne", "pesce", "verdure", "legumi", "zuppe", "uova", "insalate", "burger", "panini", "poke", "asiatico", "indiano", "messicano", "tagliere", "dolci"]);
+const LOVES_OUT = loveList(["pizza", "pasta", "sushi", "burger", "carne", "pesce", "riso", "poke", "asiatico", "indiano", "messicano", "mediorientale", "panini", "fritti", "tagliere", "insalate", "dolci", "brunch"]);
+const LOVES_MIX = loveList(["pizza", "pasta", "riso", "sushi", "burger", "carne", "pesce", "poke", "asiatico", "indiano", "messicano", "mediorientale", "panini", "fritti", "tagliere", "insalate", "verdure", "legumi", "zuppe", "uova", "dolci", "brunch"]);
 const ALL_LOVES = loveList(Object.keys(LOVE_ITEMS));
 
 export function getAllLoveOptions() {
   return ALL_LOVES;
 }
 
-// Follow-ups on what you love. The first ones you picked get asked.
-const FOLLOW_UPS = [
-  { group: "pizza", match: ["pizza"] },
-  { group: "sushi", match: ["sushi"] },
-  { group: "pasta", match: ["pasta"] },
-  { group: "carne", match: ["carne"] },
-  { group: "pesce", match: ["pesce"] },
-  { group: "burger", match: ["burger"] },
-  { group: "light", match: ["insalate", "poke"] },
-];
+// Follow-ups on what you love: every category has its own (id "f_<category>").
+// The first ones you picked get asked.
+const FOLLOW_UP_GROUPS = Object.keys(LOVE_ITEMS);
 function followUpGroups(a) {
   const loves = Array.isArray(a.loves) ? a.loves : [];
-  const groups = [];
-  loves.forEach((value) => {
-    const found = FOLLOW_UPS.find((item) => item.match.includes(value));
-    if (found && !groups.includes(found.group)) groups.push(found.group);
-  });
-  return groups.slice(0, a.where === "mix" ? 1 : 2);
+  return loves.filter((value) => FOLLOW_UP_GROUPS.includes(value)).slice(0, a.where === "mix" ? 2 : 3);
 }
 const asksFollowUp = (group) => (a) => followUpGroups(a).includes(group);
 
-const FOLLOW_UP_IDS = ["f_pizza", "f_sushi", "f_pasta", "f_carne", "f_pesce", "f_burger", "f_light"];
+const FOLLOW_UP_IDS = FOLLOW_UP_GROUPS.map((group) => `f_${group}`);
 const isBasicCook = (a) => a.cookLevel === "basics" || a.cookLevel === "recipes";
 
 export const FOOD_PROFILE_QUESTIONS = [
@@ -153,8 +143,9 @@ export const FOOD_PROFILE_QUESTIONS = [
       { value: "classics", emoji: "🍝", icon: "pasta", it: "Carbonara, amatriciana, cacio e pepe", en: "Carbonara, amatriciana, cacio e pepe", short: { it: "Pasta romana", en: "Roman pasta" }, tags: ["comfort", "italian"], words: ["carbonara", "amatriciana", "cacio e pepe", "gricia"] },
       { value: "tomato", emoji: "🍅", icon: "tomato", it: "Al pomodoro", en: "Tomato sauce", short: { it: "Pasta al pomodoro", en: "Tomato pasta" }, tags: ["italian"], words: ["pomodoro", "sugo", "arrabbiata", "norma"] },
       { value: "ragu", emoji: "🍝", icon: "ragu", it: "Al ragù", en: "Ragù", short: { it: "Pasta al ragù", en: "Ragù pasta" }, tags: ["comfort"], words: ["rag\u00f9", "ragu", "bolognese"] },
-      { value: "fish", emoji: "🦐", icon: "shrimp", it: "Di pesce", en: "Seafood", short: { it: "Pasta di pesce", en: "Seafood pasta" }, tags: ["seafood"], words: ["vongole", "scoglio", "gamber", "tonno", "cozze"] },
+      { value: "fish", emoji: "🦐", icon: "pasta_mare", it: "Di pesce", en: "Seafood", short: { it: "Pasta di pesce", en: "Seafood pasta" }, tags: ["seafood"], words: ["vongole", "scoglio", "gamber", "tonno", "cozze"] },
       { value: "pesto", emoji: "🌿", icon: "basil", it: "Al pesto o con le verdure", en: "Pesto or vegetables", short: { it: "Pasta al pesto", en: "Pesto pasta" }, tags: ["fresh"], words: ["pesto", "zucchin", "verdure"] },
+      { value: "fresh", icon: "ravioli", it: "Fresca, ripiena, gnocchi", en: "Fresh, filled, gnocchi", short: { it: "Pasta fresca", en: "Fresh pasta" }, tags: ["italian"], words: ["tortellini", "ravioli", "gnocchi", "agnolotti", "cappelletti", "tortelli", "pici", "tagliatell", "fresca"] },
       { value: "baked", emoji: "🍝", icon: "lasagne", it: "Al forno, lasagne", en: "Baked, lasagne", short: { it: "Pasta al forno", en: "Baked pasta" }, tags: ["comfort"], words: ["lasagn", "al forno", "cannelloni"] },
     ],
   },
@@ -185,10 +176,11 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che pesce?", hint: "Anche più di una." },
     en: { title: "What kind of fish?", hint: "Pick as many as you like." },
     options: [
-      { value: "raw", emoji: "🍣", icon: "nigiri", it: "Crudo", en: "Raw", short: { it: "Pesce crudo", en: "Raw fish" }, words: ["crudo", "tartare", "carpaccio", "sushi", "sashimi"] },
-      { value: "cooked", emoji: "🐟", icon: "fish", it: "Al forno o alla griglia", en: "Baked or grilled", short: { it: "Pesce al forno", en: "Baked fish" }, tags: ["light"], words: ["al forno", "griglia", "salmone", "orata", "branzino", "spada"] },
-      { value: "fried", emoji: "🍤", icon: "fritto", it: "Fritto", en: "Fried", short: { it: "Frittura di pesce", en: "Fried fish" }, tags: ["fried"], words: ["fritto", "frittura", "calamar"] },
-      { value: "pasta", emoji: "🍝", icon: "shrimp", it: "Nella pasta", en: "In pasta", short: { it: "Pasta di pesce", en: "Seafood pasta" }, words: ["vongole", "scoglio", "gamber", "cozze"] },
+      { value: "raw", icon: "oyster", it: "Crudo", en: "Raw", sub: { it: "Tartare, carpaccio, ostriche", en: "Tartare, carpaccio, oysters" }, short: { it: "Pesce crudo", en: "Raw fish" }, words: ["crudo", "tartare", "carpaccio", "ostrich", "sashimi", "cruditè"] },
+      { value: "cooked", icon: "fish_grill", it: "Al forno o alla griglia", en: "Baked or grilled", sub: { it: "Orata, branzino, salmone, spada", en: "Sea bream, sea bass, salmon, swordfish" }, short: { it: "Pesce alla griglia", en: "Grilled fish" }, tags: ["light"], words: ["al forno", "griglia", "salmone", "orata", "branzino", "spada", "polpo", "baccalà"] },
+      { value: "fried", icon: "fritto_misto", it: "Fritto", en: "Fried", sub: { it: "Calamari, gamberi, frittura mista", en: "Squid, prawns, mixed fry" }, short: { it: "Frittura di pesce", en: "Fried fish" }, tags: ["fried"], words: ["fritto", "frittura", "calamar", "fish and chips"] },
+      { value: "pasta", icon: "pasta_mare", it: "Pasta e risotto di mare", en: "Seafood pasta and risotto", sub: { it: "Vongole, scoglio, risotto alla pescatora", en: "Clams, seafood, pescatora" }, short: { it: "Primi di mare", en: "Seafood pasta" }, words: ["vongole", "scoglio", "pescatora", "allo scoglio", "ai frutti di mare"] },
+      { value: "shell", icon: "mussels", it: "Cozze, vongole, crostacei", en: "Mussels, clams, shellfish", sub: { it: "Impepata, gamberoni, astice", en: "Mussels, king prawns, lobster" }, short: { it: "Frutti di mare", en: "Shellfish" }, tags: ["seafood"], words: ["cozze", "impepata", "vongole", "gamberon", "scampi", "astice", "aragosta", "crostacei"] },
     ],
   },
   {
@@ -208,18 +200,279 @@ export const FOOD_PROFILE_QUESTIONS = [
     ],
   },
   {
-    id: "f_light",
+    id: "f_riso",
     type: "multi",
     min: 1,
-    when: asksFollowUp("light"),
+    when: asksFollowUp("riso"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che riso?", hint: "Anche più di una." },
+    en: { title: "What kind of rice?", hint: "Pick as many as you like." },
+    options: [
+      { value: "risotto", icon: "risotto", it: "Risotto", en: "Risotto", words: ["risotto"] },
+      { value: "fried", icon: "fried_rice", it: "Riso saltato, alla cantonese", en: "Fried rice", short: { it: "Riso saltato", en: "Fried rice" }, tags: ["asian"], words: ["riso saltato", "cantonese", "fried rice", "nasi goreng", "riso al wok"] },
+      { value: "paella", icon: "paella", it: "Paella", en: "Paella", words: ["paella"] },
+      { value: "curry", icon: "biryani", it: "Con curry o biryani", en: "With curry or biryani", short: { it: "Riso e curry", en: "Rice & curry" }, tags: ["ethnic"], words: ["curry", "biryani", "riso basmati"] },
+      { value: "salad", icon: "rice_salad", it: "Insalata di riso", en: "Rice salad", tags: ["fresh"], words: ["insalata di riso"] },
+    ],
+  },
+  {
+    id: "f_poke",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("poke"),
     accent: "#2BD36B",
     weight: { tag: 2, word: 3 },
-    it: { title: "Insalate e poke: quando?", hint: "Anche più di una." },
-    en: { title: "Salads and poke: when?", hint: "Pick as many as you like." },
+    it: { title: "Poke con cosa?", hint: "Anche più di una." },
+    en: { title: "Poke with what?", hint: "Pick as many as you like." },
     options: [
-      { value: "lunch", emoji: "🕛", icon: "stopwatch", it: "A pranzo", en: "At lunch", short: { it: "Pranzi leggeri", en: "Light lunches" }, tags: ["light", "quick"] },
-      { value: "diet", emoji: "🏃", icon: "tape", it: "Quando sto a dieta", en: "When I'm on a diet", short: { it: "A dieta", en: "On a diet" }, tags: ["fit", "low carb"] },
-      { value: "always", emoji: "🥗", icon: "salad", it: "Sempre, mi piacciono", en: "Always, I like them", short: { it: "Ama il fresco", en: "Loves fresh food" }, tags: ["fresh"] },
+      { value: "salmon", icon: "salmon", it: "Salmone", en: "Salmon", short: { it: "Poke al salmone", en: "Salmon poke" }, words: ["salmone", "salmon"] },
+      { value: "tuna", icon: "tuna", it: "Tonno", en: "Tuna", short: { it: "Poke al tonno", en: "Tuna poke" }, words: ["tonno", "tuna"] },
+      { value: "chicken", icon: "drumstick", it: "Pollo", en: "Chicken", short: { it: "Poke al pollo", en: "Chicken poke" }, tags: ["high protein"], words: ["pollo", "chicken"] },
+      { value: "veg", icon: "avocado", it: "Veg, con tofu o avocado", en: "Veg, tofu or avocado", short: { it: "Poke veg", en: "Veggie poke" }, tags: ["veg"], words: ["tofu", "veg", "avocado", "edamame"] },
+    ],
+  },
+  {
+    id: "f_insalate",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("insalate"),
+    accent: "#2BD36B",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che insalata?", hint: "Anche più di una." },
+    en: { title: "What kind of salad?", hint: "Pick as many as you like." },
+    options: [
+      { value: "big", icon: "salad", it: "Insalatona da piatto unico", en: "A full-meal salad", sub: { it: "Con pollo, tonno, uova…", en: "With chicken, tuna, eggs…" }, short: { it: "Insalatone", en: "Big salads" }, tags: ["fit"], words: ["insalatona", "bowl", "pollo", "tonno", "uova"] },
+      { value: "caesar", icon: "caesar", it: "Caesar salad", en: "Caesar salad", words: ["caesar"] },
+      { value: "caprese", icon: "caprese", it: "Caprese", en: "Caprese", words: ["caprese", "mozzarella e pomodoro", "burrata"] },
+      { value: "cold", icon: "rice_salad", it: "Insalata di riso o pasta fredda", en: "Rice salad or cold pasta", short: { it: "Insalate di riso e pasta", en: "Rice & pasta salads" }, words: ["insalata di riso", "pasta fredda", "insalata di pasta", "farro"] },
+    ],
+  },
+  {
+    id: "f_verdure",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("verdure"),
+    accent: "#2BD36B",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che verdure?", hint: "Anche più di una." },
+    en: { title: "What kind of vegetables?", hint: "Pick as many as you like." },
+    options: [
+      { value: "grill", icon: "veg_grill", it: "Grigliate o al forno", en: "Grilled or roasted", short: { it: "Verdure grigliate", en: "Grilled veg" }, words: ["grigliat", "al forno", "arrost", "gratinat"] },
+      { value: "parmigiana", icon: "parmigiana", it: "Parmigiana", en: "Parmigiana", tags: ["comfort"], words: ["parmigiana"] },
+      { value: "stuffed", icon: "pepper", it: "Ripiene", en: "Stuffed", short: { it: "Verdure ripiene", en: "Stuffed veg" }, words: ["ripien", "farcit"] },
+      { value: "pan", icon: "wok_veg", it: "Saltate in padella o al wok", en: "Stir-fried", short: { it: "Verdure saltate", en: "Stir-fried veg" }, words: ["saltat", "padella", "wok", "trifolat"] },
+    ],
+  },
+  {
+    id: "f_legumi",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("legumi"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Legumi: come li mangi?", hint: "Anche più di una." },
+    en: { title: "Legumes: how do you eat them?", hint: "Pick as many as you like." },
+    options: [
+      { value: "pasta", icon: "bean_soup", it: "Pasta e fagioli, pasta e ceci", en: "Pasta with beans", short: { it: "Pasta e legumi", en: "Pasta & beans" }, tags: ["comfort"], words: ["pasta e fagioli", "pasta e ceci", "pasta e lenticchie", "pasta e piselli"] },
+      { value: "hummus", icon: "falafel", it: "Hummus e falafel", en: "Hummus and falafel", words: ["hummus", "falafel"] },
+      { value: "chili", icon: "chili", it: "Chili e burger di legumi", en: "Chili and bean burgers", short: { it: "Chili", en: "Chili" }, words: ["chili", "burger di ceci", "burger di legumi", "burger vegetal"] },
+      { value: "salad", icon: "beans", it: "In insalata", en: "In salads", short: { it: "Legumi in insalata", en: "Bean salads" }, tags: ["fresh"], words: ["insalata di ceci", "insalata di fagioli", "insalata di lenticchie", "insalata di legumi"] },
+    ],
+  },
+  {
+    id: "f_zuppe",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("zuppe"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che zuppe?", hint: "Anche più di una." },
+    en: { title: "What kind of soup?", hint: "Pick as many as you like." },
+    options: [
+      { value: "veg", icon: "veg_soup", it: "Minestrone e vellutate", en: "Minestrone and creamy soups", short: { it: "Minestrone e vellutate", en: "Veg soups" }, tags: ["light"], words: ["minestrone", "vellutat", "passato", "crema di"] },
+      { value: "broth", icon: "broth", it: "In brodo", en: "In broth", sub: { it: "Tortellini, cappelletti, pastina", en: "Tortellini, cappelletti, pastina" }, short: { it: "Zuppe in brodo", en: "Broths" }, words: ["brodo", "tortellini in brodo", "cappelletti", "pastina"] },
+      { value: "beans", icon: "bean_soup", it: "Di legumi", en: "With beans", sub: { it: "Lenticchie, ceci, ribollita", en: "Lentils, chickpeas, ribollita" }, short: { it: "Zuppe di legumi", en: "Bean soups" }, words: ["zuppa di", "lenticchie", "ceci", "fagioli", "ribollita", "farro"] },
+      { value: "asian", icon: "ramen", it: "Asiatiche", en: "Asian", sub: { it: "Ramen, pho, miso", en: "Ramen, pho, miso" }, short: { it: "Ramen e zuppe asiatiche", en: "Asian soups" }, tags: ["asian"], words: ["ramen", "pho", "miso", "udon", "tom yum"] },
+    ],
+  },
+  {
+    id: "f_uova",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("uova"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Uova: come le vuoi?", hint: "Anche più di una." },
+    en: { title: "Eggs: how do you like them?", hint: "Pick as many as you like." },
+    options: [
+      { value: "fried", icon: "egg", it: "Al tegamino o strapazzate", en: "Fried or scrambled", short: { it: "Uova al tegamino", en: "Fried eggs" }, tags: ["quick"], words: ["tegamino", "strapazzat", "occhio di bue", "scrambled", "fried egg"] },
+      { value: "frittata", icon: "frittata", it: "Frittata e omelette", en: "Frittata and omelette", words: ["frittat", "omelette"] },
+      { value: "shakshuka", icon: "shakshuka", it: "Shakshuka, uova in purgatorio", en: "Shakshuka", short: { it: "Shakshuka", en: "Shakshuka" }, words: ["shakshuka", "purgatorio"] },
+      { value: "benedict", icon: "benedict", it: "Uova Benedict", en: "Eggs Benedict", tags: ["aesthetic"], words: ["benedict", "poché", "pochè"] },
+    ],
+  },
+  {
+    id: "f_panini",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("panini"),
+    accent: "#FF7A1A",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che panini?", hint: "Anche più di una." },
+    en: { title: "What kind of sandwiches?", hint: "Pick as many as you like." },
+    options: [
+      { value: "panino", icon: "sandwich", it: "Panino farcito", en: "Filled roll", short: { it: "Panini", en: "Sandwiches" }, words: ["panino", "sandwich", "rosetta", "ciabatta"] },
+      { value: "schiacciata", icon: "focaccia", it: "Schiacciata e focaccia farcita", en: "Filled focaccia", short: { it: "Schiacciata", en: "Focaccia sandwiches" }, words: ["schiacciata", "focaccia farcita", "focaccia"] },
+      { value: "piadina", icon: "piadina", it: "Piadina", en: "Piadina", words: ["piadina", "crescione"] },
+      { value: "toast", icon: "toast", it: "Toast e tramezzini", en: "Toasties", short: { it: "Toast", en: "Toasties" }, tags: ["quick"], words: ["toast", "tramezzin", "club sandwich"] },
+      { value: "wrap", icon: "wrap", it: "Wrap", en: "Wraps", words: ["wrap"] },
+    ],
+  },
+  {
+    id: "f_asiatico",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("asiatico"),
+    accent: "#FF6FA5",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che cucina asiatica?", hint: "Anche più di una." },
+    en: { title: "Which Asian food?", hint: "Pick as many as you like." },
+    options: [
+      { value: "chinese", icon: "dumpling", it: "Cinese", en: "Chinese", sub: { it: "Ravioli, involtini, riso alla cantonese", en: "Dumplings, spring rolls, fried rice" }, short: { it: "Cinese", en: "Chinese" }, words: ["ravioli cinesi", "involtin", "cantonese", "dim sum", "anatra", "maiale in agrodolce", "pollo alle mandorle"] },
+      { value: "japanese", icon: "ramen", it: "Giapponese, oltre al sushi", en: "Japanese, beyond sushi", sub: { it: "Ramen, udon, gyoza", en: "Ramen, udon, gyoza" }, short: { it: "Ramen e giapponese", en: "Ramen & Japanese" }, words: ["ramen", "udon", "gyoza", "katsu", "donburi", "teriyaki", "okonomiyaki"] },
+      { value: "thai", icon: "noodles", it: "Thai", en: "Thai", sub: { it: "Pad thai, curry verde", en: "Pad thai, green curry" }, tags: ["spicy"], words: ["pad thai", "curry verde", "curry rosso", "tom yum", "thai"] },
+      { value: "korean", icon: "bibimbap", it: "Coreana", en: "Korean", sub: { it: "Bibimbap, pollo fritto, barbecue", en: "Bibimbap, fried chicken, barbecue" }, short: { it: "Coreano", en: "Korean" }, words: ["bibimbap", "bulgogi", "kimchi", "korean", "coreano", "tteokbokki"] },
+    ],
+  },
+  {
+    id: "f_indiano",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("indiano"),
+    accent: "#FF7A1A",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Indiano: cosa prendi?", hint: "Anche più di una." },
+    en: { title: "Indian: what do you get?", hint: "Pick as many as you like." },
+    options: [
+      { value: "curry", icon: "curry", it: "Curry", en: "Curry", sub: { it: "Tikka masala, korma, butter chicken", en: "Tikka masala, korma, butter chicken" }, words: ["curry", "tikka masala", "korma", "butter chicken", "masala", "vindaloo"] },
+      { value: "tandoori", icon: "tandoori", it: "Tandoori", en: "Tandoori", sub: { it: "Pollo cotto nel forno indiano", en: "Chicken from the clay oven" }, words: ["tandoori", "tikka"] },
+      { value: "biryani", icon: "biryani", it: "Biryani", en: "Biryani", words: ["biryani", "pulao"] },
+      { value: "naan", icon: "naan", it: "Naan e pane indiano", en: "Naan and Indian breads", short: { it: "Naan", en: "Naan" }, words: ["naan", "chapati", "paratha", "samosa", "pakora"] },
+    ],
+  },
+  {
+    id: "f_messicano",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("messicano"),
+    accent: "#FF7A1A",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Messicano: cosa prendi?", hint: "Anche più di una." },
+    en: { title: "Mexican: what do you get?", hint: "Pick as many as you like." },
+    options: [
+      { value: "tacos", icon: "taco", it: "Tacos", en: "Tacos", words: ["taco"] },
+      { value: "burrito", icon: "burrito", it: "Burrito e bowl", en: "Burritos and bowls", short: { it: "Burrito", en: "Burritos" }, words: ["burrito", "bowl"] },
+      { value: "nachos", icon: "nachos", it: "Nachos", en: "Nachos", words: ["nachos", "guacamole"] },
+      { value: "quesadilla", icon: "quesadilla", it: "Quesadilla e fajitas", en: "Quesadillas and fajitas", short: { it: "Quesadilla", en: "Quesadillas" }, words: ["quesadilla", "fajita", "enchilada"] },
+    ],
+  },
+  {
+    id: "f_mediorientale",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("mediorientale"),
+    accent: "#FF7A1A",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Mediorientale: cosa prendi?", hint: "Anche più di una." },
+    en: { title: "Middle Eastern: what do you get?", hint: "Pick as many as you like." },
+    options: [
+      { value: "kebab", icon: "kebab", it: "Kebab e shawarma", en: "Kebab and shawarma", short: { it: "Kebab", en: "Kebab" }, words: ["kebab", "shawarma", "döner", "doner"] },
+      { value: "falafel", icon: "falafel", it: "Hummus e falafel", en: "Hummus and falafel", tags: ["veg"], words: ["hummus", "falafel"] },
+      { value: "greek", icon: "gyros", it: "Greco: gyros e souvlaki", en: "Greek: gyros and souvlaki", short: { it: "Greco", en: "Greek" }, words: ["gyros", "souvlaki", "pita", "tzatziki", "moussaka"] },
+      { value: "meze", icon: "meze", it: "Meze da condividere", en: "Meze to share", short: { it: "Meze", en: "Meze" }, words: ["meze", "baba ganoush", "tabbouleh", "mutabal", "fattoush"] },
+    ],
+  },
+  {
+    id: "f_fritti",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("fritti"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che fritti?", hint: "Anche più di una." },
+    en: { title: "What kind of fried food?", hint: "Pick as many as you like." },
+    options: [
+      { value: "fish", icon: "fritto_misto", it: "Frittura di pesce", en: "Fried seafood", short: { it: "Frittura di pesce", en: "Fried seafood" }, words: ["frittura di pesce", "fritto misto", "calamar", "fish and chips"] },
+      { value: "arancini", icon: "arancino", it: "Supplì, arancini, crocchette", en: "Supplì, arancini, croquettes", short: { it: "Supplì e arancini", en: "Supplì & arancini" }, tags: ["italian"], words: ["supplì", "suppli", "arancin", "crocchett", "olive ascolane", "mozzarella in carrozza"] },
+      { value: "chicken", icon: "fried_chicken", it: "Pollo fritto", en: "Fried chicken", words: ["pollo fritto", "fried chicken", "nugget", "alette", "wings", "cotoletta"] },
+      { value: "fries", icon: "fries", it: "Patatine", en: "Fries", words: ["patatine", "fries", "chips"] },
+      { value: "tempura", icon: "tempura", it: "Tempura", en: "Tempura", tags: ["asian"], words: ["tempura"] },
+    ],
+  },
+  {
+    id: "f_tagliere",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("tagliere"),
+    accent: "#FF4D5E",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Sul tagliere cosa non manca?", hint: "Anche più di una." },
+    en: { title: "What's always on the board?", hint: "Pick as many as you like." },
+    options: [
+      { value: "salumi", icon: "salami", it: "Salumi", en: "Cured meats", sub: { it: "Crudo, salame, mortadella", en: "Prosciutto, salami, mortadella" }, words: ["prosciutto", "salame", "mortadella", "bresaola", "speck", "culatello", "salumi"] },
+      { value: "cheese", icon: "cheese", it: "Formaggi", en: "Cheese", words: ["formaggi", "pecorino", "parmigiano", "gorgonzola", "taleggio", "caciocavallo"] },
+      { value: "burrata", icon: "burrata", it: "Mozzarella e burrata", en: "Mozzarella and burrata", short: { it: "Burrata", en: "Burrata" }, words: ["mozzarella", "burrata", "stracciatella", "bufala"] },
+      { value: "wine", icon: "wine", it: "Tagliere misto col vino", en: "Mixed board with wine", short: { it: "Tagliere e vino", en: "Board & wine" }, words: ["tagliere", "aperitivo", "vino", "affettati"] },
+    ],
+  },
+  {
+    id: "f_dolci",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("dolci"),
+    accent: "#FF6FA5",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che dolci?", hint: "Anche più di una." },
+    en: { title: "What kind of desserts?", hint: "Pick as many as you like." },
+    options: [
+      { value: "spoon", icon: "tiramisu", it: "Al cucchiaio", en: "Spoon desserts", sub: { it: "Tiramisù, panna cotta", en: "Tiramisù, panna cotta" }, short: { it: "Dolci al cucchiaio", en: "Spoon desserts" }, words: ["tiramis", "panna cotta", "mousse", "crème brûlée", "creme brulee", "budino"] },
+      { value: "cakes", icon: "cake", it: "Torte e crostate", en: "Cakes and tarts", short: { it: "Torte", en: "Cakes" }, words: ["torta", "crostata", "cheesecake", "ciambella", "plumcake"] },
+      { value: "gelato", icon: "gelato", it: "Gelato", en: "Gelato", words: ["gelato", "sorbetto", "semifreddo"] },
+      { value: "pastry", icon: "cannolo", it: "Pasticceria", en: "Pastries", sub: { it: "Cannoli, bignè, sfogliatelle", en: "Cannoli, choux, sfogliatelle" }, words: ["cannol", "bignè", "sfogliatell", "babà", "maritozz", "pasticcin"] },
+      { value: "chocolate", icon: "chocolate", it: "Cioccolato", en: "Chocolate", words: ["cioccolat", "brownie", "fondente", "nutella", "chocolate"] },
+    ],
+  },
+  {
+    id: "f_colazione",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("colazione"),
+    accent: "#FFB020",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Che colazione?", hint: "Anche più di una." },
+    en: { title: "What kind of breakfast?", hint: "Pick as many as you like." },
+    options: [
+      { value: "sweet", icon: "croissant", it: "Cornetto e cappuccino", en: "Croissant and cappuccino", short: { it: "Cornetto e cappuccino", en: "Croissant & cappuccino" }, words: ["cornetto", "brioche", "croissant", "cappuccino"] },
+      { value: "savory", icon: "egg", it: "Salata, con uova o toast", en: "Savoury, eggs or toast", short: { it: "Colazione salata", en: "Savoury breakfast" }, words: ["uova", "toast", "bacon", "salata"] },
+      { value: "yogurt", icon: "yogurt", it: "Yogurt e granola", en: "Yogurt and granola", tags: ["fit"], words: ["yogurt", "granola", "porridge", "bowl"] },
+      { value: "pancakes", icon: "pancakes", it: "Pancake", en: "Pancakes", words: ["pancake", "waffle", "french toast"] },
+    ],
+  },
+  {
+    id: "f_brunch",
+    type: "multi",
+    min: 1,
+    when: asksFollowUp("brunch"),
+    accent: "#FF6FA5",
+    weight: { tag: 2, word: 3 },
+    it: { title: "Brunch: cosa prendi?", hint: "Anche più di una." },
+    en: { title: "Brunch: what do you get?", hint: "Pick as many as you like." },
+    options: [
+      { value: "pancakes", icon: "pancakes", it: "Pancake e french toast", en: "Pancakes and French toast", short: { it: "Pancake", en: "Pancakes" }, words: ["pancake", "french toast", "waffle"] },
+      { value: "avocado", icon: "avocado_toast", it: "Avocado toast", en: "Avocado toast", words: ["avocado toast", "avocado"] },
+      { value: "benedict", icon: "benedict", it: "Uova Benedict", en: "Eggs Benedict", words: ["benedict", "poché", "pochè"] },
+      { value: "bowl", icon: "yogurt", it: "Bowl, yogurt e frutta", en: "Bowls, yogurt and fruit", short: { it: "Bowl", en: "Bowls" }, tags: ["fit"], words: ["bowl", "yogurt", "açaí", "acai", "granola"] },
     ],
   },
   {
@@ -777,7 +1030,9 @@ const PHOTO_RULES = {
   dolci: { words: ["tiramisù", "tiramisu", "cheesecake", "torta", "gelato", "cannolo", "crostata"] },
   colazione: { words: ["cornetto", "brioche", "pancake", "porridge", "yogurt", "colazione"] },
   brunch: { words: ["avocado toast", "pancake", "benedict", "brunch"] },
-  risotto: { words: ["risotto"] },
+  riso: { words: ["risotto", "paella", "riso saltato", "riso", "biryani"] },
+  tagliere: { words: ["tagliere", "burrata", "salumi", "prosciutto", "formaggi", "mozzarella"] },
+  mediorientale: { words: ["kebab", "shawarma", "falafel", "hummus", "gyros", "souvlaki"] },
 };
 export function getCravingPhotoRule(value) {
   return PHOTO_RULES[value] || { words: getCravingWords(value) };

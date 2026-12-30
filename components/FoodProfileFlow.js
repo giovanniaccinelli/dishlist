@@ -272,10 +272,8 @@ function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
       )}
       <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
       <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 13.5, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 3, minWidth: 0 }}>
-          {photo ? <span style={{ flex: "none", display: "inline-grid" }}><OptionGlyph option={option} size={12} /></span> : null}
-          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{option[lang]}</span>
-        </span>
+        {photo ? <span style={{ display: "block", marginBottom: 3 }}><OptionGlyph option={option} size={13} /></span> : null}
+        <span style={{ display: "block", fontSize: photo ? 13 : undefined, letterSpacing: photo ? "-0.03em" : undefined }}>{option[lang]}</span>
       </span>
       <AnimatePresence>
         {selected ? (

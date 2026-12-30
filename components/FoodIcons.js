@@ -1066,6 +1066,762 @@ Object.assign(ICONS, {
     ),
 });
 
+// Follow-up dishes: fish, rice, world food, bakery, sweets.
+const PLATE = "#ECECEC";
+const plate = (rx = 21, ry = 11, cy = 31) => <ellipse cx="24" cy={cy} rx={rx} ry={ry} fill={PLATE} />;
+const NOODLE = "#F3C25A";
+Object.assign(ICONS, {
+  pasta_mare: (s) =>
+    svg(
+      <>
+        {plate()}
+        <ellipse cx="24" cy="29" rx="15" ry="8" fill={NOODLE} />
+        <path d="M11 29c4-4 7 3 11-1s7 3 11-1 4 1 4 1M13 32c4-3 7 2 11-1s7 2 10-1" stroke="#DDA43C" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        <path d="M12 25c1-4 6-5 8-2-1 3-6 4-8 2Z" fill="#2B2B48" />
+        <path d="M13 24.5c2-1 4-1 6-.5" stroke="#FF9A6B" strokeWidth="1.4" />
+        <path d="M27 21c3-2 7-1 8 2-2 2-6 2-8-2Z" fill="#E8DCC8" />
+        <path d="M28 21.5l5 1.5M29 20.5l3 2.5" stroke="#B9A88A" strokeWidth="0.9" />
+        <path d="M18 31c2-3 6-3 7 0-2 2-5 2-7 0Z" fill="#FF8A5B" />
+        <circle cx="31" cy="30" r="1.3" fill={BASIL} />
+        <circle cx="22" cy="27" r="1" fill={BASIL} />
+      </>,
+      s
+    ),
+  ravioli: (s) =>
+    svg(
+      <>
+        {plate()}
+        {[[15, 27], [26, 24], [22, 34], [33, 31]].map(([x, y], i) => (
+          <g key={i}>
+            <rect x={x - 6} y={y - 5} width="12" height="10" rx="2" fill="#F6D77A" stroke="#E2B44A" strokeWidth="1.2" strokeDasharray="1.6 1.2" />
+            <ellipse cx={x} cy={y} rx="3" ry="2.4" fill="#F9E6A8" />
+          </g>
+        ))}
+        <circle cx="29" cy="28" r="1.4" fill={BASIL} />
+      </>,
+      s
+    ),
+  oyster: (s) =>
+    svg(
+      <>
+        {plate(21, 11, 32)}
+        <path d="M7 28c2-7 10-11 17-9 6 2 9 7 7 12-3 6-14 7-20 4-3-2-5-4-4-7Z" fill="#8E8A80" />
+        <path d="M10 28c2-5 8-7 13-6 4 1 6 4 5 8-2 4-10 5-14 3-3-1-4-3-4-5Z" fill="#E9E4DA" />
+        <ellipse cx="18" cy="28" rx="5" ry="3" fill="#CFC4AE" />
+        <path d="M34 22c3 0 6 2 6 5s-2 4-5 4" fill="#FFE07A" />
+        <path d="M33 22c4-1 8 2 7 6" stroke="#E8B91E" strokeWidth="1.4" fill="none" />
+      </>,
+      s
+    ),
+  fish_grill: (s) =>
+    svg(
+      <>
+        {plate()}
+        <path d="M7 29c5-6 12-8 19-7 4 1 7 3 9 7-2 4-5 6-9 7-7 1-14-1-19-7Z" fill="#C9852E" />
+        <path d="M35 29l7-6v12Z" fill="#A86A1E" />
+        <path d="M15 24l3 10M21 23l3 12M27 23l3 11" stroke="#6B3A12" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="11" cy="27.5" r="1.4" fill="#2B1A0A" />
+        <path d="M33 36c3 0 6 1 7 4-3 1-6 0-7-4Z" fill="#FFE07A" />
+        <circle cx="13" cy="37" r="1.6" fill={BASIL} />
+      </>,
+      s
+    ),
+  fritto_misto: (s) =>
+    svg(
+      <>
+        <path d="M8 18h32L30 45h-12Z" fill="#E5E1D6" />
+        <path d="M8 18h32l-2 5H10Z" fill="#CFC8B8" />
+        <circle cx="16" cy="13" r="5.5" fill="none" stroke="#E9A54B" strokeWidth="3.6" />
+        <circle cx="29" cy="11" r="5" fill="none" stroke="#D78A2E" strokeWidth="3.4" />
+        <path d="M20 19c0-6 4-10 9-9 3 0 5 3 4 6" stroke="#F2B544" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M33 16l4-5M34 17l5-3" stroke="#FF8A5B" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M38 22c3 0 5 2 5 4" stroke="#FFE07A" strokeWidth="3" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  mussels: (s) =>
+    svg(
+      <>
+        {plate()}
+        {[[15, 28, -25], [27, 25, 15], [22, 35, 70], [33, 33, -40]].map(([x, y, r], i) => (
+          <g key={i} transform={`rotate(${r} ${x} ${y})`}>
+            <ellipse cx={x} cy={y} rx="7.5" ry="4" fill="#24233A" />
+            <ellipse cx={x + 1} cy={y} rx="5" ry="2.4" fill="#FF9A6B" />
+          </g>
+        ))}
+        <circle cx="25" cy="30" r="1.4" fill={BASIL} />
+        <circle cx="19" cy="23" r="1.1" fill={BASIL} />
+      </>,
+      s
+    ),
+  rice_bowl: (s) =>
+    svg(
+      <>
+        <path d="M30 4 22 20M38 6 27 21" stroke="#C99A62" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M8 22c0-5 7-9 16-9s16 4 16 9Z" fill="#FFFFFF" />
+        <g fill="#E6E2D8">
+          {[[14, 19], [19, 16], [25, 15], [30, 18], [21, 20], [27, 20], [34, 20]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.6" ry="0.9" />
+          ))}
+        </g>
+        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#3FB5FF" />
+        <path d="M5 22h38c0 2-.2 3-.6 4.5H5.6C5.2 25 5 24 5 22Z" fill="#1F8AD0" />
+        <path d="M14 33c3 2 6 2 10 0s7-2 10 0" stroke="#A8DCFF" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  fried_rice: (s) =>
+    svg(
+      <>
+        {plate()}
+        <ellipse cx="24" cy="28" rx="15" ry="8" fill="#F2C76A" />
+        <g fill="#FFF0B8">
+          {[[14, 27], [19, 24], [25, 25], [31, 27], [21, 30], [28, 31], [17, 30], [34, 25]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.6" ry="0.9" />
+          ))}
+        </g>
+        <g fill={GREEN}>
+          <circle cx="18" cy="27" r="1.4" />
+          <circle cx="29" cy="29" r="1.4" />
+          <circle cx="24" cy="23" r="1.2" />
+        </g>
+        <g fill="#FF8A5B">
+          <rect x="21" y="28" width="2.6" height="2" rx="0.6" />
+          <rect x="31" y="24" width="2.6" height="2" rx="0.6" />
+        </g>
+        <g fill="#FFD23F">
+          <circle cx="15" cy="24" r="1.4" />
+          <circle cx="26" cy="31" r="1.4" />
+        </g>
+      </>,
+      s
+    ),
+  paella: (s) =>
+    svg(
+      <>
+        <path d="M2 28h6M40 28h6" stroke="#3A3A44" strokeWidth="3.4" strokeLinecap="round" />
+        <ellipse cx="24" cy="29" rx="18" ry="11" fill="#3A3A44" />
+        <ellipse cx="24" cy="28" rx="15.5" ry="9" fill="#F2A93B" />
+        <path d="M14 26c1-3 5-4 7-2-1 3-5 4-7 2Z" fill="#FF7A4D" />
+        <path d="M26 31c1-3 5-4 7-2-1 3-5 4-7 2Z" fill="#FF7A4D" />
+        <ellipse cx="29" cy="24" rx="3.6" ry="2" fill="#24233A" />
+        <ellipse cx="18" cy="32" rx="3.6" ry="2" fill="#24233A" transform="rotate(20 18 32)" />
+        <path d="M33 30c2 0 4 1 4 3" stroke="#FFE07A" strokeWidth="2.6" strokeLinecap="round" />
+        <g fill={GREEN}>
+          <circle cx="23" cy="27" r="1.3" />
+          <circle cx="34" cy="26" r="1.2" />
+          <circle cx="12" cy="30" r="1.2" />
+        </g>
+      </>,
+      s
+    ),
+  rice_salad: (s) =>
+    svg(
+      <>
+        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#F4F6FA" opacity="0.9" />
+        <ellipse cx="24" cy="22" rx="19" ry="5.5" fill="#F7F1DE" />
+        <g fill="#E5483C">
+          <rect x="13" y="20" width="3" height="3" rx="0.6" />
+          <rect x="29" y="21" width="3" height="3" rx="0.6" />
+        </g>
+        <g fill="#FFD23F">
+          <rect x="20" y="18.5" width="3" height="3" rx="0.6" />
+          <rect x="33" y="19" width="2.6" height="2.6" rx="0.6" />
+        </g>
+        <g fill={GREEN}>
+          <circle cx="25" cy="22.5" r="1.4" />
+          <circle cx="17" cy="23" r="1.3" />
+        </g>
+        <circle cx="10" cy="22" r="1.4" fill="#2B2B33" />
+        <circle cx="37" cy="23" r="1.4" fill="#2B2B33" />
+        <path d="M33 4 26 21" stroke="#B5B5BE" strokeWidth="2.4" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  salmon: (s) =>
+    svg(
+      <>
+        <path d="M6 30c2-9 12-15 24-14 8 1 13 5 12 10-1 6-9 11-20 11-10 0-17-2-16-7Z" fill="#FF8A5B" />
+        <path d="M14 22c2 4 2 10 0 14M21 19c3 5 3 12 0 17M29 18c3 5 3 12 0 18M36 20c2 4 2 9 0 13" stroke="#FFC9AE" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <path d="M6 30c1 4 7 7 16 7 11 0 19-5 20-11-6 6-24 8-36 4Z" fill="#E9683C" />
+      </>,
+      s
+    ),
+  tuna: (s) =>
+    svg(
+      <>
+        {[12, 21, 30].map((x, i) => (
+          <g key={x}>
+            <rect x={x - 3} y={14 + (i % 2) * 3} width="11" height="20" rx="2.5" fill="#C9304A" />
+            <rect x={x - 3} y={14 + (i % 2) * 3} width="2.6" height="20" rx="1.2" fill="#8A1C2E" />
+            <path d={`M${x + 1} ${18 + (i % 2) * 3}l4 3M${x + 1} ${24 + (i % 2) * 3}l4 3`} stroke="#E8607A" strokeWidth="1.2" />
+          </g>
+        ))}
+        <circle cx="38" cy="36" r="3" fill={GREEN} />
+      </>,
+      s
+    ),
+  caesar: (s) =>
+    svg(
+      <>
+        <path d="M5 24h38c0 10-8 18-19 18S5 34 5 24Z" fill="#F4F1EA" />
+        <path d="M9 22c0-6 5-10 10-9 1-4 8-5 11-1 5-1 9 3 9 8" fill="#7CC36A" />
+        <path d="M14 20c2-3 5-4 8-3M27 17c3 0 6 2 7 5" stroke="#B4E09A" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <rect x="15" y="19" width="6" height="5" rx="1.2" fill="#F2C76A" />
+        <rect x="27" y="20" width="5" height="4.5" rx="1.2" fill="#F2C76A" />
+        <path d="M21 22c2-2 5-2 6 0-1 2-5 2-6 0Z" fill="#E0A35C" />
+        <path d="M10 24c4-1 7 1 11 0s9 1 12 0 6 1 7 0" stroke="#FFF7E0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  caprese: (s) =>
+    svg(
+      <>
+        {plate()}
+        {[[12, 30, 0], [19, 26, 1], [26, 31, 0], [33, 27, 1], [37, 33, 0]].map(([x, y, t], i) => (
+          <circle key={i} cx={x} cy={y} r="5.5" fill={t ? "#E5483C" : "#FFFFFF"} stroke={t ? "#C9302C" : "#E6E2D8"} strokeWidth="1" />
+        ))}
+        <ellipse cx="20" cy="33" rx="3" ry="1.6" fill={BASIL} transform="rotate(-20 20 33)" />
+        <ellipse cx="31" cy="24" rx="3" ry="1.6" fill={BASIL} transform="rotate(25 31 24)" />
+      </>,
+      s
+    ),
+  veg_grill: (s) =>
+    svg(
+      <>
+        {plate()}
+        <ellipse cx="17" cy="28" rx="10" ry="4.5" fill="#6B3A8E" transform="rotate(-12 17 28)" />
+        <ellipse cx="17" cy="28" rx="8" ry="3" fill="#E9D7A8" transform="rotate(-12 17 28)" />
+        <ellipse cx="30" cy="32" rx="10" ry="4" fill="#3E8A2E" transform="rotate(10 30 32)" />
+        <ellipse cx="30" cy="32" rx="8.4" ry="2.8" fill="#D4E8A0" transform="rotate(10 30 32)" />
+        <path d="M30 22c3-3 8-2 10 1-2 3-7 3-10-1Z" fill="#E5483C" />
+        <path d="M12 26l2 4M17 25l2 4M22 24l2 4M26 30l2 4M31 30l2 4M36 31l2 4" stroke="#5A3A1A" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      </>,
+      s
+    ),
+  parmigiana: (s) =>
+    svg(
+      <>
+        <rect x="5" y="16" width="38" height="24" rx="4" fill="#E9E4DA" />
+        <rect x="8" y="19" width="32" height="18" rx="2.5" fill="#C9302C" />
+        <path d="M8 25h32M8 31h32" stroke="#6B3A8E" strokeWidth="2.4" />
+        <path d="M8 22c4 2 8-1 12 1s8-1 12 1 6 0 8 0" stroke="#FFF3D6" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <ellipse cx="18" cy="21" rx="3" ry="1.6" fill={BASIL} />
+        <ellipse cx="31" cy="20.5" rx="3" ry="1.6" fill={BASIL} />
+      </>,
+      s
+    ),
+  wok_veg: (s) =>
+    svg(
+      <>
+        <path d="M37 24h9" stroke="#3A3A44" strokeWidth="4" strokeLinecap="round" />
+        <path d="M3 22h36c0 10-8 17-18 17S3 32 3 22Z" fill="#2B2B33" />
+        <ellipse cx="21" cy="22" rx="18" ry="5" fill="#3A3A44" />
+        <circle cx="13" cy="21" r="3" fill="#239A4A" />
+        <rect x="18" y="18" width="7" height="3" rx="1.5" fill="#E5483C" transform="rotate(-20 21 19)" />
+        <rect x="24" y="21" width="7" height="3" rx="1.5" fill="#FFD23F" transform="rotate(15 27 22)" />
+        <circle cx="31" cy="20" r="2.4" fill="#3ED36C" />
+        <path d="M17 12c-2-2 2-4 0-6M25 12c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  falafel: (s) =>
+    svg(
+      <>
+        {plate()}
+        <ellipse cx="17" cy="29" rx="9" ry="5" fill="#F2E3B8" />
+        <path d="M11 29c3-2 9-2 12 0" stroke="#D9B270" strokeWidth="1.6" fill="none" />
+        <circle cx="16" cy="28" r="1" fill="#E5483C" />
+        {[[29, 25], [35, 30], [28, 33]].map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="4.6" fill="#8E5A1E" />
+            <circle cx={x - 1.2} cy={y - 1.2} r="1.4" fill="#B98A3E" />
+            <circle cx={x + 1.6} cy={y + 1} r="0.9" fill="#5E8A2E" />
+          </g>
+        ))}
+      </>,
+      s
+    ),
+  bean_soup: (s) =>
+    svg(
+      <>
+        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
+        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#B5652E" />
+        <g fill="#7A3A1A">
+          <ellipse cx="16" cy="19.5" rx="2" ry="1.2" />
+          <ellipse cx="25" cy="21" rx="2" ry="1.2" />
+          <ellipse cx="31" cy="19" rx="2" ry="1.2" />
+        </g>
+        <g fill={NOODLE}>
+          <rect x="19" y="18" width="4" height="1.8" rx="0.9" />
+          <rect x="28" y="21.5" width="4" height="1.8" rx="0.9" />
+        </g>
+        <path d="M11 20.5c2 .5 3 .5 4 0" stroke="#C8E8A0" strokeWidth="1.4" />
+        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  veg_soup: (s) =>
+    svg(
+      <>
+        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
+        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#7CB83A" />
+        <path d="M14 19c3 2 7 2 10 0s7-2 10 0" stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.8" />
+        <circle cx="30" cy="21" r="1.4" fill="#E5483C" />
+        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  broth: (s) =>
+    svg(
+      <>
+        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
+        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#E9B44C" />
+        {[[15, 19.5], [22, 21], [29, 19], [34, 21]].map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="2.4" fill="#F9E6A8" stroke="#E2B44A" strokeWidth="0.8" />
+            <circle cx={x} cy={y} r="0.8" fill="#E2B44A" />
+          </g>
+        ))}
+        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  ramen: (s) =>
+    svg(
+      <>
+        <path d="M31 3 23 21M39 5 28 22" stroke="#C99A62" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#2B2B33" />
+        <ellipse cx="24" cy="22" rx="19" ry="5" fill="#E9B44C" />
+        <path d="M10 22c3-2 5 2 8 0s5 2 8 0" stroke={NOODLE} strokeWidth="1.8" fill="none" />
+        <circle cx="30" cy="21" r="3.4" fill="#FFFFFF" />
+        <circle cx="30" cy="21" r="1.7" fill="#FFB020" />
+        <ellipse cx="19" cy="21.5" rx="3.4" ry="1.8" fill="#E8B4A0" />
+        <rect x="35" y="17" width="4" height="7" rx="1" fill="#1E2A1E" />
+        <path d="M12 26c2 0 3-1 4-1" stroke={GREEN} strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M8 31h32" stroke="#E5483C" strokeWidth="2" strokeDasharray="3 2" />
+      </>,
+      s
+    ),
+  frittata: (s) =>
+    svg(
+      <>
+        {plate()}
+        <path d="M24 30 8 26c1-7 8-11 16-11 9 0 16 5 16 12Z" fill="#F6C44A" />
+        <path d="M24 30 8 26v4l16 4 16-3v-4Z" fill="#D99A2E" />
+        <circle cx="16" cy="22" r="1.6" fill={GREEN} />
+        <circle cx="28" cy="20" r="1.6" fill="#E5483C" />
+        <circle cx="33" cy="25" r="1.4" fill={GREEN} />
+        <circle cx="22" cy="25" r="1.2" fill="#B9752C" />
+      </>,
+      s
+    ),
+  shakshuka: (s) =>
+    svg(
+      <>
+        <path d="M40 28h6" stroke="#3A3A44" strokeWidth="3.6" strokeLinecap="round" />
+        <ellipse cx="22" cy="29" rx="19" ry="12" fill="#2B2B33" />
+        <ellipse cx="22" cy="28" rx="16" ry="9.5" fill="#D9442E" />
+        {[[15, 26], [27, 24], [22, 32]].map(([x, y], i) => (
+          <g key={i}>
+            <ellipse cx={x} cy={y} rx="5" ry="3.6" fill="#FFFFFF" />
+            <circle cx={x} cy={y} r="2" fill="#FFB020" />
+          </g>
+        ))}
+        <circle cx="31" cy="30" r="1.2" fill={GREEN} />
+        <circle cx="10" cy="31" r="1.2" fill={GREEN} />
+      </>,
+      s
+    ),
+  benedict: (s) =>
+    svg(
+      <>
+        {plate()}
+        <ellipse cx="24" cy="31" rx="12" ry="5" fill="#E9A54B" />
+        <ellipse cx="24" cy="28" rx="11" ry="4" fill="#E87D8B" />
+        <path d="M14 26c0-5 4-8 10-8s10 3 10 8c0 2-4 3-10 3s-10-1-10-3Z" fill="#FFFFFF" />
+        <path d="M14 25c3 3 6 0 9 2s7-1 11 0c-1-3-4-5-10-5s-9 1-10 3Z" fill="#FFC531" />
+        <circle cx="21" cy="21" r="0.9" fill={GREEN} />
+        <circle cx="27" cy="22" r="0.9" fill={GREEN} />
+      </>,
+      s
+    ),
+  piadina: (s) =>
+    svg(
+      <>
+        <path d="M4 30c0-9 9-16 20-16s20 7 20 16Z" fill="#F2DDA8" />
+        <g fill="#D9B270">
+          <circle cx="13" cy="24" r="1.3" />
+          <circle cx="22" cy="19" r="1.3" />
+          <circle cx="32" cy="22" r="1.3" />
+          <circle cx="37" cy="27" r="1.1" />
+        </g>
+        <path d="M4 30h40c0 3-2 5-5 5H9c-3 0-5-2-5-5Z" fill="#E9C38A" />
+        <path d="M6 30c3-2 6 1 9 0s6-2 9 0 6-2 9 0 6 1 9 0" stroke="#E87D8B" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M8 31c4 1 8-1 12 0s9-1 13 0" stroke={GREEN} strokeWidth="2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  toast: (s) =>
+    svg(
+      <>
+        <path d="M8 18c0-6 4-10 9-10 3 0 5 1 7 3 2-2 4-3 7-3 5 0 9 4 9 10l-2 4v18H10V22Z" fill="#E9A54B" />
+        <path d="M12 21c0-4 3-8 7-8 2 0 4 1 5 3 1-2 3-3 5-3 4 0 7 4 7 8v17H12Z" fill="#F7DDA4" />
+        <path d="M12 27h24v3H12Z" fill="#FFC531" />
+        <path d="M12 30h24v3H12Z" fill="#E87D8B" />
+      </>,
+      s
+    ),
+  focaccia: (s) =>
+    svg(
+      <>
+        <path d="M4 22c0-4 4-7 10-7h20c6 0 10 3 10 7v4H4Z" fill="#E9A54B" />
+        <g fill="#C9712E">
+          {[[11, 19], [19, 18], [27, 19], [35, 18]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.3" />
+          ))}
+        </g>
+        <path d="M4 26h40v3H4Z" fill={GREEN} />
+        <path d="M4 29h40v3.5H4Z" fill="#E87D8B" />
+        <path d="M4 32.5h40v2.5H4Z" fill="#FFF3D6" />
+        <path d="M4 35h40v2c0 3-3 5-6 5H10c-3 0-6-2-6-5Z" fill="#E9A54B" />
+      </>,
+      s
+    ),
+  dumpling: (s) =>
+    svg(
+      <>
+        <ellipse cx="24" cy="34" rx="21" ry="9" fill="#C99A62" />
+        <ellipse cx="24" cy="33" rx="18" ry="7" fill="#E0BC86" />
+        {[[15, 28], [27, 26], [22, 34]].map(([x, y], i) => (
+          <g key={i}>
+            <path d={`M${x - 8} ${y + 2}c0-6 4-9 8-9s8 3 8 9Z`} fill="#F7F1DE" />
+            <path d={`M${x - 4} ${y - 4}l1 2M${x} ${y - 6}v2.4M${x + 4} ${y - 4}l-1 2`} stroke="#DCD3C2" strokeWidth="1.3" strokeLinecap="round" />
+          </g>
+        ))}
+      </>,
+      s
+    ),
+  bibimbap: (s) =>
+    svg(
+      <>
+        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#3A3A44" />
+        <ellipse cx="24" cy="22" rx="19" ry="6" fill="#F7F1DE" />
+        <path d="M24 22 9 20c2-3 6-4 10-4Z" fill="#E87D2E" />
+        <path d="M24 22 19 16c4-1 8-1 11 0Z" fill={GREEN} />
+        <path d="M24 22 30 16c4 1 7 2 9 4Z" fill="#8E4A1E" />
+        <path d="M24 22l15-2c1 2 1 4 0 5Z" fill="#E5483C" />
+        <path d="M24 22 9 24c-1-1-1-3 0-4Z" fill="#FFD23F" />
+        <circle cx="24" cy="22" r="3.6" fill="#FFFFFF" />
+        <circle cx="24" cy="22" r="1.8" fill="#FFB020" />
+      </>,
+      s
+    ),
+  tandoori: (s) =>
+    svg(
+      <>
+        {plate()}
+        <path d="M28 20c5 5 4 12-2 16-7 5-15 4-18-1s0-12 6-16c5-3 10-4 14 1Z" fill="#D9442E" />
+        <path d="M14 24c3-1 6-1 8 1M12 30c4-1 8 0 11 2" stroke="#8A1C15" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <path d="M27 21l9-8" stroke="#F4EEE4" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="37" cy="11" r="2.8" fill="#F4EEE4" />
+        <path d="M34 34c3 0 6 1 7 3-3 2-6 1-7-3Z" fill="#C9E07A" />
+        <circle cx="31" cy="38" r="1.4" fill={GREEN} />
+      </>,
+      s
+    ),
+  biryani: (s) =>
+    svg(
+      <>
+        <path d="M6 24h36c0 10-8 18-18 18S6 34 6 24Z" fill="#C9852E" />
+        <path d="M8 24c0-8 7-13 16-13s16 5 16 13Z" fill="#F6D27A" />
+        <g fill="#FFFFFF">
+          {[[15, 20], [20, 16], [27, 15], [32, 19], [23, 21], [29, 22]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.7" ry="0.9" />
+          ))}
+        </g>
+        <g fill="#E07B1F">
+          {[[18, 22], [25, 18], [34, 22]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.7" ry="0.9" />
+          ))}
+        </g>
+        <circle cx="21" cy="18" r="1.3" fill={GREEN} />
+        <path d="M29 17c2-1 4 0 4 2" stroke="#8E4A1E" strokeWidth="2" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  naan: (s) =>
+    svg(
+      <>
+        <path d="M8 12c8-6 26-4 32 6 5 9-1 22-14 23C12 42 4 32 5 22c0-4 1-8 3-10Z" fill="#F2D49A" />
+        <g fill="#C9852E">
+          {[[15, 17, 4], [26, 14, 3], [33, 22, 3.6], [18, 30, 3.6], [29, 33, 2.6], [11, 24, 2.4]].map(([x, y, r], i) => (
+            <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.7} />
+          ))}
+        </g>
+        <g fill={GREEN}>
+          <circle cx="22" cy="23" r="1" />
+          <circle cx="27" cy="26" r="1" />
+          <circle cx="16" cy="23" r="0.9" />
+        </g>
+      </>,
+      s
+    ),
+  burrito: (s) =>
+    svg(
+      <>
+        <path d="M10 38 30 8c4-2 10 2 10 6L20 44c-4 2-11-1-10-6Z" fill="#F2DDA8" />
+        <ellipse cx="35" cy="11" rx="6" ry="4.5" transform="rotate(35 35 11)" fill="#E9C38A" />
+        <ellipse cx="35" cy="11" rx="4.4" ry="3" transform="rotate(35 35 11)" fill="#8E4A1E" />
+        <circle cx="34" cy="10" r="1.2" fill={GREEN} />
+        <circle cx="37" cy="12" r="1" fill="#E5483C" />
+        <circle cx="33" cy="12.5" r="0.9" fill="#FFF3D6" />
+        <path d="M14 30 28 34M18 24l13 4" stroke="#E0C48E" strokeWidth="1.4" />
+        <path d="M12 34 24 42 22 45 10 38Z" fill="#E5E1D6" />
+      </>,
+      s
+    ),
+  nachos: (s) =>
+    svg(
+      <>
+        {plate(21, 10, 33)}
+        {[[13, 28, -20], [22, 24, 10], [31, 27, 40], [19, 33, 60], [30, 34, -10]].map(([x, y, r], i) => (
+          <path key={i} d={`M${x} ${y - 7}l7 11h-14Z`} fill={i % 2 ? "#F2B544" : "#FFC85A"} transform={`rotate(${r} ${x} ${y})`} />
+        ))}
+        <path d="M14 27c3 2 6-1 9 1s6-1 10 1" stroke="#FFD23F" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+        <circle cx="21" cy="30" r="1.6" fill={GREEN} />
+        <circle cx="28" cy="28" r="1.4" fill="#E5483C" />
+      </>,
+      s
+    ),
+  quesadilla: (s) =>
+    svg(
+      <>
+        {plate()}
+        {[[14, 28, -10], [30, 26, 25], [24, 35, 85]].map(([x, y, r], i) => (
+          <g key={i} transform={`rotate(${r} ${x} ${y})`}>
+            <path d={`M${x - 9} ${y + 4}h18L${x} ${y - 8}Z`} fill="#F2C76A" />
+            <path d={`M${x - 7} ${y + 4}h14`} stroke="#FFD23F" strokeWidth="2.6" />
+            <path d={`M${x - 3} ${y - 1}l2 2M${x + 2} ${y - 3}l1 3`} stroke="#D99A2E" strokeWidth="1.2" />
+          </g>
+        ))}
+      </>,
+      s
+    ),
+  kebab: (s) =>
+    svg(
+      <>
+        <path d="M24 3v42" stroke="#8B8B96" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M15 8h18l-2 30H17Z" fill="#9A5A2E" />
+        <path d="M15 8h6l-1 30h-3Z" fill="#7A3E1F" />
+        <path d="M16 15h17M16 22h16M17 29h15" stroke="#C9852E" strokeWidth="2" />
+        <path d="M31 12c4 2 6 6 6 10" stroke="#E9A54B" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <rect x="14" y="39" width="20" height="3" rx="1.5" fill="#B5B5BE" />
+      </>,
+      s
+    ),
+  gyros: (s) =>
+    svg(
+      <>
+        <path d="M8 38c0-12 7-24 16-24s16 12 16 24Z" fill="#F2DDA8" />
+        <path d="M13 34c1-8 5-15 11-15s10 7 11 15" fill="#9A5A2E" />
+        <path d="M15 30c2-4 5-6 9-6s7 2 9 6" stroke="#FFFFFF" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <circle cx="19" cy="27" r="1.6" fill="#E5483C" />
+        <circle cx="28" cy="26" r="1.6" fill="#E5483C" />
+        <path d="M20 23l2-3M26 22l1-3" stroke={GREEN} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M8 38h32c0 3-2 5-5 5H13c-3 0-5-2-5-5Z" fill="#E9C38A" />
+        <path d="M30 18l5-5" stroke="#FFC531" strokeWidth="2.6" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  meze: (s) =>
+    svg(
+      <>
+        <rect x="3" y="14" width="42" height="26" rx="6" fill="#C9852E" />
+        <circle cx="13" cy="22" r="6" fill="#F4F1EA" />
+        <circle cx="13" cy="22" r="4.2" fill="#F2E3B8" />
+        <circle cx="13" cy="22" r="1.2" fill="#C9302C" />
+        <circle cx="26" cy="22" r="6" fill="#F4F1EA" />
+        <circle cx="26" cy="22" r="4.2" fill="#7CB83A" />
+        <circle cx="37" cy="22" r="5" fill="#F4F1EA" />
+        <circle cx="37" cy="22" r="3.4" fill="#5E7A2E" />
+        <path d="M9 33h30" stroke="#F2DDA8" strokeWidth="5" strokeLinecap="round" />
+        <path d="M14 33h4M24 33h4" stroke="#D9B270" strokeWidth="1.2" />
+      </>,
+      s
+    ),
+  arancino: (s) =>
+    svg(
+      <>
+        {plate(18, 8, 38)}
+        <path d="M24 6c6 6 13 15 13 22a13 13 0 0 1-26 0c0-7 7-16 13-22Z" fill="#E9A54B" />
+        <path d="M24 6c6 6 13 15 13 22 0 3-1 6-3 8" stroke="#C9712E" strokeWidth="1.6" fill="none" />
+        <g fill="#C9712E">
+          {[[19, 22], [27, 18], [22, 30], [30, 28], [17, 33]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.1" />
+          ))}
+        </g>
+        <path d="M21 16c-2 3-3 6-3 9" stroke="#FFD27A" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  fried_chicken: (s) =>
+    svg(
+      <>
+        <path d="M10 18h28l-4 26H14Z" fill="#E5483C" />
+        <path d="M14 18v26M20 18v26M28 18v26M34 18v26" stroke="#FFFFFF" strokeWidth="2.4" />
+        <path d="M11 18c-1-6 4-10 9-8 2-5 9-5 11 0 5-1 9 3 7 8Z" fill="#D78A2E" />
+        <g fill="#B9661E">
+          {[[16, 13], [24, 11], [31, 14], [20, 16], [28, 17]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.3" />
+          ))}
+        </g>
+        <path d="M33 8l5-5" stroke="#F4EEE4" strokeWidth="3" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  tempura: (s) =>
+    svg(
+      <>
+        {plate(21, 9, 35)}
+        {[[13, 28, -30], [24, 25, -10], [34, 29, 20]].map(([x, y, r], i) => (
+          <g key={i} transform={`rotate(${r} ${x} ${y})`}>
+            <path d={`M${x - 3} ${y + 10}c-2-8 0-17 3-19 3 2 5 11 3 19Z`} fill="#F7D488" />
+            <path d={`M${x - 2} ${y + 3}l-3 1M${x + 2} ${y}l3-1M${x - 2} ${y - 3}l-3 1`} stroke="#FFE9B0" strokeWidth="1.6" strokeLinecap="round" />
+            <path d={`M${x} ${y + 10}l-2 4h4Z`} fill="#FF7A4D" />
+          </g>
+        ))}
+      </>,
+      s
+    ),
+  board: (s) =>
+    svg(
+      <>
+        <rect x="3" y="15" width="38" height="25" rx="5" fill="#B9752C" />
+        <circle cx="43" cy="27" r="3" fill="none" stroke="#B9752C" strokeWidth="2.4" />
+        {[[11, 23], [17, 21], [12, 31]].map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="4" fill="#C9304A" />
+            <circle cx={x - 1} cy={y - 1} r="0.9" fill="#F4C2C8" />
+            <circle cx={x + 1.4} cy={y + 1} r="0.8" fill="#F4C2C8" />
+          </g>
+        ))}
+        <path d="M22 28 32 21l6 9Z" fill="#FFC531" />
+        <path d="M22 28h16v6H22Z" fill="#F2B544" />
+        <path d="M18 34c3-2 6 0 8-1" stroke="#F4A8A8" strokeWidth="3.4" strokeLinecap="round" />
+        <circle cx="35" cy="20" r="2" fill="#5E7A2E" />
+      </>,
+      s
+    ),
+  salami: (s) =>
+    svg(
+      <>
+        <path d="M6 30c0-8 6-14 16-14h6v20h-6C12 36 6 35 6 30Z" fill="#8A1C2E" />
+        <path d="M28 16 32 14v24l-4-2" fill="#8A1C2E" />
+        <path d="M32 14l3-2M32 38l3 2" stroke="#C8BFA8" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="34" cy="28" r="11" fill="#C9304A" stroke="#8A1C2E" strokeWidth="1.6" />
+        <g fill="#F4C2C8">
+          {[[30, 24], [37, 23], [34, 29], [29, 31], [38, 32], [34, 35]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.2" />
+          ))}
+        </g>
+      </>,
+      s
+    ),
+  burrata: (s) =>
+    svg(
+      <>
+        {plate()}
+        <path d="M24 13c8 0 13 6 13 13s-6 11-13 11-13-4-13-11 5-13 13-13Z" fill="#FFFFFF" />
+        <path d="M18 15c3 3 9 3 12 0" stroke="#E6E2D8" strokeWidth="1.6" fill="none" />
+        <path d="M24 27c4 0 7 2 7 5-2 3-12 3-14 0 0-3 3-5 7-5Z" fill="#FFF7E6" />
+        <circle cx="11" cy="33" r="3" fill="#E5483C" />
+        <circle cx="37" cy="34" r="3" fill="#E5483C" />
+        <ellipse cx="32" cy="18" rx="3" ry="1.6" fill={BASIL} transform="rotate(30 32 18)" />
+      </>,
+      s
+    ),
+  tiramisu: (s) =>
+    svg(
+      <>
+        <path d="M8 16h32l-3 26H11Z" fill="#F4F6FA" opacity="0.5" />
+        <path d="M9 22h30l-1 6H10Z" fill="#F7EBD3" />
+        <path d="M10 28h28l-.6 5H10.6Z" fill="#8E5A2E" />
+        <path d="M10.6 33h26.8l-.5 4H11.1Z" fill="#F7EBD3" />
+        <path d="M11 37h26l-.4 5H11.4Z" fill="#8E5A2E" />
+        <path d="M9 18h30v4H9Z" fill="#6B3A1E" />
+      </>,
+      s
+    ),
+  cannolo: (s) =>
+    svg(
+      <>
+        <path d="M8 34 32 10c3-3 8 2 5 5L13 39c-3 3-8-2-5-5Z" fill="#C9852E" />
+        <path d="M12 30l18-18M16 34l18-18" stroke="#A8631E" strokeWidth="1.2" opacity="0.7" />
+        <ellipse cx="9.5" cy="37.5" rx="5" ry="4" transform="rotate(-45 9.5 37.5)" fill="#FFF7E6" />
+        <ellipse cx="35.5" cy="11.5" rx="5" ry="4" transform="rotate(-45 35.5 11.5)" fill="#FFF7E6" />
+        <circle cx="8" cy="36" r="1.2" fill={GREEN} />
+        <circle cx="11" cy="39" r="1" fill="#8E5A2E" />
+        <circle cx="37" cy="10" r="1.2" fill="#E5483C" />
+        <circle cx="34" cy="13" r="1" fill={GREEN} />
+      </>,
+      s
+    ),
+  chocolate: (s) =>
+    svg(
+      <>
+        <rect x="9" y="8" width="26" height="34" rx="3" fill="#5A2E17" transform="rotate(-12 22 25)" />
+        {[0, 1, 2].map((r) =>
+          [0, 1].map((c) => <rect key={`${r}${c}`} x={12 + c * 11} y={11 + r * 10} width="9" height="8" rx="1.5" fill="#7A3E1F" transform="rotate(-12 22 25)" />)
+        )}
+        <path d="M20 26 44 20v20c0 2-1 3-3 3H22c-2 0-3-1-3-3Z" fill="#E5483C" />
+        <path d="M20 26l24-6" stroke="#B8322A" strokeWidth="1.6" />
+        <rect x="26" y="31" width="13" height="4" rx="2" fill="#FFD23F" />
+      </>,
+      s
+    ),
+  croissant: (s) =>
+    svg(
+      <>
+        <path d="M4 32c2-10 10-18 20-18s18 8 20 18c-3 3-7 2-9 0-3-4-7-6-11-6s-8 2-11 6c-2 2-6 3-9 0Z" fill="#E9A54B" />
+        <path d="M16 18c2 4 3 8 2 12M24 15v13M32 18c-2 4-3 8-2 12" stroke="#C9712E" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path d="M10 22c1 3 2 6 1 9M38 22c-1 3-2 6-1 9" stroke="#C9712E" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <path d="M20 16c2-1 5-1 7 0" stroke="#F7D69A" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  yogurt: (s) =>
+    svg(
+      <>
+        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#F4F6FA" />
+        <ellipse cx="24" cy="22" rx="19" ry="5.5" fill="#FFFFFF" />
+        <path d="M10 21c3-2 7-2 10 0" stroke="#E9C38A" strokeWidth="3" strokeLinecap="round" />
+        <g fill="#C9852E">
+          <circle cx="12" cy="22" r="1.2" />
+          <circle cx="17" cy="21" r="1.2" />
+        </g>
+        <circle cx="26" cy="21" r="2.6" fill="#E5483C" />
+        <circle cx="31" cy="23" r="2" fill="#5A3A9A" />
+        <circle cx="35" cy="20.5" r="1.8" fill="#5A3A9A" />
+        <ellipse cx="22" cy="24" rx="3" ry="1.4" fill="#FFD23F" />
+      </>,
+      s
+    ),
+  avocado_toast: (s) =>
+    svg(
+      <>
+        <path d="M6 18c0-6 4-10 10-10 3 0 6 1 8 3 2-2 5-3 8-3 6 0 10 4 10 10l-2 4v18H8V22Z" fill="#C9852E" />
+        <path d="M10 21c0-4 3-8 8-8 2 0 4 1 6 3 2-2 4-3 6-3 5 0 8 4 8 8v17H10Z" fill="#9ACD5A" />
+        <path d="M13 22c3 2 6-1 9 1s6-1 9 1 4 0 5 0M13 29c3 2 6-1 9 1s6-1 9 1 4 0 5 0" stroke="#C9E07A" strokeWidth="1.6" fill="none" />
+        <circle cx="19" cy="26" r="1" fill="#2B2B33" />
+        <circle cx="29" cy="33" r="1" fill="#2B2B33" />
+        <circle cx="25" cy="18" r="1.2" fill="#E5483C" />
+        <circle cx="16" cy="33" r="1.1" fill="#E5483C" />
+      </>,
+      s
+    ),
+});
+
 // Price level: €, €€, €€€ (one bright, the rest dim).
 function Euros({ level, size, color }) {
   return (

@@ -1702,7 +1702,7 @@ html.claude-ui .bottom-nav-spacer.swipe-deck-layer {
 }
 
 /* Upload / edit card always fits between the header and the dock, so the page never scrolls the card. */
-html.claude-ui.claude-ui .cv-composer .dish-card-shell {
+html.claude-ui.claude-ui .cv-composer .dish-card-shell:not(.dish-card-shell--framing) {
   height: min(39rem, calc(100dvh - var(--app-top-nav-offset) - env(safe-area-inset-bottom, 0px) - 4.1rem - 9.5rem)) !important;
   min-height: 24rem !important;
 }

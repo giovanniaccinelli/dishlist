@@ -1333,10 +1333,12 @@ export default function UploadPage() {
     const activeRestaurantPriceSymbol = PRICE_CURRENCIES.find((currency) => currency.code === activeRestaurantCurrency)?.symbol || "€";
     const canAddMoreMedia = dishMediaFiles.length > 0 && dishMediaFiles.length < 5 && !dishImage?.type?.startsWith("video/");
     const showMediaStrip = composerStep === 1 && dishMediaPreviews.length > 0;
-    const uploadMediaBounds = {
-      top: showNameInputs ? "4.4rem" : "6.85rem",
-      bottom: showNameInputs ? "11.6rem" : "13.95rem",
-    };
+    const uploadMediaBounds = showMediaStrip
+      ? { top: 0, bottom: 0, left: 0, right: 0 }
+      : {
+          top: showNameInputs ? "4.4rem" : "6.85rem",
+          bottom: showNameInputs ? "11.6rem" : "13.95rem",
+        };
     const classicBottomShade =
       "linear-gradient(to top, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.72) 34%, rgba(0,0,0,0.46) 62%, rgba(0,0,0,0.18) 82%, rgba(0,0,0,0) 100%)";
     const renderUploadMediaPreview = (mediaPreview, frame = null, className = "absolute inset-0 h-full w-full object-cover") => {
@@ -1409,7 +1411,12 @@ export default function UploadPage() {
     );
 
     return (
-      <motion.div className={`${claudeUI ? "cv-composer " : ""}w-full max-w-[29rem] mx-auto pt-2`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.div
+        className={`${claudeUI ? "cv-composer " : ""}w-full max-w-[29rem] mx-auto pt-2`}
+        style={showMediaStrip ? { alignSelf: "stretch", height: "100%", minHeight: 0, display: "flex", flexDirection: "column" } : undefined}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
         {claudeUI ? (
           <div style={{ marginBottom: 12, paddingTop: 4 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -1461,12 +1468,12 @@ export default function UploadPage() {
 
         {showMediaStrip ? (
           // All photos on top (like Edit dish): tap one to frame it and give it its own name.
-          <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -4px 10px", padding: "4px 4px 2px" }}>
+          <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ "--thumb": "clamp(48px, 7.8dvh, 66px)", display: "flex", flex: "none", gap: 8, overflowX: "auto", margin: "0 -4px 8px", padding: "4px 4px 2px" }}>
             {dishMediaPreviews.map((item, index) => {
               const selected = index === activeMediaIndex;
               const name = String(dishMediaNames[index] ?? (index === 0 ? dishName : "")).trim();
               return (
-                <div key={`${item.url}-${index}`} style={{ position: "relative", flex: "none", width: 66 }}>
+                <div key={`${item.url}-${index}`} style={{ position: "relative", flex: "none", width: "var(--thumb)" }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -1474,9 +1481,9 @@ export default function UploadPage() {
                       setActiveMediaIndex(index);
                     }}
                     className="no-accent-border"
-                    style={{ display: "block", width: 66, padding: 0, border: 0, background: "transparent", textAlign: "center", color: "#f5f5f7" }}
+                    style={{ display: "block", width: "var(--thumb)", padding: 0, border: 0, background: "transparent", textAlign: "center", color: "#f5f5f7" }}
                   >
-                    <span style={{ position: "relative", display: "block", width: 66, height: 66, borderRadius: 16, overflow: "hidden", background: "#000", border: `2px solid ${selected ? composerAccent : "rgba(255,255,255,0.12)"}`, boxShadow: selected ? `0 0 16px ${composerAccent}55` : "none", opacity: selected ? 1 : 0.7 }}>
+                    <span style={{ position: "relative", display: "block", width: "var(--thumb)", height: "var(--thumb)", borderRadius: 16, overflow: "hidden", background: "#000", border: `2px solid ${selected ? composerAccent : "rgba(255,255,255,0.12)"}`, boxShadow: selected ? `0 0 16px ${composerAccent}55` : "none", opacity: selected ? 1 : 0.7 }}>
                       {item.type?.startsWith("video/") ? (
                         <video src={item.url} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                       ) : (
@@ -1508,7 +1515,7 @@ export default function UploadPage() {
                 onClick={() => setMediaPickerOpen(true)}
                 aria-label={language === "it" ? "Aggiungi foto" : "Add photo"}
                 className="no-accent-border"
-                style={{ flex: "none", width: 66, height: 66, borderRadius: 16, display: "grid", placeItems: "center", background: `${composerAccent}1f`, border: `1.5px dashed ${composerAccent}99`, color: composerAccent, padding: 0 }}
+                style={{ flex: "none", width: "var(--thumb)", height: "var(--thumb)", borderRadius: 16, display: "grid", placeItems: "center", background: `${composerAccent}1f`, border: `1.5px dashed ${composerAccent}99`, color: composerAccent, padding: 0 }}
               >
                 <Plus size={22} strokeWidth={2.6} />
               </button>
@@ -1516,10 +1523,12 @@ export default function UploadPage() {
           </div>
         ) : null}
 
+        {/* While framing, the card itself is the frame: final card shape, as big as fits
+            between the photo row and the bottom nav. */}
+        <div style={showMediaStrip ? { flex: "1 1 auto", minHeight: 0, containerType: "size", display: "flex", justifyContent: "center", paddingBottom: 2 } : undefined}>
         <div
-          className={`dish-card-shell relative ${showMediaStrip ? "" : "h-[74vh] max-h-[39rem] min-h-[32rem]"} overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}
-          // With the photo row on top, the card takes exactly the space left between the navs.
-          style={showMediaStrip ? { height: "calc(100dvh - var(--app-top-nav-offset) - var(--app-bottom-nav-height) - 11.2rem)", minHeight: "24rem", maxHeight: "39rem" } : undefined}
+          className={`dish-card-shell relative ${showMediaStrip ? "dish-card-shell--framing" : "h-[74vh] max-h-[39rem] min-h-[32rem]"} overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}
+          style={showMediaStrip ? { width: `min(100cqw, calc(100cqh * ${cardAspect || 0.62}))`, height: `min(100cqh, calc(100cqw / ${cardAspect || 0.62}))`, flex: "none" } : undefined}
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
           {composerStep >= 1 ? (
@@ -1537,7 +1546,7 @@ export default function UploadPage() {
                 className={`${claudeUI && !activeMediaPreview ? "cv-media-frame--empty " : ""}relative ${frameIsCardShape ? "h-full max-w-full" : "aspect-square max-h-full w-full"} overflow-hidden rounded-[1.45rem] border bg-black shadow-[0_18px_48px_rgba(0,0,0,0.34)] ${
                   isRestaurantUpload ? "border-[#E64646]/60" : "border-[#E4B43F]/60"
                 }`}
-                style={{ touchAction: activeMediaIsImage ? "none" : "auto", ...(frameIsCardShape ? { aspectRatio: String(cardAspect) } : null) }}
+                style={{ touchAction: activeMediaIsImage ? "none" : "auto", ...(frameIsCardShape ? { aspectRatio: String(cardAspect) } : null), ...(showMediaStrip ? { border: 0, borderRadius: 0, boxShadow: "none" } : null) }}
               >
                 {activeMediaPreview ? (
                   renderUploadMediaPreview(activeMediaPreview, activeMediaIsImage ? activeMediaFrame : null)
@@ -2255,12 +2264,12 @@ export default function UploadPage() {
             </div>
           </div>
 
-          <div className="absolute left-5 right-5 z-[13] text-white" style={{ bottom: showNameInputs ? "5.15rem" : "5.8rem" }}>
+          <div className={`absolute ${showMediaStrip ? "left-3 right-3" : "left-5 right-5"} z-[13] text-white`} style={{ bottom: showNameInputs ? "5.15rem" : "5.8rem" }}>
             {!hideBaseText && showNameInputs && claudeUI ? (
               <div className="cv-name-panel" style={{ borderRadius: 20, background: "rgba(12,12,14,0.94)", border: `1px solid ${composerAccent}55`, boxShadow: `0 0 28px ${composerAccent}22, 0 18px 40px rgba(0,0,0,0.45)`, padding: "8px 14px 4px", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: composerAccent }}>
-                    {hasMediaCarousel ? (language === "it" ? `Nome · foto ${activeMediaIndex + 1} di ${dishMediaPreviews.length}` : `Name · photo ${activeMediaIndex + 1} of ${dishMediaPreviews.length}`) : language === "it" ? "Nome" : "Name"}
+                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: composerAccent }}>
+                    {language === "it" ? "Nome" : "Name"}
                   </span>
                   {hasMediaCarousel ? (
                     <button
@@ -2268,7 +2277,7 @@ export default function UploadPage() {
                       onClick={applyActiveDishNameToAllMedia}
                       disabled={loadingUpload || !String(activeDishNameValue || dishName).trim()}
                       className="no-accent-border"
-                      style={{ height: 26, padding: "0 10px", borderRadius: 999, background: "rgba(255,255,255,0.1)", border: 0, color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: 750 }}
+                      style={{ flex: "none", whiteSpace: "nowrap", height: 26, padding: "0 10px", borderRadius: 999, background: "rgba(255,255,255,0.1)", border: 0, color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: 750 }}
                     >
                       {language === "it" ? "Usa su tutte" : "Use on all"}
                     </button>
@@ -2370,6 +2379,7 @@ export default function UploadPage() {
             ) : null}
 
           </div>
+        </div>
         </div>
         
         <input ref={libraryInputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => handleImageFilesChange(e.target.files, { append: Boolean(dishMediaFiles.length) })} />

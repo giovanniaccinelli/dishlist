@@ -581,7 +581,7 @@ export const FOOD_PROFILE_QUESTIONS = [
       { value: "aperitivo", emoji: "🍹", icon: "spritz", it: "Aperitivo", en: "Aperitivo", words: ["aperitiv", "tagliere", "spritz"] },
       { value: "brunch", emoji: "🥞", icon: "pancakes", it: "Brunch", en: "Brunch", words: ["brunch", "pancake", "avocado toast"] },
       { value: "pastry", emoji: "🍦", icon: "gelato", it: "Pasticceria e gelateria", en: "Pastry & gelato", tags: ["dessert"] },
-      { value: "fine", emoji: "🥂", icon: "cloche", it: "Fine dining", en: "Fine dining", tags: ["fancy", "gourmet"], budget: 4 },
+      { value: "fine", emoji: "🥂", icon: "cloche", it: "Alta cucina", en: "Fine dining", tags: ["fancy", "gourmet"], budget: 4 },
       { value: "delivery", emoji: "🛵", icon: "scooter", it: "Delivery", en: "Delivery", tags: ["delivery"] },
     ],
   },

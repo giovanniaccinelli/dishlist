@@ -205,22 +205,6 @@ const ICONS = {
       s
     ),
   // Poke bowl seen from above.
-  poke: (s) =>
-    svg(
-      <>
-        <circle cx="24" cy="24" r="21" fill="#2B2B33" />
-        <circle cx="24" cy="24" r="18" fill={RICE} />
-        <path d="M24 24V6a18 18 0 0 1 15.6 9Z" fill={SALMON} />
-        <path d="M24 24l15.6-9A18 18 0 0 1 39.6 33Z" fill="#8BC34A" />
-        <path d="M24 24l15.6 9A18 18 0 0 1 24 42Z" fill="#FFD23F" opacity="0.85" />
-        <path d="M24 24V42A18 18 0 0 1 8.4 33Z" fill="#7B4FA0" opacity="0.8" />
-        <g stroke="#FFD2BD" strokeWidth="1">
-          <path d="M27 11h4M28 15h4" />
-        </g>
-        <circle cx="24" cy="24" r="4.5" fill="#F07F9C" />
-      </>,
-      s
-    ),
   // Fridge.
   fridge: (s) =>
     svg(
@@ -558,20 +542,6 @@ Object.assign(ICONS, {
         <path d="M10 22c2 6 6 4 6 9M36 22c-1 5-4 3-4 8" stroke="#A85A12" strokeWidth="2.6" fill="none" strokeLinecap="round" />
         <ellipse cx="24" cy="21" rx="12" ry="3" fill="#A85A12" opacity="0.8" />
         <rect x="20" y="15" width="8" height="5" rx="1.5" fill="#FFE08A" />
-      </>,
-      s
-    ),
-  risotto: (s) =>
-    svg(
-      <>
-        <ellipse cx="24" cy="30" rx="21" ry="11" fill="#ECECEC" />
-        <ellipse cx="24" cy="28" rx="15" ry="7.5" fill="#F6D77A" />
-        <g fill="#FFF0B8">
-          {[[16, 27], [20, 25], [25, 26], [30, 28], [22, 30], [28, 31], [18, 30], [33, 26]].map(([x, y], i) => (
-            <ellipse key={i} cx={x} cy={y} rx="1.6" ry="0.9" />
-          ))}
-        </g>
-        <ellipse cx="27" cy="25" rx="3" ry="1.6" fill={GREEN} transform="rotate(-20 27 25)" />
       </>,
       s
     ),
@@ -1170,74 +1140,6 @@ Object.assign(ICONS, {
       </>,
       s
     ),
-  fried_rice: (s) =>
-    svg(
-      <>
-        {plate()}
-        <ellipse cx="24" cy="28" rx="15" ry="8" fill="#F2C76A" />
-        <g fill="#FFF0B8">
-          {[[14, 27], [19, 24], [25, 25], [31, 27], [21, 30], [28, 31], [17, 30], [34, 25]].map(([x, y], i) => (
-            <ellipse key={i} cx={x} cy={y} rx="1.6" ry="0.9" />
-          ))}
-        </g>
-        <g fill={GREEN}>
-          <circle cx="18" cy="27" r="1.4" />
-          <circle cx="29" cy="29" r="1.4" />
-          <circle cx="24" cy="23" r="1.2" />
-        </g>
-        <g fill="#FF8A5B">
-          <rect x="21" y="28" width="2.6" height="2" rx="0.6" />
-          <rect x="31" y="24" width="2.6" height="2" rx="0.6" />
-        </g>
-        <g fill="#FFD23F">
-          <circle cx="15" cy="24" r="1.4" />
-          <circle cx="26" cy="31" r="1.4" />
-        </g>
-      </>,
-      s
-    ),
-  paella: (s) =>
-    svg(
-      <>
-        <path d="M2 28h6M40 28h6" stroke="#3A3A44" strokeWidth="3.4" strokeLinecap="round" />
-        <ellipse cx="24" cy="29" rx="18" ry="11" fill="#3A3A44" />
-        <ellipse cx="24" cy="28" rx="15.5" ry="9" fill="#F2A93B" />
-        <path d="M14 26c1-3 5-4 7-2-1 3-5 4-7 2Z" fill="#FF7A4D" />
-        <path d="M26 31c1-3 5-4 7-2-1 3-5 4-7 2Z" fill="#FF7A4D" />
-        <ellipse cx="29" cy="24" rx="3.6" ry="2" fill="#24233A" />
-        <ellipse cx="18" cy="32" rx="3.6" ry="2" fill="#24233A" transform="rotate(20 18 32)" />
-        <path d="M33 30c2 0 4 1 4 3" stroke="#FFE07A" strokeWidth="2.6" strokeLinecap="round" />
-        <g fill={GREEN}>
-          <circle cx="23" cy="27" r="1.3" />
-          <circle cx="34" cy="26" r="1.2" />
-          <circle cx="12" cy="30" r="1.2" />
-        </g>
-      </>,
-      s
-    ),
-  rice_salad: (s) =>
-    svg(
-      <>
-        <path d="M5 22h38c0 11-8 20-19 20S5 33 5 22Z" fill="#F4F6FA" opacity="0.9" />
-        <ellipse cx="24" cy="22" rx="19" ry="5.5" fill="#F7F1DE" />
-        <g fill="#E5483C">
-          <rect x="13" y="20" width="3" height="3" rx="0.6" />
-          <rect x="29" y="21" width="3" height="3" rx="0.6" />
-        </g>
-        <g fill="#FFD23F">
-          <rect x="20" y="18.5" width="3" height="3" rx="0.6" />
-          <rect x="33" y="19" width="2.6" height="2.6" rx="0.6" />
-        </g>
-        <g fill={GREEN}>
-          <circle cx="25" cy="22.5" r="1.4" />
-          <circle cx="17" cy="23" r="1.3" />
-        </g>
-        <circle cx="10" cy="22" r="1.4" fill="#2B2B33" />
-        <circle cx="37" cy="23" r="1.4" fill="#2B2B33" />
-        <path d="M33 4 26 21" stroke="#B5B5BE" strokeWidth="2.4" strokeLinecap="round" />
-      </>,
-      s
-    ),
   salmon: (s) =>
     svg(
       <>
@@ -1339,51 +1241,6 @@ Object.assign(ICONS, {
             <circle cx={x + 1.6} cy={y + 1} r="0.9" fill="#5E8A2E" />
           </g>
         ))}
-      </>,
-      s
-    ),
-  bean_soup: (s) =>
-    svg(
-      <>
-        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
-        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#B5652E" />
-        <g fill="#7A3A1A">
-          <ellipse cx="16" cy="19.5" rx="2" ry="1.2" />
-          <ellipse cx="25" cy="21" rx="2" ry="1.2" />
-          <ellipse cx="31" cy="19" rx="2" ry="1.2" />
-        </g>
-        <g fill={NOODLE}>
-          <rect x="19" y="18" width="4" height="1.8" rx="0.9" />
-          <rect x="28" y="21.5" width="4" height="1.8" rx="0.9" />
-        </g>
-        <path d="M11 20.5c2 .5 3 .5 4 0" stroke="#C8E8A0" strokeWidth="1.4" />
-        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      </>,
-      s
-    ),
-  veg_soup: (s) =>
-    svg(
-      <>
-        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
-        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#7CB83A" />
-        <path d="M14 19c3 2 7 2 10 0s7-2 10 0" stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.8" />
-        <circle cx="30" cy="21" r="1.4" fill="#E5483C" />
-        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      </>,
-      s
-    ),
-  broth: (s) =>
-    svg(
-      <>
-        <path d="M5 20h38c0 12-8 21-19 21S5 32 5 20Z" fill="#F4F1EA" />
-        <ellipse cx="24" cy="20" rx="19" ry="5" fill="#E9B44C" />
-        {[[15, 19.5], [22, 21], [29, 19], [34, 21]].map(([x, y], i) => (
-          <g key={i}>
-            <circle cx={x} cy={y} r="2.4" fill="#F9E6A8" stroke="#E2B44A" strokeWidth="0.8" />
-            <circle cx={x} cy={y} r="0.8" fill="#E2B44A" />
-          </g>
-        ))}
-        <path d="M18 10c-2-2 2-4 0-6M27 10c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       </>,
       s
     ),
@@ -1527,26 +1384,6 @@ Object.assign(ICONS, {
         <circle cx="37" cy="11" r="2.8" fill="#F4EEE4" />
         <path d="M34 34c3 0 6 1 7 3-3 2-6 1-7-3Z" fill="#C9E07A" />
         <circle cx="31" cy="38" r="1.4" fill={GREEN} />
-      </>,
-      s
-    ),
-  biryani: (s) =>
-    svg(
-      <>
-        <path d="M6 24h36c0 10-8 18-18 18S6 34 6 24Z" fill="#C9852E" />
-        <path d="M8 24c0-8 7-13 16-13s16 5 16 13Z" fill="#F6D27A" />
-        <g fill="#FFFFFF">
-          {[[15, 20], [20, 16], [27, 15], [32, 19], [23, 21], [29, 22]].map(([x, y], i) => (
-            <ellipse key={i} cx={x} cy={y} rx="1.7" ry="0.9" />
-          ))}
-        </g>
-        <g fill="#E07B1F">
-          {[[18, 22], [25, 18], [34, 22]].map(([x, y], i) => (
-            <ellipse key={i} cx={x} cy={y} rx="1.7" ry="0.9" />
-          ))}
-        </g>
-        <circle cx="21" cy="18" r="1.3" fill={GREEN} />
-        <path d="M29 17c2-1 4 0 4 2" stroke="#8E4A1E" strokeWidth="2" strokeLinecap="round" />
       </>,
       s
     ),
@@ -1817,6 +1654,221 @@ Object.assign(ICONS, {
         <circle cx="29" cy="33" r="1" fill="#2B2B33" />
         <circle cx="25" cy="18" r="1.2" fill="#E5483C" />
         <circle cx="16" cy="33" r="1.1" fill="#E5483C" />
+      </>,
+      s
+    ),
+});
+
+// Redrawn so each rice dish and each soup has its own shape, not just a different colour.
+Object.assign(ICONS, {
+  // Poke: deep bowl seen from the side, toppings piled above the rim, chopsticks.
+  poke: (s) =>
+    svg(
+      <>
+        <path d="M7 22c0-4 7-7 17-7s17 3 17 7" fill="#F7F4EC" />
+        <path d="M38 4 33 18" stroke="#2B2B33" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M35.5 2.5l-1.6 4.4M38.4 3.4l-1.6 4.4M41.2 4.4l-1.6 4.4" stroke="#2B2B33" strokeWidth="1.5" strokeLinecap="round" />
+        <rect x="10" y="15" width="6" height="5" rx="1.2" fill={SALMON} />
+        <rect x="15" y="12.5" width="6" height="5" rx="1.2" fill="#FF9F78" />
+        <rect x="11" y="10.5" width="5.5" height="4.5" rx="1.2" fill={SALMON} />
+        <path d="M24 18c0-4 3-7 7-7 0 4-3 7-7 7Z" fill="#7CB342" />
+        <path d="M27 19c1-4 5-6 8-5-1 4-5 6-8 5Z" fill="#9CCC65" />
+        <g fill="#8BC34A">
+          <circle cx="37" cy="17" r="1.8" />
+          <circle cx="34" cy="18.5" r="1.8" />
+        </g>
+        <path d="M18 18c1 1 3 1 4 0" stroke="#2B2B33" strokeWidth="2" strokeLinecap="round" />
+        <path d="M4 21h40c0 11-9 20-20 20S4 32 4 21Z" fill="#1FA6A0" />
+        <path d="M4 21h40c0 2-.2 3.4-.6 4.6H4.6C4.2 24.4 4 23 4 21Z" fill="#168A85" />
+        <path d="M12 31c4 3 9 4 12 4" stroke="#6FD6D0" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // Risotto: creamy saffron risotto on a flat plate with a spoon and parmesan shavings.
+  risotto: (s) =>
+    svg(
+      <>
+        <ellipse cx="24" cy="31" rx="22" ry="12" fill={PLATE} />
+        <ellipse cx="24" cy="31" rx="16" ry="8" fill="#F5F5F5" />
+        <path d="M11 30c0-5 6-8 13-8s13 3 13 8c0 4-6 6-13 6s-13-2-13-6Z" fill="#F4C430" />
+        <g fill="#FFE27A">
+          {[[15, 29], [19, 27], [24, 26], [29, 28], [33, 30], [20, 32], [27, 32]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.7" ry="1" />
+          ))}
+        </g>
+        <path d="M21 25l5-2 1 3-5 1ZM28 27l4-1 .5 2.4-4 .6Z" fill="#FFF8E1" />
+        <path d="M33 22 45 9" stroke="#B5B5BE" strokeWidth="2.6" strokeLinecap="round" />
+        <ellipse cx="31.5" cy="23.5" rx="3.6" ry="2.4" transform="rotate(-45 31.5 23.5)" fill="#D0D0D6" />
+      </>,
+      s
+    ),
+  // Riso alla cantonese: a dome of rice with peas, carrot, egg, and a Chinese spoon.
+  fried_rice: (s) =>
+    svg(
+      <>
+        <ellipse cx="22" cy="37" rx="19" ry="7" fill="#F4F6FA" />
+        <path d="M8 36c0-10 6-17 14-17s14 7 14 17Z" fill="#F7E7B4" />
+        <g fill="#FFD23F">
+          <circle cx="14" cy="31" r="2" />
+          <circle cx="24" cy="25" r="2" />
+          <circle cx="29" cy="33" r="1.8" />
+        </g>
+        <g fill={GREEN}>
+          <circle cx="18" cy="27" r="1.6" />
+          <circle cx="27" cy="29" r="1.6" />
+          <circle cx="20" cy="34" r="1.5" />
+          <circle cx="31" cy="27" r="1.4" />
+        </g>
+        <g fill="#FF8A3D">
+          <rect x="22" y="30" width="2.6" height="2.4" rx="0.6" />
+          <rect x="12" y="26" width="2.4" height="2.2" rx="0.6" />
+          <rect x="30" y="31" width="2.4" height="2.2" rx="0.6" />
+        </g>
+        <g fill="#E87D8B">
+          <rect x="16" y="31" width="3" height="2.2" rx="0.6" />
+          <rect x="25" y="22" width="3" height="2.2" rx="0.6" />
+        </g>
+        <path d="M33 21 43 8" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+        <ellipse cx="33" cy="23" rx="4.6" ry="3.2" transform="rotate(-52 33 23)" fill="#FFFFFF" />
+        <ellipse cx="33" cy="23" rx="2.8" ry="1.8" transform="rotate(-52 33 23)" fill="#DDEFFA" />
+        <path d="M41 10.5l1.2-1.6" stroke="#3FB5FF" strokeWidth="1.6" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // Paella: round pan seen from above, two handles, lemon and prawns.
+  paella: (s) =>
+    svg(
+      <>
+        <path d="M2 24h6M40 24h6" stroke="#2B2B33" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="24" cy="24" r="18" fill="#2B2B33" />
+        <circle cx="24" cy="24" r="15.5" fill="#F0A22E" />
+        <g fill="#FFC85A">
+          {[[15, 18], [30, 15], [33, 30], [17, 32], [24, 24], [12, 26]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.2" />
+          ))}
+        </g>
+        <path d="M14 17c2-4 7-4 8 0-2 3-6 3-8 0Z" fill="#FF6A3D" />
+        <path d="M27 30c2-4 7-4 8 0-2 3-6 3-8 0Z" fill="#FF6A3D" />
+        <ellipse cx="31" cy="18" rx="4" ry="2.4" transform="rotate(-30 31 18)" fill="#1E1C30" />
+        <ellipse cx="16" cy="29" rx="4" ry="2.4" transform="rotate(30 16 29)" fill="#1E1C30" />
+        <path d="M22 24a6 6 0 0 1 6 6h-6Z" fill="#FFE45C" stroke="#E8C11E" strokeWidth="1" />
+        <g fill={GREEN}>
+          <circle cx="20" cy="20" r="1.3" />
+          <circle cx="27" cy="23" r="1.2" />
+          <circle cx="22" cy="33" r="1.2" />
+        </g>
+      </>,
+      s
+    ),
+  // Biryani: copper handi pot with rice heaped on top.
+  biryani: (s) =>
+    svg(
+      <>
+        <path d="M10 20c0-7 6-11 14-11s14 4 14 11Z" fill="#F7E3A4" />
+        <g fill="#FFFFFF">
+          {[[16, 16], [21, 13], [27, 13], [32, 16], [24, 17], [19, 18]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.8" ry="0.9" />
+          ))}
+        </g>
+        <g fill="#F08A24">
+          {[[18, 15], [25, 15], [30, 18]].map(([x, y], i) => (
+            <ellipse key={i} cx={x} cy={y} rx="1.8" ry="0.9" />
+          ))}
+        </g>
+        <circle cx="28" cy="11" r="1.4" fill={GREEN} />
+        <rect x="6" y="19" width="36" height="4" rx="2" fill="#E08A4E" />
+        <path d="M8 23h32c1 10-6 19-16 19S7 33 8 23Z" fill="#C86A2E" />
+        <path d="M3 27h5M40 27h5" stroke="#A8541E" strokeWidth="3" strokeLinecap="round" />
+        <path d="M13 29c2 6 6 9 11 9" stroke="#F0A46A" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // Insalata di riso: glass bowl from the side, colourful rice visible through it.
+  rice_salad: (s) =>
+    svg(
+      <>
+        <path d="M6 16h36l-4 22c-1 4-4 6-8 6H18c-4 0-7-2-8-6Z" fill="#CFEFFF" opacity="0.35" />
+        <path d="M7.5 22h33l-2.8 15.5c-.7 3.4-3.4 5.5-7 5.5H17.3c-3.6 0-6.3-2.1-7-5.5Z" fill="#F7F1DE" />
+        <g fill="#E5483C">
+          <rect x="13" y="25" width="3.4" height="3.4" rx="0.7" />
+          <rect x="29" y="33" width="3.4" height="3.4" rx="0.7" />
+        </g>
+        <g fill="#FFD23F">
+          <rect x="22" y="28" width="3.4" height="3.4" rx="0.7" />
+          <rect x="31" y="24" width="3.2" height="3.2" rx="0.7" />
+        </g>
+        <g fill={GREEN}>
+          <circle cx="19" cy="34" r="1.8" />
+          <circle cx="27" cy="25" r="1.6" />
+          <circle cx="15" cy="31" r="1.5" />
+        </g>
+        <g fill="#2B2B33">
+          <circle cx="24" cy="37" r="1.5" />
+          <circle cx="34" cy="29" r="1.4" />
+        </g>
+        <path d="M6 16h36" stroke="#9AD8F5" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M10 19l2 16" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+      </>,
+      s
+    ),
+  // Minestrone: big pot with a ladle and vegetables.
+  veg_soup: (s) =>
+    svg(
+      <>
+        <path d="M30 4 26 20" stroke="#B5B5BE" strokeWidth="2.6" strokeLinecap="round" />
+        <ellipse cx="31" cy="4.5" rx="3" ry="2" fill="#B5B5BE" />
+        <rect x="5" y="17" width="38" height="5" rx="2.5" fill="#8B8B96" />
+        <ellipse cx="24" cy="18" rx="17" ry="3.4" fill="#C2662E" />
+        <rect x="13" y="16" width="3.2" height="3.2" rx="0.7" fill="#FF8A3D" />
+        <circle cx="20" cy="18" r="1.6" fill={GREEN} />
+        <rect x="31" y="16.5" width="3" height="3" rx="0.7" fill="#FFD23F" />
+        <circle cx="36" cy="18.5" r="1.4" fill={GREEN} />
+        <path d="M8 22h32v15c0 3-2 5-5 5H13c-3 0-5-2-5-5Z" fill="#B5B5BE" />
+        <path d="M2 26h6M40 26h6" stroke="#8B8B96" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M12 26v10c0 2 1 3 3 3" stroke="#DADAE0" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // In brodo: two-handled cup with tortellini in clear broth.
+  broth: (s) =>
+    svg(
+      <>
+        <path d="M18 9c-2-2 2-4 0-6M26 9c-2-2 2-4 0-6" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <ellipse cx="22" cy="42" rx="17" ry="3.4" fill="#ECECEC" />
+        <path d="M5 23h6M33 23h6" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+        <path d="M9 16h26v13c0 7-6 11-13 11S9 36 9 29Z" fill="#FFFFFF" />
+        <ellipse cx="22" cy="16" rx="13" ry="3.6" fill="#F2C14E" />
+        {[[16, 15.5], [22, 17], [28, 15.5]].map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="2.6" fill="#FBE7A8" stroke="#E2B44A" strokeWidth="0.9" />
+            <circle cx={x} cy={y} r="0.9" fill="#E2B44A" />
+          </g>
+        ))}
+        <path d="M13 22v6c0 4 3 7 7 8" stroke="#E6E6EA" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // Zuppa di legumi: terracotta bowl with beans and a slice of bread.
+  bean_soup: (s) =>
+    svg(
+      <>
+        <path d="M30 8 42 4l2 6-12 4Z" fill="#E9B46A" />
+        <path d="M31 9.5 41.5 6l1 3.4L32 13Z" fill="#F7DDA4" />
+        <path d="M4 20h40c0 12-9 21-20 21S4 32 4 20Z" fill="#B5542A" />
+        <path d="M4 20h40c0 2-.2 3.4-.6 4.6H4.6C4.2 23.4 4 22 4 20Z" fill="#94401E" />
+        <ellipse cx="24" cy="20" rx="20" ry="5" fill="#8A5A2E" />
+        <g fill="#F2E3B8">
+          <ellipse cx="14" cy="19.5" rx="2.2" ry="1.4" />
+          <ellipse cx="23" cy="21" rx="2.2" ry="1.4" />
+          <ellipse cx="31" cy="19" rx="2.2" ry="1.4" />
+        </g>
+        <g fill="#5A2E17">
+          <ellipse cx="18" cy="21.5" rx="2" ry="1.3" />
+          <ellipse cx="27" cy="18.5" rx="2" ry="1.3" />
+          <ellipse cx="35" cy="21" rx="2" ry="1.3" />
+        </g>
+        <path d="M10 20c1 0 2-.5 2.5-1" stroke="#C8E8A0" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M12 30c3 3 7 5 12 5" stroke="#D4784A" strokeWidth="2.2" fill="none" strokeLinecap="round" />
       </>,
       s
     ),

@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, PenLine, Hand, House, Utensils, Shuffle } from "lucide-react";
 import { useClaudeUIEnabled } from "../lib/claudeUI";
+import FoodProfileFlow from "../../components/FoodProfileFlow";
+import { hasCompletedFoodProfile } from "../lib/foodProfile";
+
+const FOOD_PROFILE_SEEN_KEY = "dishlist:food-profile:onboarding-seen";
 import { motion } from "framer-motion";
 import { collection, getDocs, limit, query } from "firebase/firestore";
 import { useAuth } from "../lib/auth";
@@ -67,6 +71,20 @@ export default function Onboarding() {
   const [error, setError] = useState("");
   const [ideaDishes, setIdeaDishes] = useState([]);
   const [ideasLoading, setIdeasLoading] = useState(false);
+  // Food profile questionnaire sits on top of the existing onboarding: shown once after the
+  // language screen (done or skipped), then the usual onboarding continues unchanged.
+  const [foodProfileDone, setFoodProfileDone] = useState(true);
+  useEffect(() => {
+    try {
+      setFoodProfileDone(hasCompletedFoodProfile() || window.localStorage.getItem(FOOD_PROFILE_SEEN_KEY) === "1");
+    } catch {}
+  }, []);
+  const closeFoodProfile = () => {
+    try {
+      window.localStorage.setItem(FOOD_PROFILE_SEEN_KEY, "1");
+    } catch {}
+    setFoodProfileDone(true);
+  };
 
   useEffect(() => {
     if (user) router.replace("/");
@@ -286,6 +304,10 @@ export default function Onboarding() {
         </div>
       </div>
     );
+  }
+
+  if (!foodProfileDone) {
+    return <FoodProfileFlow context="onboarding" onDone={closeFoodProfile} onSkip={closeFoodProfile} />;
   }
 
   return (

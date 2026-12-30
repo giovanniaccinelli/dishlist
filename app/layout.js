@@ -8,6 +8,7 @@ import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import GoogleAnalytics from "../components/GoogleAnalytics";
 import NotificationsManager from "../components/NotificationsManager";
 import PendingActionRunner from "../components/PendingActionRunner";
+import FoodProfileSync from "../components/FoodProfileSync";
 import { LanguageProvider } from "../components/LanguageProvider";
 import { ClaudeUIClassSync } from "./lib/claudeUI";
 import { AppBackgroundPreloader } from "./lib/backgroundPreload";
@@ -93,6 +94,7 @@ export default function RootLayout({ children }) {
               <ServiceWorkerRegister />
               <NotificationsManager />
               <PendingActionRunner />
+              <FoodProfileSync />
               <DebugBanner />
               <AppBackgroundPreloader />
               <VideoThumbFallback />

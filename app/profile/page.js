@@ -4411,6 +4411,22 @@ export default function Profile() {
                 <Pencil size={17} className={darkMode ? "text-white/55" : "text-black/45"} />
               </button>
 
+              <Link
+                href="/food-profile"
+                onClick={() => setProfileOptionsOpen(false)}
+                className="no-accent-border mb-5 flex w-full items-center gap-4 rounded-[1.6rem] p-4 text-left"
+                style={{ background: "linear-gradient(150deg, rgba(43,211,107,0.2), rgba(43,211,107,0.04) 65%), #141414", border: "1.5px solid rgba(43,211,107,0.45)", color: "#f5f5f7" }}
+              >
+                <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", fontSize: 26, background: "rgba(43,211,107,0.16)" }}>🍽️</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[1.02rem] font-semibold">{language === LANGUAGE_IT ? "Profilo food" : "Food profile"}</span>
+                  <span className="mt-0.5 block text-sm" style={{ color: "rgba(245,245,247,0.55)" }}>
+                    {language === LANGUAGE_IT ? "Cosa mangi, come cucini" : "What you eat, how you cook"}
+                  </span>
+                </span>
+                <ChevronRight size={18} style={{ color: "rgba(245,245,247,0.5)" }} />
+              </Link>
+
               <section className="mb-5">
                 <div className={`mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.18em] ${
                   darkMode ? "text-white/45" : "text-black/40"

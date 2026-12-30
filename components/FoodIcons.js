@@ -942,6 +942,101 @@ Object.assign(ICONS, {
       </>,
       s
     ),
+  // Eating out: a little restaurant with a striped awning.
+  eat_out: (s) =>
+    svg(
+      <>
+        <rect x="7" y="20" width="34" height="23" rx="2" fill="#F4EEE4" />
+        <rect x="11" y="25" width="15" height="11" rx="1.5" fill="#2B2B33" />
+        <rect x="12.5" y="26.5" width="12" height="8" rx="1" fill="#FFC85A" opacity="0.85" />
+        <rect x="30" y="26" width="8" height="17" rx="1.5" fill="#8E4A1E" />
+        <circle cx="36" cy="35" r="0.9" fill="#FFD23F" />
+        <path d="M4 12h40v6c0 3-2.5 5-5 5s-5-2-5-5c0 3-2.5 5-5 5s-5-2-5-5c0 3-2.5 5-5 5s-5-2-5-5c0 3-2.5 5-5 5S4 21 4 18Z" fill="#E5483C" />
+        <path d="M9 12h5v6.5c0 2.6-2.2 4.5-2.5 4.5S9 21 9 18.5ZM19 12h5v6.5c0 2.6-2.2 4.5-2.5 4.5S19 21 19 18.5ZM29 12h5v6.5c0 2.6-2.2 4.5-2.5 4.5S29 21 29 18.5ZM39 12h5v6c0 2-1 3.6-2.5 4.4C40 22 39 20.8 39 18.5Z" fill="#FFFFFF" />
+        <rect x="4" y="8" width="40" height="5" rx="2.5" fill="#B8322A" />
+      </>,
+      s
+    ),
+  // Cooking at home: a steaming pot.
+  home_cook: (s) =>
+    svg(
+      <>
+        <path d="M17 11c-2.5-2.5 2.5-4.5 0-7M24 11c-2.5-2.5 2.5-4.5 0-7M31 11c-2.5-2.5 2.5-4.5 0-7" stroke="#C8C8D0" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <rect x="21" y="13" width="6" height="3" rx="1.5" fill="#B9752C" />
+        <path d="M8 18h32a2 2 0 0 1 0 4H8a2 2 0 0 1 0-4Z" fill="#E09A1C" />
+        <path d="M4 26h5M39 26h5" stroke="#B9752C" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M9 22h30v14c0 4-3 7-7 7H16c-4 0-7-3-7-7Z" fill="#FFB020" />
+        <path d="M13 26v10c0 2 1 3 3 3" stroke="#FFD27A" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </>,
+      s
+    ),
+  // A bit of both: a pan and a takeaway box.
+  mix_meals: (s) =>
+    svg(
+      <>
+        <path d="M22 18h10" stroke="#3A3A44" strokeWidth="3.2" strokeLinecap="round" />
+        <ellipse cx="12" cy="19" rx="11" ry="5.5" fill="#3A3A44" />
+        <ellipse cx="12" cy="17.8" rx="9" ry="3.8" fill="#FFB020" />
+        <circle cx="9" cy="17.5" r="1.6" fill="#E5483C" />
+        <circle cx="15" cy="17" r="1.4" fill={GREEN} />
+        <path d="M27 28c0-4 2-7 6.5-7s6.5 3 6.5 7" stroke="#C8C8D0" strokeWidth="1.8" fill="none" />
+        <path d="M22 28h23l-3 17H25Z" fill="#F4F1EA" />
+        <path d="M22 28l5 4h13l5-4Z" fill="#DCD7CC" />
+        <path d="M29 38c2.5-2 6.5-2 9 0-1 4-8 4-9 0Z" fill="#2BD36B" />
+      </>,
+      s
+    ),
+  // Burger patty on a plate, with a side.
+  patty: (s) =>
+    svg(
+      <>
+        <ellipse cx="24" cy="30" rx="21" ry="12" fill="#ECECEC" />
+        <ellipse cx="18" cy="28" rx="11" ry="6.5" fill="#5A2E17" />
+        <ellipse cx="18" cy="26.5" rx="10" ry="5" fill="#7A3E1F" />
+        <path d="M11 25c3 1 6 1 9-1M13 28c3 1 7 1 10-1" stroke="#9A5A30" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        {[29, 32, 35, 38].map((x, i) => (
+          <rect key={x} x={x} y={22 + (i % 2) * 2} width="2.6" height="12" rx="1" fill={i % 2 ? "#FFC531" : "#FFD860"} transform={`rotate(${i * 8 - 12} ${x} 30)`} />
+        ))}
+        <circle cx="23" cy="36" r="2.4" fill={GREEN} />
+        <circle cx="27" cy="37" r="2" fill="#3ED36C" />
+      </>,
+      s
+    ),
+  // Barbecue: kettle grill with sausages.
+  grill: (s) =>
+    svg(
+      <>
+        <path d="M15 8c-2-2 2-3 0-5M24 8c-2-2 2-3 0-5M33 8c-2-2 2-3 0-5" stroke="#C8C8D0" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <rect x="9" y="12" width="13" height="5" rx="2.5" fill="#C9542F" />
+        <rect x="25" y="11" width="14" height="5" rx="2.5" fill="#A23A22" />
+        <rect x="14" y="16" width="20" height="4" rx="2" fill="#8E4A1E" />
+        <path d="M4 20h40" stroke="#8B8B96" strokeWidth="2" strokeLinecap="round" />
+        <path d="M5 21h38c0 9-8 15-19 15S5 30 5 21Z" fill="#2B2B33" />
+        <path d="M14 33l-5 11M34 33l5 11M24 36v8" stroke="#3A3A44" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M14 27c2 1 4 1 6 0M28 27c2 1 4 1 6 0" stroke="#E5483C" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+      </>,
+      s
+    ),
+  // Tartare with a yolk on top.
+  tartare: (s) =>
+    svg(
+      <>
+        <ellipse cx="24" cy="31" rx="21" ry="12" fill="#ECECEC" />
+        <ellipse cx="24" cy="30" rx="12" ry="6.5" fill="#A8231B" />
+        <path d="M12 28v2c0 3.6 5.4 6.5 12 6.5s12-2.9 12-6.5v-2" fill="#8A1C15" />
+        <ellipse cx="24" cy="27" rx="12" ry="6" fill="#C9302C" />
+        <g fill="#E5574A">
+          <circle cx="17" cy="27" r="1.2" />
+          <circle cx="30" cy="26" r="1.2" />
+          <circle cx="22" cy="30" r="1" />
+          <circle cx="28" cy="29.5" r="1" />
+        </g>
+        <circle cx="24" cy="24.5" r="3.6" fill="#FFB020" />
+        <circle cx="23" cy="23.5" r="1.1" fill="#FFD77A" />
+        <path d="M35 34l4 3M37 33l3 2" stroke={GREEN} strokeWidth="1.8" strokeLinecap="round" />
+      </>,
+      s
+    ),
   pin: (s) =>
     svg(
       <>

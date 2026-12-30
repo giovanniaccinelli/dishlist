@@ -88,9 +88,9 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "La sera, di solito, come mangi?" },
     en: { title: "In the evening, how do you usually eat?" },
     options: [
-      { value: "out", emoji: "🍽️", icon: "mode_out", color: "#E64646", it: "Fuori o delivery", en: "Out or delivery", sub: { it: "A casa si cucina poco", en: "Not much cooking at home" }, short: { it: "Fuori o delivery", en: "Out or delivery" } },
-      { value: "cook", emoji: "🍳", icon: "mode_cook", color: "#FFB020", it: "Cucino io", en: "I cook", sub: { it: "Quasi tutte le sere", en: "Most evenings" }, short: { it: "Cucini tu", en: "You cook" } },
-      { value: "mix", emoji: "🔀", icon: "mode_mix", color: "#2BD36B", it: "Un po' e un po'", en: "A bit of everything", sub: { it: "Cucino, ordino, esco", en: "I cook, order, go out" }, short: { it: "Un po' e un po'", en: "A bit of everything" } },
+      { value: "out", emoji: "🍽️", icon: "eat_out", color: "#E64646", it: "Fuori o delivery", en: "Out or delivery", sub: { it: "A casa si cucina poco", en: "Not much cooking at home" }, short: { it: "Fuori o delivery", en: "Out or delivery" } },
+      { value: "cook", emoji: "🍳", icon: "home_cook", color: "#FFB020", it: "Cucino io", en: "I cook", sub: { it: "Quasi tutte le sere", en: "Most evenings" }, short: { it: "Cucini tu", en: "You cook" } },
+      { value: "mix", emoji: "🔀", icon: "mix_meals", color: "#2BD36B", it: "Un po' e un po'", en: "A bit of everything", sub: { it: "Cucino, ordino, esco", en: "I cook, order, go out" }, short: { it: "Un po' e un po'", en: "A bit of everything" } },
     ],
   },
   {
@@ -168,10 +168,11 @@ export const FOOD_PROFILE_QUESTIONS = [
     it: { title: "Che carne?", hint: "Anche più di una." },
     en: { title: "What kind of meat?", hint: "Pick as many as you like." },
     options: [
-      { value: "steak", emoji: "🥩", icon: "steak", it: "Bistecca e tagliata", en: "Steak", short: { it: "Bistecca", en: "Steak" }, tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "filetto", "steak"] },
-      { value: "chicken", emoji: "🍗", icon: "drumstick", it: "Pollo", en: "Chicken", short: { it: "Pollo", en: "Chicken" }, tags: ["high protein"], words: ["pollo", "chicken"] },
-      { value: "cutlet", emoji: "🍖", icon: "cotoletta", it: "Cotoletta", en: "Breaded cutlet", short: { it: "Cotoletta", en: "Cutlet" }, words: ["cotoletta", "milanese", "schnitzel"] },
-      { value: "ribs", emoji: "🍖", icon: "ribs", it: "Costine e salsiccia", en: "Ribs and sausage", short: { it: "Costine e salsiccia", en: "Ribs & sausage" }, words: ["costine", "salsiccia", "ribs", "arrosticin"] },
+      { value: "steak", emoji: "🥩", icon: "steak", it: "Bistecca e tagliata", en: "Steak", sub: { it: "Costata, fiorentina, filetto", en: "Rib-eye, T-bone, fillet" }, short: { it: "Bistecca", en: "Steak" }, tags: ["high protein"], words: ["bistecca", "tagliata", "fiorentina", "costata", "filetto", "entrecôte", "steak"] },
+      { value: "chicken", emoji: "🍗", icon: "drumstick", it: "Pollo, in tutti i modi", en: "Chicken, any way", sub: { it: "Arrosto, fritto, all'arancia", en: "Roast, fried, orange chicken" }, short: { it: "Pollo", en: "Chicken" }, tags: ["high protein"], words: ["pollo", "chicken", "nugget", "alette", "wings", "tacchino", "tikka", "teriyaki"] },
+      { value: "minced", emoji: "🍔", icon: "patty", it: "Hamburger e polpette", en: "Burgers and meatballs", sub: { it: "Anche al piatto, con il contorno", en: "Also on a plate, with a side" }, short: { it: "Hamburger e polpette", en: "Burgers & meatballs" }, words: ["hamburger", "burger", "polpett", "meatball", "svizzera", "polpettone", "kofta"] },
+      { value: "bbq", emoji: "🔥", icon: "grill", it: "Barbecue", en: "Barbecue", sub: { it: "Costine, salsicce, grigliate", en: "Ribs, sausages, grills" }, short: { it: "Barbecue", en: "Barbecue" }, words: ["costine", "ribs", "salsiccia", "grigliat", "barbecue", "bbq", "pulled pork", "arrosticin", "brisket", "wurstel"] },
+      { value: "raw", emoji: "🥩", icon: "tartare", it: "Tartare e carpaccio", en: "Tartare and carpaccio", sub: { it: "Carne cruda, battuta al coltello", en: "Raw, hand-chopped beef" }, short: { it: "Tartare", en: "Tartare" }, words: ["tartare", "carpaccio", "battuta", "crudo di manzo"] },
     ],
   },
   {

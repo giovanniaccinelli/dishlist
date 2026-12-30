@@ -16,7 +16,7 @@ import {
   describeFoodProfile,
   followUserFromFoodProfile,
   getAllLoveOptions,
-  getCravingWords,
+  getCravingPhotoRule,
   getProfileChips,
   getVisibleQuestions,
   pickDishesForProfile,
@@ -164,7 +164,7 @@ function RowOption({ option, lang, selected, index, onClick, multi = false, acce
 }
 
 // Two-column card with a big emoji (multi choice).
-function GridOption({ option, lang, selected, index, accent, onClick, dimmed }) {
+function GridOption({ option, lang, selected, index, accent, onClick, dimmed, compact }) {
   return (
     <motion.button
       type="button"
@@ -180,10 +180,10 @@ function GridOption({ option, lang, selected, index, accent, onClick, dimmed }) 
         flexDirection: "column",
         alignItems: "flex-start",
         justifyContent: "space-between",
-        gap: 10,
-        minHeight: 96,
-        padding: "13px 13px 12px",
-        borderRadius: 22,
+        gap: compact ? 7 : 10,
+        minHeight: compact ? 84 : 96,
+        padding: compact ? "11px 10px 10px" : "13px 13px 12px",
+        borderRadius: compact ? 18 : 22,
         textAlign: "left",
         background: selected ? `${accent}2e` : "rgba(255,255,255,0.055)",
         border: `1.5px solid ${selected ? accent : "rgba(255,255,255,0.09)"}`,
@@ -192,8 +192,8 @@ function GridOption({ option, lang, selected, index, accent, onClick, dimmed }) 
         transition: "background 160ms ease, border-color 160ms ease",
       }}
     >
-      <span style={{ fontSize: 30, lineHeight: 1 }}>{option.emoji}</span>
-      <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.2 }}>{option[lang]}</span>
+      <span style={{ fontSize: compact ? 25 : 30, lineHeight: 1 }}>{option.emoji}</span>
+      <span style={{ fontSize: compact ? 13 : 15, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.18 }}>{option[lang]}</span>
       <AnimatePresence>
         {selected ? (
           <motion.span
@@ -201,9 +201,9 @@ function GridOption({ option, lang, selected, index, accent, onClick, dimmed }) 
             animate={{ scale: 1 }}
             exit={{ scale: 0 }}
             transition={{ type: "spring", stiffness: 600, damping: 20 }}
-            style={{ position: "absolute", top: 10, right: 10, width: 24, height: 24, borderRadius: 999, display: "grid", placeItems: "center", background: accent, color: "#0b0b0c" }}
+            style={{ position: "absolute", top: compact ? 8 : 10, right: compact ? 8 : 10, width: compact ? 20 : 24, height: compact ? 20 : 24, borderRadius: 999, display: "grid", placeItems: "center", background: accent, color: "#0b0b0c" }}
           >
-            <Check size={15} strokeWidth={3.2} />
+            <Check size={compact ? 13 : 15} strokeWidth={3.2} />
           </motion.span>
         ) : null}
       </AnimatePresence>
@@ -320,10 +320,15 @@ function buildCravingPhotos(dishes, options) {
   const used = new Set();
   const map = {};
   options.forEach((option) => {
-    const words = getCravingWords(option.value);
+    const { words, not = [] } = getCravingPhotoRule(option.value);
+    const rank = (dish) => {
+      const name = String(dish?.name || "").toLowerCase();
+      if (not.some((word) => name.includes(word))) return -1;
+      return words.findIndex((word) => name.includes(word));
+    };
     const match = withPhoto
-      .filter((dish) => !used.has(dish.id) && words.some((word) => String(dish?.name || "").toLowerCase().includes(word)))
-      .sort((a, b) => Number(b.saves || 0) - Number(a.saves || 0))[0];
+      .filter((dish) => !used.has(dish.id) && rank(dish) >= 0)
+      .sort((a, b) => rank(a) - rank(b) || Number(b.saves || 0) - Number(a.saves || 0))[0];
     if (match) {
       used.add(match.id);
       map[option.value] = getDishImageUrl(match, "thumb");
@@ -668,10 +673,11 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
                   ))}
                 </div>
               ) : question.type === "grid" ? (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${question.columns || 2}, minmax(0, 1fr))`, gap: question.columns === 3 ? 8 : 9 }}>
                   {question.options.map((option, i) => (
                     <GridOption
                       key={option.value}
+                      compact={question.columns === 3}
                       option={option}
                       lang={lang}
                       index={i}

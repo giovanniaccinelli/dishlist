@@ -3740,16 +3740,10 @@ export default function Profile() {
                 <span style={{ width: 30, height: 30, borderRadius: 10, display: "grid", placeItems: "center", flex: "none", background: "rgba(230,70,70,0.16)" }}>
                   <RestaurantMapIcon className="h-[1rem] w-[1rem] text-[#ff6b6b]" strokeWidth={2.2} />
                 </span>
-                <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>{t("Restaurant map")}</span>
                   <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: 12.5, fontWeight: 600, color: "rgba(245,245,247,0.5)", whiteSpace: "nowrap", overflow: "hidden" }}>
-                    <span>{uploadedRestaurantGroups.length} {language === LANGUAGE_IT ? (uploadedRestaurantGroups.length === 1 ? "posto" : "posti") : uploadedRestaurantGroups.length === 1 ? "place" : "places"}</span>
-                    {savedOnlyRestaurantGroups.length ? (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#38bdf8" }}>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="#38bdf8" stroke="#38bdf8" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-                        {savedOnlyRestaurantGroups.length} {language === LANGUAGE_IT ? (savedOnlyRestaurantGroups.length === 1 ? "salvato" : "salvati") : "saved"}
-                      </span>
-                    ) : null}
+                    <span data-no-translate="true" style={{ minWidth: 22, height: 20, padding: "0 7px", borderRadius: 999, display: "inline-grid", placeItems: "center", background: "rgba(255,255,255,0.1)", color: "#f5f5f7", fontWeight: 800 }}>{uploadedRestaurantGroups.length}</span>
                   </span>
                 </span>
                 <ChevronRight size={17} strokeWidth={2.4} style={{ flex: "none", color: "rgba(245,245,247,0.35)" }} />

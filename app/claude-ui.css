@@ -478,14 +478,22 @@ html.claude-ui .cv-profile-avatar span {
   font-size: 2.2rem;
 }
 
+/* Add-story button: small, sitting on the avatar ring (bottom-right, on the circle). */
 html.claude-ui .cv-profile-hero__row > div:first-child > button:last-child:not(.cv-profile-avatar) {
-  width: 2.25rem !important;
-  height: 2.25rem !important;
-  right: 0.15rem !important;
-  bottom: 0.15rem !important;
+  width: 1.65rem !important;
+  height: 1.65rem !important;
+  right: 0.05rem !important;
+  bottom: 0.05rem !important;
   background: #fff !important;
   color: #0b0b0c !important;
-  border: 3px solid var(--cv-bg) !important;
+  border: 2.5px solid var(--cv-bg) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.claude-ui .cv-profile-hero__row > div:first-child > button:last-child:not(.cv-profile-avatar) > svg {
+  width: 0.85rem !important;
+  height: 0.85rem !important;
+  stroke-width: 3.2 !important;
 }
 
 html.claude-ui .cv-profile-meta {

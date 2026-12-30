@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { ChevronDown, ChevronRight, ListChecks, MapPin, NotebookText, Plus, Trophy, Upload } from "lucide-react";
 import { getDishImageUrl, isDishVideo } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
@@ -35,10 +37,18 @@ function listDecor(dishlist) {
   return { color: "#a78bfa", Icon: null, custom: false };
 }
 
+// Sharp image -> small thumbnail of the same dish. Tiles show the thumbnail at once (the
+// profile pre-loads every thumbnail) and swap to the sharp one when it has loaded.
+const THUMB_FOR = new Map();
+// Sharp images already loaded in this session: shown straight away when tiles remount.
+const LOADED_SHARP = new Set();
+
 function dishPhoto(dish) {
   if (!dish || !hasDishMedia(dish)) return "";
   const url = getDishImageUrl(dish, isDishVideo(dish) ? "thumb" : "card");
   if (!url || /\.(mp4|mov|webm)(\?|$)/i.test(url) || /default/i.test(url)) return "";
+  const thumb = getDishImageUrl(dish, "thumb");
+  if (thumb && thumb !== url && !/\.(mp4|mov|webm)(\?|$)/i.test(thumb) && !/default/i.test(thumb)) THUMB_FOR.set(url, thumb);
   return url;
 }
 
@@ -59,15 +69,32 @@ export function pickPhotos(dishlist, preview, max, used) {
 }
 
 function Img({ src, style }) {
+  const thumb = THUMB_FOR.get(src) || "";
+  const [sharpReady, setSharpReady] = useState(() => !thumb || LOADED_SHARP.has(src));
+  useEffect(() => {
+    if (!thumb || LOADED_SHARP.has(src)) {
+      setSharpReady(true);
+      return undefined;
+    }
+    setSharpReady(false);
+    let cancelled = false;
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => {
+      LOADED_SHARP.add(src);
+      if (!cancelled) setSharpReady(true);
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src, thumb]);
+  const imgStyle = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...style };
   return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...style }}
-    />
+    <>
+      {thumb && !sharpReady ? <img src={thumb} alt="" decoding="async" draggable={false} style={imgStyle} /> : null}
+      {sharpReady ? <img src={src} alt="" decoding="async" draggable={false} style={imgStyle} /> : null}
+    </>
   );
 }
 
@@ -172,43 +199,44 @@ export function ListTile({ dishlist, urls, name, countLabel, countReady, badgeCo
         </div>
       ) : null}
 
-      {badgeCount > 0 ? (
-        <span
-          style={{
-            position: "absolute",
-            top: 10,
-            right: 10,
-            minWidth: 24,
-            height: 24,
-            padding: "0 7px",
-            borderRadius: 999,
-            display: "grid",
-            placeItems: "center",
-            background: "#e64646",
-            color: "#fff",
-            fontSize: 12,
-            fontWeight: 800,
-            boxShadow: "0 6px 16px rgba(230,70,70,0.5)",
-          }}
-        >
-          {badgeCount > 99 ? "99+" : badgeCount}
-        </span>
-      ) : null}
-
       <div style={{ position: "absolute", left: 12, right: 12, bottom: 11 }}>
-        <div
-          style={{
-            fontSize: tall ? 17 : 15,
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-            lineHeight: 1.15,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            textShadow: "0 1px 8px rgba(0,0,0,0.45)",
-          }}
-        >
-          {name}
+        <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+          <div
+            style={{
+              minWidth: 0,
+              fontSize: 17,
+              fontWeight: 800,
+              letterSpacing: "-0.02em",
+              lineHeight: 1.15,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textShadow: "0 1px 8px rgba(0,0,0,0.45)",
+            }}
+          >
+            {name}
+          </div>
+          {/* Dishes still to sort (Tutti): a count right next to the list name. */}
+          {badgeCount > 0 ? (
+            <span
+              style={{
+                flex: "none",
+                minWidth: 21,
+                height: 21,
+                padding: "0 6px",
+                borderRadius: 999,
+                display: "grid",
+                placeItems: "center",
+                background: "#e64646",
+                color: "#fff",
+                fontSize: 11.5,
+                fontWeight: 850,
+                boxShadow: "0 4px 12px rgba(230,70,70,0.55)",
+              }}
+            >
+              {badgeCount > 99 ? "99+" : badgeCount}
+            </span>
+          ) : null}
         </div>
         {countReady ? (
           <div style={{ marginTop: 3, display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 650, color: "rgba(255,255,255,0.72)" }}>
@@ -363,19 +391,20 @@ export default function ProfileV3({
             aria-label="Add story"
             style={{
               position: "absolute",
-              right: -2,
-              bottom: -2,
-              width: 30,
-              height: 30,
+              right: 1,
+              bottom: 1,
+              width: 24,
+              height: 24,
               borderRadius: 999,
               display: "grid",
               placeItems: "center",
-              background: "#f5f5f7",
-              color: "#0a0a0b",
-              border: "3px solid #0a0a0b",
+              background: "#2bd36b",
+              color: "#06210f",
+              border: "2.5px solid #0a0a0b",
+              padding: 0,
             }}
           >
-            <Plus size={16} strokeWidth={3} />
+            <Plus size={13} strokeWidth={3.4} />
           </button>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -449,11 +478,9 @@ export default function ProfileV3({
           <span style={{ width: 32, height: 32, borderRadius: 999, display: "grid", placeItems: "center", background: "#e64646", boxShadow: "0 4px 14px rgba(230,70,70,0.5)", flex: "none" }}>
             <MapPin size={16} strokeWidth={2.6} color="#fff" />
           </span>
-          <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ minWidth: 0, flex: 1, display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("Restaurant map")}</div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: "rgba(255,255,255,0.68)" }}>
-              {places} {it ? (places === 1 ? "posto" : "posti") : places === 1 ? "place" : "places"}
-            </div>
+            <span data-no-translate="true" style={{ minWidth: 24, height: 22, padding: "0 7px", borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.16)", fontSize: 12.5, fontWeight: 800 }}>{places}</span>
           </div>
           <ChevronRight size={19} strokeWidth={2.6} color="rgba(255,255,255,0.7)" />
         </div>

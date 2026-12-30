@@ -114,7 +114,7 @@ export function ClaudeDishlistTileBody({ dishlist, preview, darkMode, t = (v) =>
       )}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 9, padding: "0 2px" }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 750, letterSpacing: "-0.02em", color: textColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
+          <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: textColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
           {countReady ? (
             <div style={{ fontSize: 12, color: subColor, marginTop: 1 }}>{Number(dishlist.count || 0)} {t("dishes")}</div>
           ) : (

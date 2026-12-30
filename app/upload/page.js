@@ -44,6 +44,9 @@ import { getFreshPosition, getNearbyRestaurants, getRecentRestaurants, mergeRest
 import { trackEvent } from "../lib/analytics";
 
 const COMPOSER_STEPS = ["Modo", "Media", "Dettagli", "Tags", "Extra", "Review"];
+// Framing zoom range. Below 1 the photo gets smaller than the frame, with black around it.
+const MIN_FRAME_ZOOM = 0.5;
+const MAX_FRAME_ZOOM = 3.2;
 
 const PRICE_CURRENCIES = [
   { code: "EUR", symbol: "€" },
@@ -86,27 +89,28 @@ async function cropImageFileToFrame(file, frame = {}, frameWidthPx = 1000, frame
     const naturalHeight = image.naturalHeight || image.height;
     const frameW = Math.max(1, Number(frameWidthPx || 1000));
     const frameH = Math.max(1, Number(frameHeightPx || frameW));
-    const zoom = Math.max(1, Number(frame.zoom || 1));
+    const zoom = clampNumber(Number(frame.zoom || 1), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
     const offsetX = Number(frame.x || 0);
     const offsetY = Number(frame.y || 0);
     const coverScale = Math.max(frameW / naturalWidth, frameH / naturalHeight);
     const scale = coverScale * zoom;
-    const sourceWidth = frameW / scale;
-    const sourceHeight = frameH / scale;
-    const sourceX = naturalWidth / 2 + (0 - frameW / 2 - offsetX) / scale;
-    const sourceY = naturalHeight / 2 + (0 - frameH / 2 - offsetY) / scale;
-    const safeSourceX = clampNumber(sourceX, 0, Math.max(0, naturalWidth - sourceWidth));
-    const safeSourceY = clampNumber(sourceY, 0, Math.max(0, naturalHeight - sourceHeight));
     // Output keeps the frame's shape (the real card shape), 1080px wide.
     const outputWidth = 1080;
     const outputHeight = Math.round(outputWidth * (frameH / frameW));
+    const k = outputWidth / frameW;
+    // Where the photo sits inside the frame (in frame pixels), then scaled to the output.
+    const drawWidth = naturalWidth * scale;
+    const drawHeight = naturalHeight * scale;
+    const left = frameW / 2 + offsetX - drawWidth / 2;
+    const top = frameH / 2 + offsetY - drawHeight / 2;
     const canvas = document.createElement("canvas");
     canvas.width = outputWidth;
     canvas.height = outputHeight;
     const ctx = canvas.getContext("2d", { alpha: false });
-    ctx.fillStyle = "#0B0B0B";
+    ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, outputWidth, outputHeight);
-    ctx.drawImage(image, safeSourceX, safeSourceY, sourceWidth, sourceHeight, 0, 0, outputWidth, outputHeight);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, 0, 0, naturalWidth, naturalHeight, left * k, top * k, drawWidth * k, drawHeight * k);
     return await new Promise((resolve) => {
       canvas.toBlob(
         (blob) => {
@@ -1048,15 +1052,15 @@ export default function UploadPage() {
     const displayWidth = imageWidth * coverScale * zoom;
     const displayHeight = imageHeight * coverScale * zoom;
     return {
-      x: Math.max(0, (displayWidth - frameWidth) / 2),
-      y: Math.max(0, (displayHeight - frameHeight) / 2),
+      x: Math.abs(displayWidth - frameWidth) / 2,
+      y: Math.abs(displayHeight - frameHeight) / 2,
       displayWidth,
       displayHeight,
     };
   };
 
   const clampMediaFrame = (frame = {}, index = activeMediaIndex) => {
-    const zoom = clampNumber(Number(frame.zoom || 1), 1, 3.2);
+    const zoom = clampNumber(Number(frame.zoom || 1), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
     const bounds = getMediaFrameBounds(zoom, index);
     return {
       x: clampNumber(Number(frame.x || 0), -bounds.x, bounds.x),
@@ -1072,6 +1076,27 @@ export default function UploadPage() {
       nextFrames[activeMediaIndex] = clampMediaFrame(typeof updater === "function" ? updater(currentFrame) : updater, activeMediaIndex);
       return nextFrames;
     });
+  };
+
+  // Removes one photo of the carousel (and its framing, name and details).
+  const removeMediaAt = (index) => {
+    void hapticImpact("light");
+    const drop = (list) => (Array.isArray(list) ? list.filter((_, i) => i !== index) : list);
+    const removed = dishMediaPreviews[index];
+    if (removed?.url) URL.revokeObjectURL(removed.url);
+    const nextFiles = drop(dishMediaFiles);
+    const nextPreviews = drop(dishMediaPreviews);
+    const nextNames = drop(dishMediaNames);
+    setDishMediaFiles(nextFiles);
+    setDishMediaPreviews(nextPreviews);
+    setDishMediaFrames(drop);
+    setDishMediaImageSizes(drop);
+    setDishMediaNames(nextNames);
+    setDishMediaRestaurantDetails(drop);
+    setDishImage(nextFiles[0] || null);
+    setPreview(nextPreviews[0]?.url || null);
+    if (index === 0 && nextNames.length) setDishName(nextNames[0] || dishName);
+    setActiveMediaIndex((current) => Math.max(0, Math.min(current > index ? current - 1 : current, nextPreviews.length - 1)));
   };
 
   const showPreviousMedia = () => {
@@ -1201,8 +1226,8 @@ export default function UploadPage() {
       if (!first || !second) return;
       const currentDistance = Math.max(1, getPointerDistance(first, second));
       const currentCenter = getFramePoint(getPointerCenter(first, second));
-      const startZoom = Math.max(1, Number(gesture.startFrame.zoom || 1));
-      const nextZoom = clampNumber(startZoom * (currentDistance / gesture.startDistance), 1, 3.2);
+      const startZoom = clampNumber(Number(gesture.startFrame.zoom || 1), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
+      const nextZoom = clampNumber(startZoom * (currentDistance / gesture.startDistance), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
       const zoomRatio = nextZoom / startZoom;
       updateActiveMediaFrame({
         x: currentCenter.x + (Number(gesture.startFrame.x || 0) - gesture.startCenter.x) * zoomRatio,
@@ -1229,7 +1254,7 @@ export default function UploadPage() {
     try {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     } catch {}
-    if (gesture && !gesture.moved && dishMediaPreviews.length > 1) {
+    if (gesture && !gesture.moved && dishMediaPreviews.length > 1 && composerStep !== 1) {
       const rect = mediaFrameRef.current?.getBoundingClientRect?.();
       if (rect) {
         const tapX = event.clientX - rect.left;
@@ -1254,8 +1279,8 @@ export default function UploadPage() {
     if (!activePreview || activePreview.type?.startsWith("video/")) return;
     event.preventDefault();
     const currentFrame = dishMediaFrames[activeMediaIndex] || { x: 0, y: 0, zoom: 1 };
-    const currentZoom = Math.max(1, Number(currentFrame.zoom || 1));
-    const nextZoom = clampNumber(currentZoom * (1 - event.deltaY * 0.002), 1, 3.2);
+    const currentZoom = clampNumber(Number(currentFrame.zoom || 1), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
+    const nextZoom = clampNumber(currentZoom * (1 - event.deltaY * 0.002), MIN_FRAME_ZOOM, MAX_FRAME_ZOOM);
     if (nextZoom === currentZoom) return;
     const framePoint = getFramePoint({ x: event.clientX, y: event.clientY });
     const zoomRatio = nextZoom / currentZoom;
@@ -1307,6 +1332,7 @@ export default function UploadPage() {
     const activeRestaurantCurrency = activeRestaurantDetails?.priceCurrency || dishPriceCurrency;
     const activeRestaurantPriceSymbol = PRICE_CURRENCIES.find((currency) => currency.code === activeRestaurantCurrency)?.symbol || "€";
     const canAddMoreMedia = dishMediaFiles.length > 0 && dishMediaFiles.length < 5 && !dishImage?.type?.startsWith("video/");
+    const showMediaStrip = composerStep === 1 && dishMediaPreviews.length > 0;
     const uploadMediaBounds = {
       top: showNameInputs ? "5rem" : "6.85rem",
       bottom: showNameInputs ? "15.75rem" : "13.95rem",
@@ -1432,7 +1458,64 @@ export default function UploadPage() {
         </div>
         )}
 
-        <div className={`dish-card-shell relative h-[74vh] max-h-[39rem] min-h-[32rem] overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}>
+        {showMediaStrip ? (
+          // All photos on top (like Edit dish): tap one to frame it and give it its own name.
+          <div className="[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -4px 10px", padding: "4px 4px 2px" }}>
+            {dishMediaPreviews.map((item, index) => {
+              const selected = index === activeMediaIndex;
+              const name = String(dishMediaNames[index] ?? (index === 0 ? dishName : "")).trim();
+              return (
+                <div key={`${item.url}-${index}`} style={{ position: "relative", flex: "none", width: 66 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void hapticSelection();
+                      setActiveMediaIndex(index);
+                    }}
+                    className="no-accent-border"
+                    style={{ display: "block", width: 66, padding: 0, border: 0, background: "transparent", textAlign: "center", color: "#f5f5f7" }}
+                  >
+                    <span style={{ position: "relative", display: "block", width: 66, height: 66, borderRadius: 16, overflow: "hidden", background: "#000", border: `2px solid ${selected ? composerAccent : "rgba(255,255,255,0.12)"}`, boxShadow: selected ? `0 0 16px ${composerAccent}55` : "none", opacity: selected ? 1 : 0.7 }}>
+                      {item.type?.startsWith("video/") ? (
+                        <video src={item.url} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <img src={item.url} alt="" draggable={false} className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      )}
+                      <span style={{ position: "absolute", left: 5, top: 5, minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, background: selected ? composerAccent : "rgba(0,0,0,0.6)", color: selected ? "#0a0a0b" : "#fff", fontSize: 10.5, fontWeight: 850, display: "grid", placeItems: "center" }}>{index + 1}</span>
+                    </span>
+                    <span style={{ display: "block", marginTop: 4, fontSize: 11, fontWeight: 700, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: name ? (selected ? "#fff" : "rgba(255,255,255,0.7)") : composerAccent }}>
+                      {name || (language === "it" ? "Senza nome" : "No name")}
+                    </span>
+                  </button>
+                  {selected && dishMediaPreviews.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => removeMediaAt(index)}
+                      aria-label={language === "it" ? "Rimuovi foto" : "Remove photo"}
+                      className="no-accent-border"
+                      style={{ position: "absolute", right: -5, top: -5, width: 22, height: 22, borderRadius: 999, display: "grid", placeItems: "center", background: "#1c1c20", border: "1.5px solid rgba(255,255,255,0.25)", color: "#fff", padding: 0 }}
+                    >
+                      <X size={12} strokeWidth={3} />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+            {canAddMoreMedia ? (
+              <button
+                type="button"
+                onClick={() => setMediaPickerOpen(true)}
+                aria-label={language === "it" ? "Aggiungi foto" : "Add photo"}
+                className="no-accent-border"
+                style={{ flex: "none", width: 66, height: 66, borderRadius: 16, display: "grid", placeItems: "center", background: `${composerAccent}1f`, border: `1.5px dashed ${composerAccent}99`, color: composerAccent, padding: 0 }}
+              >
+                <Plus size={22} strokeWidth={2.6} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className={`dish-card-shell relative ${showMediaStrip ? "h-[64vh] max-h-[34rem] min-h-[28rem]" : "h-[74vh] max-h-[39rem] min-h-[32rem]"} overflow-hidden rounded-[28px] bg-black ${isRestaurantUpload ? "dish-card-shell--restaurant" : "dish-card-shell--default"}`}>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.12),transparent_30%),linear-gradient(155deg,#151515_0%,#030303_100%)]" />
           {composerStep >= 1 ? (
             <div className="absolute left-5 right-5 z-[4] flex items-center justify-center" style={uploadMediaBounds}>
@@ -1541,7 +1624,7 @@ export default function UploadPage() {
                     <button type="button" className="absolute right-0 top-0 h-full w-1/2" aria-label="Next image" onClick={showNextMedia} />
                   </>
                 ) : null}
-                {canAddMoreMedia ? (
+                {canAddMoreMedia && !showMediaStrip ? (
                   <button
                     type="button"
                     onClick={(event) => {
@@ -1554,7 +1637,7 @@ export default function UploadPage() {
                     <Plus size={19} strokeWidth={2.4} />
                   </button>
                 ) : null}
-                {hasMediaCarousel ? (
+                {hasMediaCarousel && !showMediaStrip ? (
                   <div className="pointer-events-none absolute inset-x-0 bottom-3 z-[6] flex justify-center gap-1.5">
                     {dishMediaPreviews.map((item, index) => (
                       <span
@@ -2171,7 +2254,9 @@ export default function UploadPage() {
             {!hideBaseText && showNameInputs && claudeUI ? (
               <div className="cv-name-panel" style={{ borderRadius: 22, background: "rgba(12,12,14,0.94)", border: `1px solid ${composerAccent}55`, boxShadow: `0 0 28px ${composerAccent}22, 0 18px 40px rgba(0,0,0,0.45)`, padding: "10px 16px 6px", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: composerAccent }}>{language === "it" ? "Nome" : "Name"}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: composerAccent }}>
+                    {hasMediaCarousel ? (language === "it" ? `Nome · foto ${activeMediaIndex + 1} di ${dishMediaPreviews.length}` : `Name · photo ${activeMediaIndex + 1} of ${dishMediaPreviews.length}`) : language === "it" ? "Nome" : "Name"}
+                  </span>
                   {hasMediaCarousel ? (
                     <button
                       type="button"

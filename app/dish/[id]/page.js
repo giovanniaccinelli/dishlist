@@ -690,10 +690,6 @@ export default function DishDetail() {
       alert(t("Restaurant is required"));
       return;
     }
-    if (editDishMode === DISH_MODE_RESTAURANT && !normalizeRestaurantCategoryId(editRestaurantPrimaryCategory)) {
-      alert("Scegli una categoria ristorante");
-      return;
-    }
 
     setSavingEdit(true);
     try {

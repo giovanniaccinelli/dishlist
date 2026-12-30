@@ -10,6 +10,7 @@ import { getUsersByIds, normalizeProfilePhotoURL, saveDishToUserList } from "../
 import { DEFAULT_DISH_IMAGE, getDishImageUrl } from "../app/lib/dishImage";
 import { hasDishMedia } from "../app/lib/dishContent";
 import { hapticImpact, hapticSelection, hapticSuccess } from "../app/lib/haptics";
+import { OptionGlyph } from "./FoodIcons";
 import { parseCity } from "./RestaurantExplore";
 import {
   cleanFoodProfileAnswers,
@@ -114,7 +115,7 @@ function ProfileStrip({ chips, it }) {
                   whiteSpace: "nowrap",
                 }}
               >
-                <span style={{ fontSize: 14 }}>{chip.emoji}</span>
+                <span style={{ display: "inline-grid", placeItems: "center" }}><OptionGlyph option={chip} size={14} /></span>
                 {chip.label}
               </motion.span>
             ))}
@@ -157,7 +158,7 @@ function RowOption({ option, lang, selected, index, onClick, multi = false, acce
         transition: "background 160ms ease, border-color 160ms ease, box-shadow 200ms ease",
       }}
     >
-      <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: `${color}30`, border: `1px solid ${color}66`, fontSize: 26, lineHeight: 1 }}>{option.emoji}</span>
+      <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: `${color}30`, border: `1px solid ${color}66`, lineHeight: 1 }}><OptionGlyph option={option} size={26} color={color} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "block", fontSize: 16.5, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.2 }}>{option[lang]}</span>
         {option.sub ? <span style={{ display: "block", marginTop: 3, fontSize: 13.5, fontWeight: 600, color: "rgba(245,245,247,0.55)", lineHeight: 1.25 }}>{option.sub[lang]}</span> : null}
@@ -211,7 +212,7 @@ function GridOption({ option, lang, selected, index, accent, onClick, dimmed, co
         transition: "background 160ms ease, border-color 160ms ease",
       }}
     >
-      <span style={{ fontSize: compact ? 25 : 30, lineHeight: 1 }}>{option.emoji}</span>
+      <OptionGlyph option={option} size={compact ? 25 : 30} color={accent} />
       <span style={{ fontSize: compact ? 13 : 15, fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.18 }}>{option[lang]}</span>
       <AnimatePresence>
         {selected ? (
@@ -267,11 +268,11 @@ function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
           }}
         />
       ) : (
-        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 40, paddingBottom: 18 }}>{option.emoji}</span>
+        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingBottom: 18 }}><OptionGlyph option={option} size={40} /></span>
       )}
       <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
       <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 13.5, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>
-        {photo ? <span style={{ marginRight: 4 }}>{option.emoji}</span> : null}
+        {photo ? <span style={{ marginRight: 4, display: "inline-block", verticalAlign: "-2px" }}><OptionGlyph option={option} size={13} /></span> : null}
         {option[lang]}
       </span>
       <AnimatePresence>
@@ -320,7 +321,7 @@ function VetoTile({ option, lang, selected, index, onClick }) {
       }}
     >
       <span style={{ position: "relative", fontSize: 30, lineHeight: 1, filter: selected ? "grayscale(0.6)" : "none" }}>
-        {option.emoji}
+        <OptionGlyph option={option} size={30} />
         <motion.span
           initial={false}
           animate={{ scaleX: selected ? 1 : 0 }}
@@ -609,7 +610,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
           ))}
         </div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.35 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 850, letterSpacing: "0.14em", textTransform: "uppercase", color: GREEN }}>{it ? "Profilo food" : "Food profile"}</div>
+          <div style={{ fontSize: 12.5, fontWeight: 850, letterSpacing: "0.14em", textTransform: "uppercase", color: GREEN }}>{it ? "I tuoi gusti" : "Your taste"}</div>
           <h1 style={{ margin: "8px 0 0", fontSize: 38, fontWeight: 850, letterSpacing: "-0.05em", lineHeight: 1.02 }}>
             {it ? "Come mangi, davvero?" : "How do you really eat?"}
           </h1>
@@ -796,7 +797,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
             textDecoration: tone === "no" ? "line-through" : "none",
           }}
         >
-          <span style={{ fontSize: 15, textDecoration: "none" }}>{item.emoji}</span>
+          <span style={{ display: "inline-grid", placeItems: "center", textDecoration: "none" }}><OptionGlyph option={item} size={15} /></span>
           {item.short || item.label}
         </span>
       ))}
@@ -811,7 +812,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
   return shell(
     <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        {eyebrow(it ? "Il tuo profilo food" : "Your food profile", GREEN)}
+        {eyebrow(it ? "I tuoi gusti" : "Your taste", GREEN)}
         {onSkip && context === "settings" ? (
           <button type="button" onClick={onSkip} aria-label={it ? "Chiudi" : "Close"} className="no-accent-border" style={roundButton}>
             <X size={17} />
@@ -839,7 +840,7 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
                   return (
                     <motion.div key={item.value} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...SPRING, delay: 0.15 + i * 0.05 }} style={{ flex: "none", width: 68, textAlign: "center" }}>
                       <div style={{ width: 62, height: 62, margin: "0 auto", borderRadius: 999, overflow: "hidden", border: `2.5px solid ${color}`, boxShadow: `0 6px 18px ${color}55`, background: `${color}33`, display: "grid", placeItems: "center", fontSize: 28 }}>
-                        {cravingPhotos[item.value] ? <img src={cravingPhotos[item.value]} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : item.emoji}
+                        {cravingPhotos[item.value] ? <img src={cravingPhotos[item.value]} alt="" className="no-accent-border" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <OptionGlyph option={item} size={28} />}
                       </div>
                       <div style={{ marginTop: 6, fontSize: 12, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</div>
                     </motion.div>

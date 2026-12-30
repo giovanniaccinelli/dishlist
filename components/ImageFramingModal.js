@@ -7,6 +7,8 @@ import { useLanguage } from "./LanguageProvider";
 import { getCardAspect } from "../app/lib/cardAspect";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+// Zooming out below 1 leaves black around the photo.
+const MIN_ZOOM = 0.5;
 const getPointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const getPointerCenter = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -17,21 +19,22 @@ function makeCroppedFile({ file, image, frame, offset, zoom }) {
   const naturalHeight = image.naturalHeight || image.height;
   const coverScale = Math.max(frameWidth / naturalWidth, frameHeight / naturalHeight);
   const scale = coverScale * zoom;
-  const sourceWidth = frameWidth / scale;
-  const sourceHeight = frameHeight / scale;
-  const sourceX = naturalWidth / 2 + (0 - frameWidth / 2 - offset.x) / scale;
-  const sourceY = naturalHeight / 2 + (0 - frameHeight / 2 - offset.y) / scale;
-  const safeSourceX = clamp(sourceX, 0, Math.max(0, naturalWidth - sourceWidth));
-  const safeSourceY = clamp(sourceY, 0, Math.max(0, naturalHeight - sourceHeight));
   const outputWidth = 1200;
   const outputHeight = Math.round(outputWidth * (frameHeight / frameWidth));
+  const k = outputWidth / frameWidth;
+  // Where the photo sits in the frame; zoomed out, the rest stays black.
+  const drawWidth = naturalWidth * scale;
+  const drawHeight = naturalHeight * scale;
+  const left = frameWidth / 2 + offset.x - drawWidth / 2;
+  const top = frameHeight / 2 + offset.y - drawHeight / 2;
   const canvas = document.createElement("canvas");
   canvas.width = outputWidth;
   canvas.height = outputHeight;
   const ctx = canvas.getContext("2d", { alpha: false });
-  ctx.fillStyle = "#0B0B0B";
+  ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, outputWidth, outputHeight);
-  ctx.drawImage(image, safeSourceX, safeSourceY, sourceWidth, sourceHeight, 0, 0, outputWidth, outputHeight);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, naturalWidth, naturalHeight, left * k, top * k, drawWidth * k, drawHeight * k);
   return new Promise((resolve) => {
     canvas.toBlob(
       (blob) => {
@@ -144,8 +147,8 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
     const displayWidth = imageWidth * coverScale * nextZoom;
     const displayHeight = imageHeight * coverScale * nextZoom;
     return {
-      x: Math.max(0, (displayWidth - frameWidth) / 2),
-      y: Math.max(0, (displayHeight - frameHeight) / 2),
+      x: Math.abs(displayWidth - frameWidth) / 2,
+      y: Math.abs(displayHeight - frameHeight) / 2,
       displayWidth,
       displayHeight,
     };
@@ -242,7 +245,7 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
       if (!first || !second) return;
       const currentDistance = Math.max(1, getPointerDistance(first, second));
       const currentCenter = getFramePoint(getPointerCenter(first, second));
-      const nextZoom = clamp(gesture.startZoom * (currentDistance / gesture.startDistance), 1, 3);
+      const nextZoom = clamp(gesture.startZoom * (currentDistance / gesture.startDistance), MIN_ZOOM, 3);
       const zoomRatio = nextZoom / gesture.startZoom;
       const nextOffset = {
         x: currentCenter.x + (gesture.startOffset.x - gesture.startCenter.x) * zoomRatio,
@@ -286,7 +289,7 @@ export default function ImageFramingModal({ open, file, onCancel, onConfirm, dis
     const zoomDelta = -event.deltaY * 0.002;
     const currentZoom = zoomRef.current;
     const currentOffset = offsetRef.current;
-    const nextZoom = clamp(currentZoom * (1 + zoomDelta), 1, 3);
+    const nextZoom = clamp(currentZoom * (1 + zoomDelta), MIN_ZOOM, 3);
     if (nextZoom === currentZoom) return;
     const framePoint = getFramePoint({ x: event.clientX, y: event.clientY });
     const zoomRatio = nextZoom / currentZoom;

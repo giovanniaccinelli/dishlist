@@ -4439,7 +4439,7 @@ export default function Profile() {
               >
                 <span style={{ width: 48, height: 48, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", fontSize: 26, background: "rgba(43,211,107,0.16)" }}>🍽️</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[1.02rem] font-semibold">{language === LANGUAGE_IT ? "Profilo food" : "Food profile"}</span>
+                  <span className="block text-[1.02rem] font-semibold">{language === LANGUAGE_IT ? "I tuoi gusti" : "Your taste"}</span>
                   <span className="mt-0.5 block text-sm" style={{ color: "rgba(245,245,247,0.55)" }}>
                     {language === LANGUAGE_IT ? "Cosa mangi, come cucini" : "What you eat, how you cook"}
                   </span>

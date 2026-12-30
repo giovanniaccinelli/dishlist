@@ -347,7 +347,7 @@ function topCities(dishes) {
   });
   return Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
+    .slice(0, 10)
     .map(([city]) => city);
 }
 

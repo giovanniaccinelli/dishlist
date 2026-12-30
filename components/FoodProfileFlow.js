@@ -33,11 +33,30 @@ const SPRING = { type: "spring", stiffness: 380, damping: 30 };
 const roundButton = { width: 40, height: 40, borderRadius: 999, flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", color: "#f5f5f7", backdropFilter: "blur(12px)" };
 
 // Two big blurred colour fields behind everything; they change colour with each screen.
+// Soft colour light in two corners. Plain radial gradients (no blur filter: on iPhone a
+// blurred shape gets clipped at its layer edge and shows hard, cut-off borders).
+const hexAlpha = (hex, alpha) => `${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
 function Glows({ color, second }) {
+  const other = second || color;
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      <div style={{ position: "absolute", width: 420, height: 420, left: -160, top: -170, borderRadius: 999, background: color, opacity: 0.3, filter: "blur(90px)", transition: "background 600ms ease" }} />
-      <div style={{ position: "absolute", width: 360, height: 360, right: -170, bottom: -120, borderRadius: 999, background: second || color, opacity: 0.18, filter: "blur(100px)", transition: "background 600ms ease" }} />
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={`${color}-${other}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: [
+              `radial-gradient(90% 55% at 0% 0%, ${hexAlpha(color, 0.34)} 0%, ${hexAlpha(color, 0.14)} 40%, ${hexAlpha(color, 0)} 75%)`,
+              `radial-gradient(85% 50% at 100% 100%, ${hexAlpha(other, 0.22)} 0%, ${hexAlpha(other, 0.08)} 42%, ${hexAlpha(other, 0)} 75%)`,
+            ].join(", "),
+          }}
+        />
+      </AnimatePresence>
     </div>
   );
 }

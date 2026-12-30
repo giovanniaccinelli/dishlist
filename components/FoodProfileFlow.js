@@ -231,9 +231,13 @@ function GridOption({ option, lang, selected, index, accent, onClick, dimmed, co
   );
 }
 
-// Dish photo tile for "what could you eat forever".
-function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
+const TILE_STYLE_KEY = "dishlist:food-profile:tile-style";
+
+// Dish photo tile for "what could you eat forever". In the icon version (iconMode) the
+// drawn icon takes the photo's place: big, centred, on a coloured glow.
+function PhotoTile({ option, lang, photo, selected, index, accent, onClick, iconMode = false }) {
   const fallback = TILE_COLORS[index % TILE_COLORS.length];
+  if (iconMode) photo = null;
   return (
     <motion.button
       type="button"
@@ -250,7 +254,11 @@ function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
         overflow: "hidden",
         padding: 0,
         border: 0,
-        background: photo ? "#111" : `linear-gradient(150deg, ${fallback}66, #17171a)`,
+        background: photo
+          ? "#111"
+          : iconMode
+            ? `radial-gradient(75% 60% at 50% 40%, ${fallback}55, ${fallback}14 62%, #141416 100%)`
+            : `linear-gradient(150deg, ${fallback}66, #17171a)`,
         boxShadow: selected ? `0 0 0 3px ${accent}, 0 12px 30px ${accent}77` : "0 0 0 1px rgba(255,255,255,0.08)",
         transition: "box-shadow 180ms ease",
       }}
@@ -268,9 +276,15 @@ function PhotoTile({ option, lang, photo, selected, index, accent, onClick }) {
           }}
         />
       ) : (
-        <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingBottom: 18 }}><OptionGlyph option={option} size={40} /></span>
+        <motion.span
+          animate={{ scale: selected ? 1.12 : 1 }}
+          transition={SPRING}
+          style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingBottom: iconMode ? 22 : 18, filter: iconMode ? "drop-shadow(0 8px 14px rgba(0,0,0,0.45))" : undefined }}
+        >
+          <OptionGlyph option={option} size={iconMode ? 54 : 40} />
+        </motion.span>
       )}
-      <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 60%)` : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
+      <span style={{ position: "absolute", inset: 0, background: selected ? `linear-gradient(to top, ${accent}ee, ${accent}22 ${iconMode ? 45 : 60}%)` : iconMode ? "linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0) 40%)" : "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0) 58%)", transition: "background 200ms ease" }} />
       <span style={{ position: "absolute", left: 9, right: 9, bottom: 8, textAlign: "left", color: "#fff", fontSize: 13.5, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textShadow: "0 1px 8px rgba(0,0,0,0.5)" }}>
         {photo ? <span style={{ display: "block", marginBottom: 3 }}><OptionGlyph option={option} size={13} /></span> : null}
         <span style={{ display: "block", fontSize: photo ? 13 : undefined, letterSpacing: photo ? "-0.03em" : undefined }}>{option[lang]}</span>
@@ -406,6 +420,19 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
   }, [user?.uid]);
 
   const cravingPhotos = useMemo(() => buildCravingPhotos(pool, getAllLoveOptions()), [pool]);
+  // Which version of the "eat forever" tiles: dish photos or drawn icons. Remembered on this device.
+  const [tileStyle, setTileStyleState] = useState("photo");
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(TILE_STYLE_KEY) === "icon") setTileStyleState("icon");
+    } catch {}
+  }, []);
+  const setTileStyle = (value) => {
+    setTileStyleState(value);
+    try {
+      window.localStorage.setItem(TILE_STYLE_KEY, value);
+    } catch {}
+  };
   const cities = useMemo(() => topCities(pool), [pool]);
   const introPhotos = useMemo(
     () =>
@@ -679,11 +706,33 @@ export default function FoodProfileFlow({ initialProfile = null, onDone, onSkip,
           >
             <h2 style={{ margin: "18px 0 0", fontSize: 29, fontWeight: 850, letterSpacing: "-0.045em", lineHeight: 1.07 }}>{copy.title}</h2>
             {copy.hint ? <p style={{ margin: "8px 0 0", fontSize: 14.5, fontWeight: 650, color: question.accent }}>{copy.hint}</p> : null}
+            {question.type === "photos" ? (
+              // Two versions of this screen: dish photos or drawn icons.
+              <div style={{ marginTop: 12, display: "inline-flex", alignSelf: "flex-start", padding: 3, borderRadius: 999, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                {[
+                  { key: "photo", label: it ? "Foto" : "Photos" },
+                  { key: "icon", label: it ? "Icone" : "Icons" },
+                ].map((item) => {
+                  const active = tileStyle === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setTileStyle(item.key)}
+                      className="no-accent-border"
+                      style={{ height: 28, padding: "0 14px", borderRadius: 999, border: 0, background: active ? question.accent : "transparent", color: active ? "#0b0b0c" : "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: 800, transition: "background 160ms ease, color 160ms ease" }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
             <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto", margin: "16px -6px 0", padding: "4px 6px 14px" }}>
               {question.type === "photos" ? (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 9 }}>
                   {question.options.map((option, i) => (
-                    <PhotoTile key={option.value} option={option} lang={lang} photo={cravingPhotos[option.value]} selected={list.includes(option.value)} index={i} accent={question.accent} onClick={() => toggle(question.id, option.value)} />
+                    <PhotoTile key={option.value} option={option} lang={lang} photo={cravingPhotos[option.value]} iconMode={tileStyle === "icon"} selected={list.includes(option.value)} index={i} accent={question.accent} onClick={() => toggle(question.id, option.value)} />
                   ))}
                 </div>
               ) : question.type === "veto" ? (

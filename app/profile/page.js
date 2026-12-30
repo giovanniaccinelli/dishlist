@@ -3717,35 +3717,34 @@ export default function Profile() {
           ) : null}
           {showingDishlistOverview && claudeUIEnabled && !((profileV2 || profileV3) && !dishlistManagementMode) ? (
             <div className="mx-auto w-full max-w-3xl px-2 mb-1">
-              {/* Map row: name + count on the left, photos of a few of your restaurants on the right. */}
+              {/* Map row: name + count on the left, a few of your restaurants' photos fill the right. */}
               <button
                 type="button"
                 onClick={() => setProfileMapOpen(true)}
                 className="no-accent-border"
                 aria-label="Open map"
                 style={{
-                  position: "relative",
                   display: "flex",
                   alignItems: "center",
-                  gap: 11,
+                  gap: 10,
                   width: "100%",
-                  height: 58,
-                  padding: "0 12px 0 9px",
-                  borderRadius: 18,
+                  height: 44,
+                  padding: "0 12px 0 7px",
+                  borderRadius: 14,
                   border: 0,
                   overflow: "hidden",
                   textAlign: "left",
                   color: "#f5f5f7",
-                  background: "radial-gradient(120% 140% at 0% 50%, rgba(230,70,70,0.2) 0%, rgba(230,70,70,0.05) 45%, transparent 70%), rgba(255,255,255,0.045)",
-                  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)",
+                  background: "rgba(255,255,255,0.045)",
+                  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
                 }}
               >
-                <span style={{ width: 40, height: 40, borderRadius: 13, display: "grid", placeItems: "center", flex: "none", background: "#e64646", boxShadow: "0 6px 18px rgba(230,70,70,0.45)" }}>
-                  <RestaurantMapIcon className="h-[1.15rem] w-[1.15rem] text-white" strokeWidth={2.3} />
+                <span style={{ width: 30, height: 30, borderRadius: 10, display: "grid", placeItems: "center", flex: "none", background: "rgba(230,70,70,0.16)" }}>
+                  <RestaurantMapIcon className="h-[1rem] w-[1rem] text-[#ff6b6b]" strokeWidth={2.2} />
                 </span>
-                <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                  <span style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{t("Restaurant map")}</span>
-                  <span data-no-translate="true" style={{ fontSize: 12.5, fontWeight: 700, color: "#ff8a8a", whiteSpace: "nowrap" }}>{uploadedRestaurantGroups.length}</span>
+                <span style={{ minWidth: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>{t("Restaurant map")}</span>
+                  <span data-no-translate="true" style={{ minWidth: 22, height: 20, padding: "0 7px", borderRadius: 999, display: "inline-grid", placeItems: "center", background: "rgba(255,255,255,0.1)", fontSize: 12.5, fontWeight: 800 }}>{uploadedRestaurantGroups.length}</span>
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>
                   {uploadedRestaurantGroups
@@ -3760,13 +3759,12 @@ export default function Profile() {
                         decoding="async"
                         draggable={false}
                         style={{
-                          width: 36,
-                          height: 36,
-                          marginLeft: index ? -11 : 0,
+                          width: 28,
+                          height: 28,
+                          marginLeft: index ? -9 : 0,
                           borderRadius: 999,
                           objectFit: "cover",
-                          border: "2.5px solid #161618",
-                          boxShadow: "0 4px 10px rgba(0,0,0,0.4)",
+                          border: "2px solid #161618",
                           position: "relative",
                           zIndex: list.length - index,
                           flex: "none",
@@ -3774,7 +3772,7 @@ export default function Profile() {
                       />
                     ))}
                 </span>
-                <ChevronRight size={18} strokeWidth={2.5} style={{ flex: "none", color: "rgba(245,245,247,0.45)" }} />
+                <ChevronRight size={17} strokeWidth={2.4} style={{ flex: "none", color: "rgba(245,245,247,0.35)" }} />
               </button>
             </div>
           ) : null}
